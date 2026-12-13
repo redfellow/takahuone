@@ -219,7 +219,9 @@ test("gin pours as clear as vodka, with a lemon wheel at the surface", async fun
 		await gin.page.getByRole("button", { name: "Gin", exact: true }).click();
 		await vodka.page.getByRole("button", { name: "Vodka", exact: true }).click();
 		for (const [page, name] of [[gin.page, "Gin"], [vodka.page, "Vodka"]] as const) { await expect(page.getByRole("button", { name, exact: true })).toHaveAttribute("aria-pressed", "true"); }
-		await expect(gin.page.getByRole("button", { name: "Gin", exact: true }).locator(".drink-picker__glass")).toHaveCSS("--lemon", "1");
+		const ginGlass = gin.page.getByRole("button", { name: "Gin", exact: true }).locator(".drink-glass");
+		await expect(ginGlass).toHaveAttribute("data-glass", "highball");
+		await expect.poll(() => ginGlass.evaluate(element => getComputedStyle(element, "::after").opacity)).toBe("1");
 		await startGame([gin.page, vodka.page]);
 		const look: Record<string, { background: string; lemon: string }> = {};
 		for (let turn = 0; turn < 2; turn++) {

@@ -476,11 +476,13 @@ test("the night recap shows after the host ends the match and survives a reload"
 			const loser = recap.locator(".recap__row", { hasText: secondName });
 			await expect(winner).toContainText("Kierroksia taksilla4");
 			await expect(winner).toContainText("Eniten heittoja2");
-			await expect(winner.locator(".recap__title")).toHaveCount(0);
 			await expect(loser).toContainText("Sammumiset1");
 			await expect(loser).toContainText("Eniten heittoja3");
-			await expect(loser).toContainText("Lattiatarkastaja");
-			await expect(loser).toContainText("Vielä yhdet -mestari");
+			await expect(page.locator(".outcome--king")).toHaveCount(0);
+			const awards = page.locator(".night-awards");
+			await expect(awards.locator(".night-awards__card", { hasText: "Lattiatarkastaja" })).toContainText(secondName);
+			await expect(awards.locator(".night-awards__card", { hasText: "Vielä yhdet -mestari" })).toContainText(secondName);
+			await expect(awards.locator(".night-awards__card", { hasText: "Taksikonkari" })).toContainText(firstName);
 		}
 		// The recap sits under the final board across the table's width, not in the side panel.
 		async function boxes(page: Page): Promise<Record<"recap" | "board" | "players" | "table", DOMRect>> {
@@ -512,8 +514,10 @@ test("the night recap shows after the host ends the match and survives a reload"
 		});
 		expect(contrast).toBeGreaterThanOrEqual(4.5);
 		const before = await guest.page.locator(".recap").textContent() ?? "";
+		const awardsBefore = await guest.page.locator(".night-awards").textContent() ?? "";
 		await guest.page.reload();
 		await expect(guest.page.locator(".recap")).toHaveText(before);
+		await expect(guest.page.locator(".night-awards")).toHaveText(awardsBefore);
 		await watcher.context.close();
 	}
 	finally { await host.context.close(); await guest.context.close(); }
