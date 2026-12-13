@@ -2,17 +2,12 @@
 import { SYNTHS, type Params, type SynthName } from "./synth";
 import soundConfig from "./sound-config.json";
 
-/** The takes of each effect under `/audio/`, as listed in docs/sound-brief.md. */
+/** The recorded takes of each effect under `/audio/`, as listed in docs/sound-brief.md. The other effects are synthesized. */
 export const SOUNDS = {
-	rattle: ["dice-rattle-1", "dice-rattle-2"],
-	land: ["dice-land-1", "dice-land-2", "dice-land-3"],
-	clink: ["clink-1", "clink-2", "clink-3"],
 	pour: ["pour-1", "pour-2"],
 	taxi: ["taxi-1"],
 	passOut: ["pass-out-1", "pass-out-2"],
-	bell: ["bell-1", "bell-2"],
 	cheer: ["cheer-1"],
-	fanfare: ["fanfare-1"],
 	turn: ["turn-1", "turn-2"],
 } as const satisfies Partial<Record<SynthName, readonly string[]>>;
 export type SoundName = SynthName;

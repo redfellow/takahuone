@@ -8,13 +8,13 @@ function sequence(...values: number[]): () => number {
 
 describe("table audio choices", function () {
 	it("never repeats the last take when another exists", function () {
-		const takes = SOUNDS.land;
+		const takes = SOUNDS.pour;
 		for (const last of takes) {
 			for (const value of [0, 0.4, 0.99]) { expect(pickTake(takes, last, sequence(value))).not.toBe(last); }
 		}
 	});
 	it("uses the only take of a single-take effect", function () {
-		expect(pickTake(SOUNDS.fanfare, "fanfare-1", sequence(0.7))).toBe("fanfare-1");
+		expect(pickTake(SOUNDS.taxi, "taxi-1", sequence(0.7))).toBe("taxi-1");
 	});
 	it("detunes within three percent either way", function () {
 		expect(detuneRate(sequence(0))).toBeCloseTo(0.97, 10);
@@ -36,7 +36,7 @@ describe("table audio choices", function () {
 	});
 	it("lists every file the sound brief asks for", function () {
 		const files = [...Object.values(SOUNDS).flat(), ...Object.values(BAR_SOUNDS).flat()];
-		expect(files).toHaveLength(26);
+		expect(files).toHaveLength(15);
 		expect(new Set(files).size).toBe(files.length);
 		expect(files.some(file => file.includes("ambience"))).toBe(false);
 	});

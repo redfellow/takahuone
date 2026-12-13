@@ -10,19 +10,16 @@ Put every file in `apps/web/public/audio/`. Where a name ends in `-1`, `-2` and 
 
 | Files | Plays when | Length | Notes |
 | --- | --- | --- | --- |
-| `dice-rattle-1.mp3`, `dice-rattle-2.mp3` | Dice are shaken in a cup at the start of a throw | 0.3–0.5 s | Four bone or plastic dice in a leather or wooden cup |
-| `dice-land-1.mp3` … `dice-land-3.mp3` | One die hits a wooden bar top; plays four times per roll, staggered | 0.1–0.2 s | One dry clack and a short bounce, no room echo |
-| `clink-1.mp3` … `clink-3.mp3` | A pint moves up one round | 0.2–0.4 s | Two thick pint glasses touching, bright but not shrill |
 | `pour-1.mp3`, `pour-2.mp3` | "Vielä yhdet!": another round is ordered | 0.8–1.2 s | Tap pouring into a glass with a little fizz |
 | `taxi-1.mp3` | "Taksi!": the player banks and goes home | 1.0–1.5 s | A short, soft car horn, then a car door shutting; heard after most turns, so it plays at half volume |
 | `pass-out-1.mp3`, `pass-out-2.mp3` | The player passes out | 1.2–1.8 s | A glass breaking, then a comic groan or slump; no words |
-| `bell-1.mp3`, `bell-2.mp3` | A pint reaches a pub's last round (last call) | 1.0–1.5 s | A brass ship's or last-call bell, two or three strikes |
 | `cheer-1.mp3` | A pub becomes someone's regular | 1.5–2.0 s | A small crowd cheering and banging the table |
-| `fanfare-1.mp3` | A player is crowned Kapakkakuningas | 2.5–3.5 s | A bigger cheer with a brassy flourish; no recognisable tune |
 | `turn-1.mp3`, `turn-2.mp3` | It becomes your turn | 0.3–0.6 s | A small counter "service" bell, one ding |
 | `bar-clink-1.mp3` … `bar-clink-3.mp3` | Now and then during a match, at least 30 s apart | 0.5–1.2 s | Glasses clinking somewhere else in the bar: a toast of two or three glasses, or a glass set down on a table; heard from across the room |
 | `bar-can-1.mp3`, `bar-can-2.mp3` | As above | 0.4–0.8 s | A can being opened across the room: the tab's crack and a short hiss |
 | `bar-pour-1.mp3`, `bar-pour-2.mp3` | As above | 1.0–2.0 s | A bartender pouring a beer from the tap at the bar, farther away and duller than `pour-*` |
+
+The dice rattle and landings, the clinks, the last-call bell, the fanfare and the lobby countdown are synthesized in the browser and need no files; they are tuned on the dev soundboard (`/soundboard.html`).
 
 The bar sounds replace the old `ambience.mp3` murmur, which can be deleted. No voices: players found the murmur sounded like someone talking on the call.
 
