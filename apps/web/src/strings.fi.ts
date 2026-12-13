@@ -51,7 +51,7 @@ export const FI = {
 	},
 	modes: {
 		heading: "Pelimuoto",
-		names: { classic: "Perinteinen", speed: "Pikakierros", blocking: "Tukos" },
+		names: { classic: "Perinteinen", speed: "Pikakierros", blocking: "Varattu pöytä" },
 		rules: {
 			classic: "Tavalliset säännöt.",
 			speed: "Tuoppi hyppää toisten lasinalusten yli seuraavalle vapaalle kierrokselle. Nopeampi ilta.",
@@ -137,7 +137,24 @@ export const FI = {
 		recapPassOuts: "Sammumiset",
 		recapBanked: "Kierroksia taksilla",
 		recapMostRolls: "Eniten heittoja",
-		recapTitles: { floor: "Lattiatarkastaja", rolls: "Vielä yhdet -mestari" },
+		awardsHeading: "Illan saavutukset",
+		awards: {
+			floor: { title: "Lattiatarkastaja", reason: "Eniten sammumisia" },
+			rolls: { title: "Vielä yhdet -mestari", reason: "Eniten heittoja yhdellä vuorolla" },
+			banked: { title: "Taksikonkari", reason: "Eniten varmistettuja kierroksia" },
+			quickTaxi: { title: "Pikakyyti", reason: "Eniten takseja yhden heiton jälkeen" },
+			pubTour: { title: "Kuppilakiertäjä", reason: "Eniten vuoroja kolmessa kuppilassa" },
+			houseCollector: { title: "Kuppilakeräilijä", reason: "Eniten kantapaikkoja yhdellä vuorolla" },
+			comeback: { title: "Uusi nousu", reason: "Eniten varmistuksia heti oman sammumisen jälkeen" },
+			slowDrinker: { title: "Hidas nautiskelija", reason: "Illan pisin vuoro, vähintään kaksi minuuttia" },
+			chugger: { title: "Kulauttaja", reason: "Illan nopein vuoro, alle 20 sekuntia" },
+		},
+		awardDuration: function (milliseconds: number): string {
+			const seconds = Math.floor(milliseconds / 1000);
+			return seconds >= 60
+				? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+				: `${(Math.floor(milliseconds / 100) / 10).toLocaleString("fi-FI")} s`;
+		},
 		/** The tab title while it is the player's turn and the tab is in the background. */
 		turnTitle: "🍺 Sinun vuorosi! — Vielä yhdet",
 		roll: "Tilaa kalja",
@@ -158,7 +175,6 @@ export const FI = {
 		waitingDecision: "Vielä yhdet vai taksi?",
 		rounds: (count: number): string => `${count} kierrosta`,
 		regularLabel: "Kantapaikka:",
-		pints: "Tuopit",
 		regulars: (count: number): string => `${count}/3 kantapaikkaa`,
 		offline: "poissa",
 		log: "Illan kulku",

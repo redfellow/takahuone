@@ -14,6 +14,8 @@ mkdirSync(heads, { recursive: true });
 const scratch = mkdtempSync(join(tmpdir(), "viela-heads-"));
 try {
 	for (const gentleman of GENTLEMEN) {
+		// Härvääjä uses a separately illustrated coaster at small sizes.
+		if (gentleman === "harvaaja") { continue; }
 		const crop = HEAD_CROPS[gentleman];
 		if (!crop) { throw new PortraitError(`${gentleman} has no head crop.`); }
 		const [x, y, diameter] = crop;

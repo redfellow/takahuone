@@ -54,10 +54,10 @@ export function useBoardFit(table: RefObject<HTMLElement | null>, controls: RefO
 	}, [table, controls]);
 }
 
-/** On a phone, brings the whole board into view above the turn panel. */
-export function showBoardOnPhone(board: HTMLElement | null): void {
-	if (!board || !matchMedia(PHONE_QUERY).matches) { return; }
-	board.scrollIntoView({ block: "start", behavior: "instant" });
+/** On a phone, brings the board or the match celebration into view. */
+export function showSectionOnPhone(section: HTMLElement | null): void {
+	if (!section || !matchMedia(PHONE_QUERY).matches) { return; }
+	section.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
 /** On a phone, centres pop-ups on the turn panel where it stands on screen now. */

@@ -43,6 +43,20 @@ describe("match setup", function () {
 });
 
 describe("turn structure", function () {
+	it("records the whole turn duration independently of the last action and resets the timer on handoff", function () {
+		const started = newMatch();
+		const chosen = choose(rollWith(started, [1, 2, 3, 4]), [3, 7]);
+		const finished = taxi(chosen);
+		expect(finished.log.at(-1)).toMatchObject({ durationMs: 3000 });
+		expect(finished.turn).toMatchObject({ startedAt: 4000, lastActionAt: 4000 });
+	});
+	it("does not invent a duration for an older saved turn without a start time", function () {
+		const legacy = newMatch();
+		delete legacy.turn.startedAt;
+		const finished = taxi(choose(rollWith(legacy, [1, 2, 3, 4]), [3, 7]));
+		expect(finished.log.at(-1)).not.toHaveProperty("durationMs");
+		expect(finished.turn.startedAt).toBe(4000);
+	});
 	it("rejects a taxi before the first roll", function () {
 		const match = newMatch();
 		expect(() => taxi(match)).toThrow("Heitä ainakin kerran ennen taksia.");

@@ -35,9 +35,9 @@ export function roundsRisen(roll: RollRecord, pub: number): number {
 }
 export type TurnEnd = "taxi" | "passed-out" | "skipped" | "won" | "removed";
 /** `banked` counts the rounds a taxi or win moved the seat's coasters up; entries logged before it existed lack it. */
-export interface TurnLogEntry { seatId: string; name: string; rolls: RollRecord[]; end: TurnEnd; flavour: number | null; claimed: number[]; banked?: number }
+export interface TurnLogEntry { seatId: string; name: string; rolls: RollRecord[]; end: TurnEnd; flavour: number | null; claimed: number[]; banked?: number; durationMs?: number }
 export interface Turn {
-	seatId: string; phase: "roll" | "choose" | "decide"; lastActionAt: number;
+	seatId: string; phase: "roll" | "choose" | "decide"; lastActionAt: number; startedAt?: number;
 	dice: number[] | null; options: Option[]; pints: Pints; rolls: RollRecord[];
 }
 export interface Match {
@@ -76,7 +76,7 @@ export function createMatch(id: string, people: readonly Person[], random: Rando
 	};
 }
 function freshTurn(seatId: string, now: number): Turn {
-	return { seatId, phase: "roll", lastActionAt: now, dice: null, options: [], pints: {}, rolls: [] };
+	return { seatId, phase: "roll", startedAt: now, lastActionAt: now, dice: null, options: [], pints: {}, rolls: [] };
 }
 
 /** The three ways to split four dice into two pairs, as pairs of sums. */
@@ -214,7 +214,15 @@ function nextSeatId(match: Match, fromSeatId: string): string {
 }
 function endTurn(match: Match, end: TurnEnd, now: number, extra: { flavour?: number; claimed?: number[]; banked?: number } = {}): void {
 	const seat = activeSeat(match);
-	match.log.push({ seatId: seat.id, name: seat.name, rolls: match.turn.rolls, end, flavour: extra.flavour ?? null, claimed: extra.claimed ?? [], ...(extra.banked === undefined ? {} : { banked: extra.banked }) });
+	const { startedAt, rolls } = match.turn;
+	// Older saved turns do not have a known start time.
+	const durationMs = startedAt === undefined || startedAt > now ? undefined : now - startedAt;
+	match.log.push({
+		seatId: seat.id, name: seat.name, rolls, end,
+		flavour: extra.flavour ?? null, claimed: extra.claimed ?? [],
+		...(extra.banked === undefined ? {} : { banked: extra.banked }),
+		...(durationMs === undefined ? {} : { durationMs }),
+	});
 	if (match.log.length > LOG_LIMIT) { match.log.splice(0, match.log.length - LOG_LIMIT); }
 	if (end === "won") {
 		match.turn = { ...freshTurn(seat.id, now), phase: "roll" };

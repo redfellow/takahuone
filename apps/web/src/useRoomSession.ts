@@ -11,7 +11,7 @@ export interface RoomSession {
 	connected: boolean;
 	replaced: boolean;
 	closed: boolean;
-	busy: boolean;
+	pending: RoomAction["kind"] | null;
 	/** Local clock offset to server time, in milliseconds. */
 	serverOffset: number;
 	command: (action: RoomAction) => Promise<void>;
@@ -25,7 +25,7 @@ export function useRoomSession(roomId: string, name: string): RoomSession {
 	const [connected, setConnected] = useState(false);
 	const [replaced, setReplaced] = useState(false);
 	const [closed, setClosed] = useState(false);
-	const [busy, setBusy] = useState(false);
+	const [pending, setPending] = useState<RoomAction["kind"] | null>(null);
 	const [serverOffset, setServerOffset] = useState(0);
 	useEffect(function () {
 		const socket = io(); socketRef.current = socket;
@@ -50,14 +50,14 @@ export function useRoomSession(roomId: string, name: string): RoomSession {
 		return function () { socket.disconnect(); };
 	}, [roomId, name]);
 	async function command(action: RoomAction): Promise<void> {
-		if (!state || !connected || busy) { return; }
-		setBusy(true); setError("");
+		if (!state || !connected || pending) { return; }
+		setPending(action.kind); setError("");
 		try {
 			const reply = await socketRef.current!.timeout(5000).emitWithAck("command", { id: crypto.randomUUID(), revision: state.revision, action }) as Reply;
 			if (!reply.ok) { setError(reply.error); }
 		}
 		catch { setError(FI.error.commandTimeout); }
-		finally { setBusy(false); }
+		finally { setPending(null); }
 	}
-	return { state, error, setError, connected, replaced, closed, busy, serverOffset, command };
+	return { state, error, setError, connected, replaced, closed, pending, serverOffset, command };
 }
