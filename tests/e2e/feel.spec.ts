@@ -100,13 +100,14 @@ test("the confirm button a touch tap adds leaves the board size alone", async fu
 		await turnTo(phone.page, desktop.page, request, roomId);
 		const before = await heights(phone.page);
 		const desktopBefore = await heights(desktop.page);
-		// Six options that each move one pint: the tallest set, to which the tap adds the confirm button.
+		// Three pairings that each offer two picks: the tallest set, to which the tap adds the confirm button.
 		await rollWith(request, phone.page, roomId, [1, 1, 6, 6], "Tilaa kalja");
 		await choose(phone.page, "2 ja 12");
 		await rollWith(request, phone.page, roomId, [1, 3, 4, 5], "Vielä yhdet!");
 		await expect(phone.page.locator(".options--armed")).toBeVisible();
-		await expect(phone.page.locator(".turn-controls__live .option")).toHaveCount(6);
-		await phone.page.locator(".turn-controls__live .option").first().tap();
+		await expect(phone.page.locator(".turn-controls__live .option")).toHaveCount(3);
+		await expect(phone.page.locator(".turn-controls__live [data-option]")).toHaveCount(6);
+		await phone.page.locator(".turn-controls__live [data-option]").first().tap();
 		await expect(phone.page.locator(".options__confirm")).toBeVisible();
 		expect(await heights(phone.page)).toEqual(before);
 		// A mouse never sees the confirm button, so it keeps no room for one.

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { animate } from "motion";
-import { PUBS, ROUNDS, modeOf, pairings, previewMove, roundsRisen, taxiBlocked, type Match, type Option, type Pints, type Seat, type TurnLogEntry } from "@viela/game";
+import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "@viela/game";
 import { drinkOf, PLAYER_COLOURS, SKIP_AFTER_MS, type PlayerLook, type RoomAction, type RoomView } from "@viela/protocol";
 import { drinkVariables } from "./drinks";
 import { FI } from "./strings.fi";
@@ -344,6 +344,25 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 	const canSkip = host && running && (!online(active) || idleSince === turn.lastActionAt);
 	const winner = game.winnerSeatId ? game.seats.find(seat => seat.id === game.winnerSeatId) : undefined;
 	function regularCount(seat: Seat): number { return Object.values(game.pubs).filter(pub => pub.regularOf === seat.id).length; }
+	/** The server's option index for a pairing's move; pairings with the same move share one option. */
+	function optionIndex(move: readonly number[]): number {
+		const key = [...move].sort((x, y) => x - y).join("+");
+		return turn.options.findIndex(candidate => [...candidate.pubs].sort((x, y) => x - y).join("+") === key);
+	}
+	function choiceHandlers(index: number): ChoiceHandlers {
+		return {
+			onPointerEnter: function (event) { if (event.pointerType === "mouse") { setHoveredChoice(index); } },
+			onPointerLeave: function (event) { if (event.pointerType === "mouse") { setHoveredChoice(null); } },
+			onFocus: function (event) { if (event.currentTarget.matches(":focus-visible")) { setFocusedChoice(index); } },
+			onBlur: () => setFocusedChoice(null),
+			onClick: function (event) {
+				if (!armed || throwing) { return; }
+				const pointer = (event.nativeEvent as PointerEvent).pointerType;
+				if (pointer === "touch" || pointer === "pen" || (!pointer && event.detail > 0 && matchMedia("(hover: none)").matches)) { setTouchChoice(index); }
+				else { play({ type: "choose", option: index }); }
+			},
+		};
+	}
 	function play(action: { type: "roll" } | { type: "choose"; option: number } | { type: "taxi" }): void { void command({ kind: "game", action }); }
 
 	const tableClass = `table${myTurn ? " table--my-turn" : ""}${running ? "" : " table--ended"}${tipsy ? " table--tipsy" : ""}${thrown ? " table--dice-in-flight" : ""}${blackout ? " table--blackout" : ""}`;
@@ -361,10 +380,12 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 				const previewed = previewTo > previewFrom;
 				const moved = confirmed && latestRoll ? roundsRisen(latestRoll, pub) : 0;
 				const lit = running && turn.pints[pub] !== undefined;
+				// With all pints in play, the dice can no longer reach the other open lanes.
+				const outOfReach = running && !lit && !regular && Object.keys(turn.pints).length >= PINTS_PER_TURN;
 				const flyingOff = flying.find(entry => entry.pub === pub);
 				// Beer fills the lane up to the active pint; spilled pints keep theirs until the dice have settled.
 				const beer = turn.pints[pub] ?? (spill && thrown ? spill.pints[pub] : undefined) ?? 0;
-				return <div key={pub} className={`pub pub--${pub}${regular ? " pub--regular" : ""}${previewed ? " pub--preview" : ""}${lit ? " pub--lit" : ""}`} style={regular ? { "--player-colour": PLAYER_COLOURS[lookOf(regular).colour] } as React.CSSProperties : undefined}>
+				return <div key={pub} className={`pub pub--${pub}${regular ? " pub--regular" : ""}${previewed ? " pub--preview" : ""}${lit ? " pub--lit" : ""}${outOfReach ? " pub--out-of-reach" : ""}`} style={regular ? { "--player-colour": PLAYER_COLOURS[lookOf(regular).colour] } as React.CSSProperties : undefined}>
 					<header className="pub__sign"><span className="pub__number">{pub}</span><span className="pub__name">{FI.pubSigns[pub] ?? pubName(pub)}</span>
 						{regular && <Coaster className="pub__pin" look={lookOf(regular)} size="small" decorative />}</header>
 					<ol className="pub__rounds" aria-label={`${pub} ${pubName(pub)}, ${FI.table.rounds(height)}`}>
@@ -419,25 +440,12 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 					<div className="turn-controls__actions">
 						{myTurn && turn.phase === "roll" && <button className="button button--primary button--large" disabled={busy} onClick={() => play({ type: "roll" })}>{FI.table.roll}</button>}
 						{running && turn.phase === "choose" && <div className={`options${rolling ? " options--rolling" : ""}${throwing ? " options--throwing" : ""}${armed && !throwing ? " options--armed" : ""}`} role="group" aria-label={FI.table.chooseOption}>
-							{turn.options.map((candidate, index) => <button key={index} type="button" className={`button option${preview === index ? " option--preview" : ""}`} disabled={!myTurn || busy} data-option={index}
-								aria-pressed={touchChoice === null ? undefined : touchChoice === index}
-								onPointerEnter={function (event) { if (event.pointerType === "mouse") { setHoveredChoice(index); } }}
-								onPointerLeave={function (event) { if (event.pointerType === "mouse") { setHoveredChoice(null); } }}
-								onFocus={function (event) { if (event.currentTarget.matches(":focus-visible")) { setFocusedChoice(index); } }}
-								onBlur={() => setFocusedChoice(null)}
-								onClick={function (event) {
-									if (!armed || throwing) { return; }
-									const pointer = (event.nativeEvent as PointerEvent).pointerType;
-									if (pointer === "touch" || pointer === "pen" || (!pointer && event.detail > 0 && matchMedia("(hover: none)").matches)) { setTouchChoice(index); }
-									else { play({ type: "choose", option: index }); }
-								}}
-								aria-label={`${FI.table.option(candidate.pubs)}: ${[...new Set(candidate.pubs)].map(pubName).join(", ")}`}>
-								{optionPairs(turn.dice ?? [], candidate).map((pair, pairIndex) => <span key={pairIndex} className={`option__pair${pair.used ? "" : " option__pair--unused"}`}>
-									{pair.dice.map((die, dieIndex) => <span key={dieIndex} className={`die die--${die}`} data-die-index={pair.indices[dieIndex]} aria-hidden="true">{DIE_FACES[die]}</span>)}
-									<span className="option__sum">{pair.sum}</span>
-									{pair.used && <span className="option__pub">{pubName(pair.sum)}</span>}
-								</span>)}
-							</button>)}
+							{turn.dice && pairingChoices(game, turn.dice).map(choice => <PairingBox key={choice.pairing} dice={turn.dice!} choice={choice}
+								pick={function (move) {
+									const index = optionIndex(move);
+									return index < 0 ? null : { ...choiceHandlers(index), "data-option": index, disabled: !myTurn || busy,
+										"aria-pressed": touchChoice === null ? undefined : touchChoice === index, preview: preview === index };
+								}} />)}
 						</div>}
 						{myTurn && turn.phase === "decide" && <div className="turn-controls__decide">
 							<button className="button button--primary button--large" disabled={busy} onClick={() => play({ type: "roll" })}>{FI.table.again}</button>
@@ -488,22 +496,61 @@ function logVariant(entry: TurnLogEntry): number {
 	return hash;
 }
 
-/** Invisible copies of the turn panel's two tallest states: three options that each move two pints, and six that each move one.
+type ChoiceHandlers = Pick<React.ButtonHTMLAttributes<HTMLButtonElement>, "onPointerEnter" | "onPointerLeave" | "onFocus" | "onBlur" | "onClick">;
+type PickProps = ChoiceHandlers & { "data-option": number; "disabled": boolean; "aria-pressed": boolean | undefined; preview: boolean };
+
+function PairContent({ pair, block }: { pair: OptionPair; block: PairBlock | null }): ReactElement {
+	return <>
+		{pair.dice.map((die, dieIndex) => <span key={dieIndex} className={`die die--${die}`} data-die-index={pair.indices[dieIndex]} aria-hidden="true">{DIE_FACES[die]}</span>)}
+		<span className="option__sum">{pair.sum}</span>
+		{pair.used ? <span className="option__pub">{pubName(pair.sum)}</span> : block && <span className="option__pub option__reason">{FI.table.pairBlocks[block]}</span>}
+	</>;
+}
+
+/** One of the roll's three pairings, always shown in its place: a mat to choose, a mat with a pick per sum when only one of them fits,
+ * or a greyed mat that says why neither sum can be played. */
+function PairingBox({ dice, choice, pick }: { dice: readonly number[]; choice: PairingChoice; pick: (move: readonly number[]) => PickProps | null }): ReactElement {
+	const names = (pubs: readonly number[]): string => [...new Set(pubs)].map(pubName).join(", ");
+	if (choice.moves.length === 2) {
+		const pairs = optionPairs(dice, { pairing: choice.pairing, pubs: [...choice.sums] });
+		return <div className="option option--split" role="group" aria-label={FI.table.eitherSum(choice.sums)}>
+			{choice.moves.map(function (move, index) {
+				const props = pick(move);
+				const { preview, ...rest } = props ?? { preview: false, disabled: true };
+				return <button key={index} type="button" className={`option__pair option__pick${preview ? " option--preview" : ""}`} {...rest}
+					aria-label={`${FI.table.option(move)}: ${names(move)}`}><PairContent pair={pairs[index]!} block={null} /></button>;
+			})}
+			<span className="option__or" aria-hidden="true">{FI.table.or}</span>
+		</div>;
+	}
+	const move = choice.moves[0];
+	const pairs = optionPairs(dice, { pairing: choice.pairing, pubs: move ?? [] });
+	const props = move ? pick(move) : null;
+	const content = pairs.map((pair, index) => <span key={index} className={`option__pair${pair.used ? "" : " option__pair--unused"}`}><PairContent pair={pair} block={choice.blocks[index]!} /></span>);
+	if (!move || !props) {
+		const reasons = [...new Set(choice.blocks.filter(block => block !== null))].map(block => FI.table.pairBlocks[block]);
+		return <button type="button" className="button option option--blocked" disabled aria-label={FI.table.blockedPairing(choice.sums, reasons)}>{content}</button>;
+	}
+	const { preview, ...rest } = props;
+	return <button type="button" className={`button option${preview ? " option--preview" : ""}`} {...rest} aria-label={`${FI.table.option(move)}: ${names(move)}`}>{content}</button>;
+}
+
+/** An invisible copy of the turn panel's tallest state: three pairings that each offer two picks, labelled with the longest texts.
  * On a touch screen the result line's place is sized for the confirm button that replaces it when an option is tapped.
- * They share the live content's grid cell, so the panel, and with it the board, keeps one height through the turn. */
+ * It shares the live content's grid cell, so the panel, and with it the board, keeps one height through the turn. */
 function TurnSizer({ blocking }: { blocking: boolean }): ReactElement {
-	const shapes: readonly (readonly boolean[])[] = [[true, true], [true, false]];
-	return <>{shapes.map((pairs, shape) => <div key={shape} className="turn-controls__sizer" aria-hidden="true" inert>
+	const labels = [pubName(4), FI.table.pairBlocks["no-pint"]];
+	return <div className="turn-controls__sizer" aria-hidden="true" inert>
 		<div className="turn-controls__sizer-status"><strong>{FI.table.yourTurn}</strong><span>{FI.table.waitingChoice}</span></div>
-		<div className="options">{Array.from({ length: pairs[1] ? 3 : 6 }, (_, index) => <span key={index} className="button option">
-			{pairs.map((used, pair) => <span key={pair} className={`option__pair${used ? "" : " option__pair--unused"}`}>
-				<span className="die die--6" /><span className="die die--6" /><span className="option__sum">12</span>{used && <span className="option__pub">{pubName(4)}</span>}
+		<div className="options">{[0, 1, 2].map(index => <span key={index} className="option option--split">
+			{labels.map(label => <span key={label} className="option__pair option__pick">
+				<span className="die die--6" /><span className="die die--6" /><span className="option__sum">12</span><span className="option__pub">{label}</span>
 			</span>)}
 		</span>)}</div>
 		{/* In Tukos the result line may give the blocked taxi's longer, bolder reason instead. */}
 		<p className={`turn-controls__sizer-result${blocking ? " turn-controls__sizer-result--blocked" : ""}`}>{blocking ? FI.table.taxiBlocked : FI.table.waitingChoice}</p>
 		<span className="button button--primary turn-controls__sizer-confirm">{FI.table.confirmPairing}</span>
-	</div>)}</>;
+	</div>;
 }
 
 /** "Illan tilastot": every seat's night in figures, with the night's titles. */

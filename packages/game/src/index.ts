@@ -155,6 +155,35 @@ export function legalOptions(match: Match, dice: readonly number[]): Option[] {
 	return options;
 }
 
+/** Why a sum cannot move a pint: its pub has a regular, the pint is already on the last round, or no free pint is left. */
+export type PairBlock = "claimed" | "top" | "no-pint";
+/** One of a roll's three pairings: its sums, the moves it allows (two when either sum, but not both, can be played),
+ * and for each sum why it cannot be played, or null when it can. */
+export interface PairingChoice { pairing: number; sums: readonly [number, number]; moves: number[][]; blocks: readonly [PairBlock | null, PairBlock | null] }
+
+function blockOf(match: Match, seatId: string, pints: Pints, pub: number): PairBlock {
+	const state = match.pubs[pub]!;
+	if (state.regularOf !== null) { return "claimed"; }
+	const current = pints[pub];
+	return current === undefined && Object.keys(pints).length >= PINTS_PER_TURN ? "no-pint" : "top";
+}
+
+/** The roll's three pairings for the interface, with the same moves as `legalOptions` but without dropping duplicates. */
+export function pairingChoices(match: Match, dice: readonly number[]): PairingChoice[] {
+	const seatId = match.turn.seatId;
+	const pints = match.turn.pints;
+	return pairings(dice).map(function ([a, b], pairing): PairingChoice {
+		const sums = [a, b] as const;
+		if (tryMove(match, seatId, pints, sums)) { return { pairing, sums, moves: [[a, b]], blocks: [null, null] }; }
+		const aAlone = tryMove(match, seatId, pints, [a]);
+		const bAlone = a !== b ? tryMove(match, seatId, pints, [b]) : null;
+		if (aAlone && bAlone) { return { pairing, sums, moves: [[a], [b]], blocks: [null, null] }; }
+		if (aAlone) { return { pairing, sums, moves: [[a]], blocks: [null, blockOf(match, seatId, aAlone, b)] }; }
+		if (bAlone) { return { pairing, sums, moves: [[b]], blocks: [blockOf(match, seatId, bAlone, a), null] }; }
+		return { pairing, sums, moves: [], blocks: [blockOf(match, seatId, pints, a), blockOf(match, seatId, pints, b)] };
+	});
+}
+
 /** The chance that the active seat's next roll has no legal move, given its pints and the board. */
 export function passOutChance(match: Match): number {
 	let stuck = 0;

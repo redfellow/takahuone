@@ -808,9 +808,11 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
 	100% { transform: none; }
 }
 
+/* The roll's three pairings sit centred, each at most 12rem wide, so a mat never stretches across the panel. */
 .options {
 	display: flex;
 	flex-wrap: wrap;
+	justify-content: center;
 	gap: 0.45rem;
 	width: 100%;
 }
@@ -830,6 +832,7 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
 
 .option:has(> .option__pair) {
 	flex: 1 1 9rem;
+	max-width: 12rem;
 	align-items: stretch;
 	gap: 0.35rem;
 }
@@ -1049,6 +1052,8 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
 
 	.dice { font-size: 1.55rem; }
 	.option { flex: 1 1 0; padding: 0.38rem; }
+	/* On a phone the three mats share the panel's width. */
+	.option:has(> .option__pair) { flex: 1 1 0; max-width: none; }
 	.option > small { font-size: 0.68rem; }
 }
 
@@ -1059,7 +1064,6 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
 	.landing--bat-signal { background-image: linear-gradient(180deg, rgb(18 9 7 / 0.7), rgb(18 9 7 / 0.9)), url("/art/hero-bat-signal.webp"); }
 	.lobby__aside { margin-top: 0; }
 
-	.option:has(> .option__pair) { flex-basis: 6rem; }
 	.option__pair > .die { font-size: 18px; }
 	.turn-controls__actions > :is(.dice, .button--compact) { grid-column: 2; justify-self: center; }
 	.option__pub { grid-column: 1 / -1; font-size: 0.72rem; }
@@ -1472,6 +1476,68 @@ code { font-size: 0.85em; overflow-wrap: anywhere; }
 	opacity: 1;
 	cursor: default;
 }
+/* A pairing whose sums fit only one at a time: the mat holds a pick per sum and lifts with whichever is pointed at. */
+.option--split {
+	position: relative;
+	display: flex;
+	padding: 0.5rem 0.9rem;
+	border-radius: 14px;
+}
+/* "tai" sits at the end of the line between the two picks. */
+.option__or {
+	position: absolute;
+	top: 50%;
+	right: 0.7rem;
+	padding: 0 0.4rem;
+	border-radius: 999px;
+	background: #e6d4b0;
+	color: #5b4130;
+	font-size: 0.6rem;
+	font-weight: 800;
+	line-height: 1.2;
+	text-transform: uppercase;
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+.option__pick {
+	appearance: none;
+	margin: -0.2rem -0.45rem;
+	padding: 0.2rem 0.45rem;
+	border: 0;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.option__pick + .option__pick { margin-top: 0; padding-top: 0.35rem; }
+.option__pick:not(:disabled):is(:hover, :focus-visible), .option__pick.option--preview { background: rgb(196 99 47 / 0.16); }
+.option__pick:disabled { cursor: default; }
+.option--split:has(.option__pick:not(:disabled):is(:hover, :focus-visible)) {
+	box-shadow: inset 0 0 0 2px #c4632f, inset 0 0 0 5px #efe0c2, inset 0 0 0 6px rgb(196 99 47 / 0.6), 0 6px 0 #8a6236, 0 12px 22px rgb(0 0 0 / 0.45);
+	transform: translateY(-4px) rotate(-0.8deg);
+}
+.option--split:has(.option__pick:disabled) {
+	background:
+		repeating-radial-gradient(circle at 50% 50%, transparent 0 9px, rgb(122 76 40 / 0.07) 9px 10px),
+		linear-gradient(160deg, #e2d2b2, #cbb48c);
+}
+/* A pairing with no legal move keeps its place as a greyed mat; each pair says why it cannot be played. */
+.option.option--blocked:disabled {
+	background:
+		repeating-radial-gradient(circle at 50% 50%, transparent 0 9px, rgb(122 76 40 / 0.05) 9px 10px),
+		linear-gradient(160deg, #b9ab92, #a39477);
+	box-shadow: inset 0 0 0 2px #8d7a60, inset 0 0 0 5px #b9ab92, 0 1px 0 #6d5638;
+	color: #4a3a2c;
+	cursor: not-allowed;
+}
+.option--blocked .option__pair--unused > .die { opacity: 0.4; }
+.option .option__reason { color: #5a3f2b; font-style: italic; font-weight: 600; }
+
+/* Once every pint is in play, the lanes the dice can no longer reach step back a little. */
+.pub { transition: opacity 0.3s ease; }
+.pub--out-of-reach { opacity: 0.62; }
 
 /* The log is a chalkboard in chalk lettering. */
 .log {

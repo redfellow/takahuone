@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, createMatch, endMatch, FLAVOUR_COUNT, GameError, legalOptions, modeOf, pairings, passOutChance, previewMove, PUBS, regulars, removeSeat, ROUNDS, roundsRisen, skipTurn, taxiBlocked, type GameMode, type Match, type Random } from "./index";
+import { applyAction, createMatch, endMatch, FLAVOUR_COUNT, GameError, legalOptions, modeOf, pairingChoices, pairings, passOutChance, previewMove, PUBS, regulars, removeSeat, ROUNDS, roundsRisen, skipTurn, taxiBlocked, type GameMode, type Match, type Random } from "./index";
 
 const people = [{ id: "a", name: "Aino" }, { id: "b", name: "Benjamin" }, { id: "c", name: "Ceci" }];
 /** Random source that returns the given values in order, then 0. */
@@ -118,6 +118,45 @@ describe("pairings and legal moves", function () {
 		const action = { type: "roll", dice: [6, 6, 6, 6] } as unknown as { type: "roll" };
 		const rolled = applyAction(match, "s0", action, sequence(...faces(1, 1, 1, 1)), 0);
 		expect(rolled.turn.dice).toEqual([1, 1, 1, 1]);
+	});
+});
+
+describe("pairing choices", function () {
+	it("keeps a blocked pairing with the reason for each sum", function () {
+		const match = newMatch();
+		match.turn.pints = { 5: 1, 7: 1, 9: 1 };
+		const choices = pairingChoices(match, [2, 3, 4, 5]);
+		expect(choices.map(choice => choice.sums)).toEqual([[5, 9], [6, 8], [7, 7]]);
+		expect(choices.map(choice => choice.moves)).toEqual([[[5, 9]], [], [[7, 7]]]);
+		expect(choices[1]!.blocks).toEqual(["no-pint", "no-pint"]);
+	});
+	it("offers either sum of a split pairing", function () {
+		const match = newMatch();
+		match.turn.pints = { 4: 1, 7: 1 };
+		const choice = pairingChoices(match, [1, 4, 4, 5])[0]!;
+		expect(choice.moves).toEqual([[5], [9]]);
+		expect(choice.blocks).toEqual([null, null]);
+	});
+	it("names a regular pub and the last round as blocks", function () {
+		const match = newMatch();
+		match.pubs[7]!.regularOf = "s1";
+		match.turn.pints = { 3: 4 };
+		expect(pairingChoices(match, [1, 6, 1, 2])[0]).toMatchObject({ sums: [7, 3], moves: [[3]], blocks: ["claimed", null] });
+		expect(pairingChoices(match, [1, 2, 1, 2])[0]).toMatchObject({ sums: [3, 3], moves: [[3]], blocks: [null, "top"] });
+	});
+	it("keeps duplicate pairings that legalOptions merges", function () {
+		const match = newMatch();
+		const choices = pairingChoices(match, [3, 3, 3, 3]);
+		expect(choices.map(choice => choice.moves)).toEqual([[[6, 6]], [[6, 6]], [[6, 6]]]);
+	});
+	it("allows exactly the legal options", function () {
+		const match = newMatch();
+		match.turn.pints = { 4: 2, 7: 3 };
+		match.pubs[9]!.regularOf = "s1";
+		for (const dice of [[1, 3, 3, 6], [2, 2, 5, 4], [6, 6, 1, 1], [3, 4, 2, 5]]) {
+			const keys = new Set(pairingChoices(match, dice).flatMap(choice => choice.moves.map(move => [...move].sort((x, y) => x - y).join("+"))));
+			expect([...keys].sort()).toEqual(legalOptions(match, dice).map(option => [...option.pubs].sort((x, y) => x - y).join("+")).sort());
+		}
 	});
 });
 
