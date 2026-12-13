@@ -28,7 +28,7 @@ test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuni
 		await expect(first.locator(".pub--7.pub--preview")).toBeVisible();
 		await expect(first.locator(".pub--6.pub--preview")).toBeVisible();
 		await expect(second.locator(".turn-controls__live .option")).toHaveCount(await first.locator(".turn-controls__live .option").count());
-		await expect(second.locator(".turn-controls__live .option:not(:disabled)")).toHaveCount(0);
+		await expect(second.locator(".turn-controls__live [data-option]:not(:disabled)")).toHaveCount(0);
 		await expect(first.locator(".options--armed")).toBeVisible();
 		await option.click();
 		await first.getByRole("button", { name: "Taksi!", exact: true }).click();
@@ -437,7 +437,7 @@ test("a double-click on Tilaa kalja does not also pick the option that appears u
 		// Click the roll button, then click whatever option appears first, as fast as the page can.
 		await page.evaluate(function () {
 			const observer = new MutationObserver(function () {
-				const option = document.querySelector<HTMLButtonElement>(".turn-controls__live .option:not(:disabled)");
+				const option = document.querySelector<HTMLButtonElement>(".turn-controls__live [data-option]:not(:disabled)");
 				if (option) { observer.disconnect(); option.click(); }
 			});
 			observer.observe(document.body, { childList: true, subtree: true });

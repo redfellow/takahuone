@@ -146,6 +146,11 @@ export const FI = {
 		confirmPairing: "Vahvista valinta",
 		chooseOption: "Valitse, missä etenet",
 		option: (pubs: readonly number[]): string => pubs.length === 2 && pubs[0] === pubs[1] ? `${pubs[0]} ja ${pubs[1]}` : pubs.join(" ja "),
+		/** Why a dice pair cannot be played, shown in place of its pub name. */
+		pairBlocks: { "claimed": "Jo kantapaikka", "top": "Jo perillä", "no-pint": "Ei vapaata tuoppia" },
+		or: "tai",
+		eitherSum: (sums: readonly number[]): string => `${sums.join(" tai ")}, vain toinen`,
+		blockedPairing: (sums: readonly number[], reasons: readonly string[]): string => `${sums.join(" ja ")}: ei käy (${reasons.join(", ")})`,
 		moveResult: (name: string, moves: readonly string[]): string => `${name} eteni: ${moves.join(", ")}.`,
 		turnResult: (name: string, verb: string, claimed: string): string => `${name}: ${verb}${claimed ? ` · ${claimed}` : ""}.`,
 		waitingRoll: "Odotetaan heittoa…",
