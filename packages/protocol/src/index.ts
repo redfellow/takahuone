@@ -13,7 +13,7 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("taxi") })
 ]);
 /** The eight Herrasmiespokeri gentlemen used on player coasters, in asset-file order. */
-export const GENTLEMEN = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx"] as const;
+export const GENTLEMEN = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
 export type Gentleman = typeof GENTLEMEN[number];
 /** The drinks a player can pour into their lane; each sets only the beer's colours. */
 export const DRINKS = ["lager", "tumma", "punainen", "siideri", "lonkero", "stout", "gin", "vodka", "viski"] as const;

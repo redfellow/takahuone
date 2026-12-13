@@ -8,7 +8,7 @@ The game already works with placeholder styling: [`apps/web/src/style.css`](../a
 
 - **Setting:** a night out in Tampere, in the warm glow of a bar. Worn wooden bar tops, brass taps, beer foam, amber light, condensation on glass, slightly sticky pub carpet. Red-brick Tampere industrial-era pubs fit too.
 - **Mood:** loud, funny and a little shabby. It should feel affectionate, not glossy-corporate. Think a hand-painted pub sign, not a casino.
-- **Not this:** no imitation of Can't Stop's board, colours or mountain climbers. No real pub logos; the pub names are plain text only. No brand beers or alcohol brands.
+- **Not this:** no imitation of Can't Stop's board, colours or mountain climbers. No real pub logos; the pub names are plain text only. No brand beers or alcohol brands, except the three parody beer coasters (Karva, Olot and Laura): each nods to a Finnish beer with a changed name and a redrawn emblem, and carries only its one parody wordmark.
 - **Language:** all text in the UI is Finnish and comes from [`strings.fi.ts`](../apps/web/src/strings.fi.ts). Do not bake any text into images, except the logo wordmark.
 
 ## What is on screen
