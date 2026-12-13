@@ -64,7 +64,7 @@ export const FI = {
 	landing: {
 		eyebrow: "Tamperelainen kapakkakierros",
 		heading: "Vielä yhdet?",
-		lede: "Heitä noppaa, etene kuppiloissa ja tiedä, milloin on aika soittaa taksi. Ahne sammuu, viisas pääsee kantapaikkaan.",
+		lede: "Heitä noppaa, etene kuppiloissa ja tiedä, milloin on aika tilata taksi. Ahne sammuu, viisas ratsastaa seitinohuita pilkkuun asti.",
 		createRoom: "Kokoa porukka",
 		creatingRoom: "Katetaan pöytää…",
 		resumeRoom: "Palaa edelliseen pöytään",
