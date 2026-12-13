@@ -21,7 +21,7 @@
 	--coaster-size: 40px;
 	--coaster-size-small: 16px;
 	/* Rounds grow with the window so the tallest pub (13 rounds), its sign and the turn controls fill the screen. */
-	--round-height: clamp(23px, calc((100dvh - 30rem) / 13), 64px);
+	--round-height: clamp(23px, calc((100dvh - 30.5rem) / 13), 64px);
 	--font: system-ui, -apple-system, "Segoe UI", sans-serif;
 	/* Self-hosted from @fontsource (OFL); the fallbacks show while it loads. */
 	--display: "Alfa Slab One", Georgia, "Times New Roman", serif;

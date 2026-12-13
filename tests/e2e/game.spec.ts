@@ -87,7 +87,8 @@ test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuni
 		]);
 		await rollWith(request, first, roomId, [5, 6, 5, 6], "Vielä yhdet!");
 		await expect(first.locator(".options--armed")).toBeVisible();
-		await first.getByRole("button", { name: /^11:/ }).click();
+		// 5+6 with 5+6 comes up twice, so the move has two boxes.
+		await first.getByRole("button", { name: /^11:/ }).first().click();
 		await expect(first.locator(".outcome--king")).toBeVisible();
 		await expect(first.getByRole("button", { name: "Taksi!", exact: true })).toHaveCount(0);
 		await expect(first.getByRole("button", { name: "Vielä yhdet!" })).toHaveCount(0);

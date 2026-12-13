@@ -38,7 +38,8 @@ test("the host picks Tukos in the lobby, the guest sees it, and a pint beside a 
 		await expect(taxi).toBeDisabled();
 		await rollWith(request, second, roomId, [1, 1, 1, 1], "Vielä yhdet!");
 		await expect(second.locator(".options--armed")).toBeVisible();
-		await second.getByRole("button", { name: /^2:/ }).click();
+		// Four ones make the same move in all three boxes.
+		await second.getByRole("button", { name: /^2:/ }).first().click();
 		await expect(taxi).toBeEnabled();
 		await expect(second.locator(".turn-controls__result--blocked")).toHaveCount(0);
 	}
