@@ -1,0 +1,71 @@
+import { useLayoutEffect, type RefObject } from "react";
+
+/** Phone widths stack the table and keep the turn panel stuck to the bottom of the screen; a phone held sideways puts the turn panel beside the board. Both size the board in CSS. */
+export const PHONE_QUERY = "(max-width: 840px), (orientation: landscape) and (max-height: 500px)";
+const ROUNDS_TALL = 13;
+const MIN_ROUND = 16;
+const MAX_ROUND = 64;
+
+/** The rounds' height that makes the board and turn controls end at the bottom of the window. */
+export function fittedRound(current: number, slack: number): number {
+	return Math.max(MIN_ROUND, Math.min(MAX_ROUND, Math.floor(current + slack / ROUNDS_TALL)));
+}
+
+function fit(table: HTMLElement, controls: HTMLElement): void {
+	if (matchMedia(PHONE_QUERY).matches) {
+		// The phone board shrinks against the turn panel, so no round hides behind it while choosing.
+		table.style.removeProperty("--round-height");
+		table.style.setProperty("--controls-height", `${Math.ceil(controls.getBoundingClientRect().height)}px`);
+		return;
+	}
+	table.style.removeProperty("--controls-height");
+	const round = table.querySelector(".pub__round");
+	if (!round) { return; }
+	for (let pass = 0; pass < 2; pass++) {
+		const current = round.getBoundingClientRect().height;
+		const footer = document.querySelector(".app__footer")?.getBoundingClientRect().height ?? 0;
+		const padding = Number.parseFloat(getComputedStyle(table).paddingBottom) || 0;
+		const slack = innerHeight - (controls.getBoundingClientRect().bottom + scrollY + padding + footer);
+		const next = fittedRound(current, slack);
+		if (Math.abs(next - current) < 1) { return; }
+		table.style.setProperty("--round-height", `${next}px`);
+	}
+}
+
+/** Sizes the board's rounds from the measured window space, on desktop and on phones. */
+export function useBoardFit(table: RefObject<HTMLElement | null>, controls: RefObject<HTMLElement | null>): void {
+	useLayoutEffect(function () {
+		const tableElement = table.current;
+		const controlsElement = controls.current;
+		if (!tableElement || !controlsElement) { return undefined; }
+		let frame = 0;
+		function refit(): void {
+			cancelAnimationFrame(frame);
+			frame = requestAnimationFrame(() => fit(tableElement!, controlsElement!));
+		}
+		fit(tableElement, controlsElement);
+		const observer = new ResizeObserver(refit);
+		observer.observe(controlsElement);
+		observer.observe(tableElement);
+		const board = tableElement.querySelector(".board");
+		if (board) { observer.observe(board); }
+		addEventListener("resize", refit);
+		return function () { cancelAnimationFrame(frame); observer.disconnect(); removeEventListener("resize", refit); };
+	}, [table, controls]);
+}
+
+/** On a phone, brings the whole board into view above the turn panel. */
+export function showBoardOnPhone(board: HTMLElement | null): void {
+	if (!board || !matchMedia(PHONE_QUERY).matches) { return; }
+	board.scrollIntoView({ block: "start", behavior: "instant" });
+}
+
+/** On a phone, centres pop-ups on the turn panel where it stands on screen now. */
+export function placeOutcomeOnPhone(table: HTMLElement | null, controls: HTMLElement | null): void {
+	if (!table || !controls || !matchMedia(PHONE_QUERY).matches) { return; }
+	const panel = controls.getBoundingClientRect();
+	table.style.setProperty("--outcome-top", `${Math.round(panel.top + panel.height / 2)}px`);
+	table.style.setProperty("--outcome-left", `${Math.round(panel.left + panel.width / 2)}px`);
+	table.style.setProperty("--outcome-height", `${Math.floor(panel.height)}px`);
+	table.style.setProperty("--outcome-width", `${Math.floor(panel.width - 16)}px`);
+}

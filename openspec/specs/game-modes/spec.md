@@ -1,0 +1,63 @@
+# game-modes Specification
+
+## Purpose
+
+Lets the host pick the rules a night plays by: the classic rules, the faster Pikakierros (Speed) or the slower Tukos (Blocking).
+
+## Requirements
+
+### Requirement: Host picks the game mode
+A room SHALL have one game mode: *Perinteinen*, *Pikakierros* or *Tukos*. A new room SHALL start in *Perinteinen*. Only the host SHALL be able to change the mode, and only in the lobby while no match exists. Every member SHALL see the current mode in the lobby. Changing the mode SHALL clear every ready mark and stop a running countdown. A ready mark sent while the player still saw an earlier mode SHALL be refused. A saved room without a mode SHALL load as *Perinteinen*.
+
+#### Scenario: Host changes the mode
+- **WHEN** the host picks *Pikakierros* while two seated players are ready and the countdown runs
+- **THEN** every member sees *Pikakierros*, nobody is ready and the countdown stops
+
+#### Scenario: A ready for the old mode is refused
+- **WHEN** a guest taps ready while seeing *Perinteinen*, and the host's change to *Tukos* reaches the server first
+- **THEN** the guest's ready is refused and the guest stays not ready
+
+#### Scenario: Others cannot change the mode
+- **WHEN** a member who is not the host sends a mode change
+- **THEN** the command is rejected
+
+#### Scenario: No change during a night
+- **WHEN** the host sends a mode change while a match exists
+- **THEN** the command is rejected
+
+### Requirement: The match keeps its mode
+A match SHALL record the room's mode when it starts and play by it to the end. A rematch SHALL use the room's mode. During a match the mode SHALL be shown in the top bar and explained in the rules dialog, and the recap SHALL name it. A saved match without a mode SHALL play *Perinteinen*.
+
+#### Scenario: Rematch keeps the mode
+- **WHEN** a *Tukos* match ends and the host starts a rematch
+- **THEN** the new match plays *Tukos*
+
+### Requirement: Pikakierros jumps over coasters
+In *Pikakierros*, each step of a pint SHALL move it to the next round above it that holds no other non-removed player's coaster. Several occupied rounds in a row SHALL be jumped at once. A pint SHALL never pass a pub's last round. A step SHALL be legal exactly when the classic rules allow it. As in the classic rules, when the first step of a double sum reaches the last round, the second step is lost. The move options, their previews and pass-out chances SHALL follow the same rule, and the recap's banked rounds SHALL count every round a pint rose, jumped ones included.
+
+#### Scenario: Jumping one coaster
+- **WHEN** in *Pikakierros* a player's pint is on round 2 of pub 7 and another player's coaster is on round 3
+- **THEN** advancing pub 7 by one step puts the pint on round 4
+
+#### Scenario: Jumping several coasters
+- **WHEN** another two players' coasters are on rounds 1 and 2 of pub 5 and a player with nothing there advances pub 5
+- **THEN** the pint lands on round 3
+
+#### Scenario: Classic mode does not jump
+- **WHEN** the same move is made in *Perinteinen*
+- **THEN** the pint lands on the next round, beside the other player's coaster
+
+### Requirement: Tukos blocks the taxi
+In *Tukos*, a taxi SHALL be refused while any of the active player's pints is on a round that holds another non-removed player's coaster in the same pub. The player SHALL then roll again or pass out. The Taxi button SHALL be disabled and show why. A choice that wins the match by completing a third regular pub SHALL still win at once.
+
+#### Scenario: Taxi refused
+- **WHEN** in *Tukos* a player's pint is on round 4 of pub 6 where another player's coaster also stands on round 4, and the player takes a taxi
+- **THEN** the taxi is rejected and the turn continues
+
+#### Scenario: Moving off frees the taxi
+- **WHEN** that player rolls again and moves the pint to round 5
+- **THEN** a taxi is accepted
+
+#### Scenario: Winning is never blocked
+- **WHEN** in *Tukos* a player holding two regular pubs chooses an option that completes a third while another pint shares a round with a rival coaster
+- **THEN** the player wins at once

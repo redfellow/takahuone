@@ -1,0 +1,301 @@
+export const PUBS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
+export type PubNumber = typeof PUBS[number];
+/** Rounds (column height) of each pub. */
+export const ROUNDS: Readonly<Record<PubNumber, number>> = { 2: 3, 3: 5, 4: 7, 5: 9, 6: 11, 7: 13, 8: 11, 9: 9, 10: 7, 11: 5, 12: 3 };
+export const PINTS_PER_TURN = 3;
+export const REGULARS_TO_WIN = 3;
+export const MIN_SEATS = 2;
+export const MAX_SEATS = 6;
+/** Number of passing-out flavour lines; the web strings module holds the texts. */
+export const FLAVOUR_COUNT = 4;
+/** How many finished turns the match log keeps; older ones are dropped. */
+export const LOG_LIMIT = 200;
+/** Perinteinen (classic), Pikakierros (Speed: pints jump rivals' coasters) and Tukos (Blocking: no taxi beside a rival's coaster). */
+export const GAME_MODES = ["classic", "speed", "blocking"] as const;
+export type GameMode = typeof GAME_MODES[number];
+
+export class GameError extends Error {
+	constructor(message: string) { super(message); this.name = "GameError"; }
+}
+export type Random = () => number;
+export function requireCondition(condition: unknown, message: string): asserts condition {
+	if (!condition) { throw new GameError(message); }
+}
+
+export interface Person { id: string; name: string }
+export interface Seat { id: string; personId: string; name: string; removed: boolean }
+export interface Pub { coasters: Partial<Record<string, number>>; regularOf: string | null }
+export type Pints = Partial<Record<number, number>>;
+export interface Option { pairing: number; pubs: number[] }
+/** `rose` is how many rounds each chosen pub's pint climbed, which a Pikakierros jump makes more than its dice steps; rolls recorded before it existed lack it. */
+export interface RollRecord { dice: number[]; chosen: number[] | null; rose?: Partial<Record<number, number>> }
+/** How many rounds a chosen roll moved `pub`'s pint up. */
+export function roundsRisen(roll: RollRecord, pub: number): number {
+	return roll.rose?.[pub] ?? roll.chosen?.filter(chosen => chosen === pub).length ?? 0;
+}
+export type TurnEnd = "taxi" | "passed-out" | "skipped" | "won" | "removed";
+/** `banked` counts the rounds a taxi or win moved the seat's coasters up; entries logged before it existed lack it. */
+export interface TurnLogEntry { seatId: string; name: string; rolls: RollRecord[]; end: TurnEnd; flavour: number | null; claimed: number[]; banked?: number }
+export interface Turn {
+	seatId: string; phase: "roll" | "choose" | "decide"; lastActionAt: number;
+	dice: number[] | null; options: Option[]; pints: Pints; rolls: RollRecord[];
+}
+export interface Match {
+	id: string; startedAt: number; endedAt: number | null; seats: Seat[];
+	/** Missing in matches saved before modes existed, which play classic. */
+	mode?: GameMode;
+	pubs: Record<number, Pub>; turn: Turn; log: TurnLogEntry[];
+	winnerSeatId: string | null; endReason: "won" | "ended-by-host" | "too-few-players" | null;
+}
+export type GameAction = { type: "roll" } | { type: "choose"; option: number } | { type: "taxi" };
+
+export function isPub(value: number): value is PubNumber {
+	return (PUBS as readonly number[]).includes(value);
+}
+function rounds(pub: number): number {
+	requireCondition(isPub(pub), "Tuntematon kuppila.");
+	return ROUNDS[pub];
+}
+function rollDie(random: Random): number {
+	const value = Math.floor(random() * 6) + 1;
+	requireCondition(value >= 1 && value <= 6, "Virheellinen satunnaisluku.");
+	return value;
+}
+
+export function modeOf(match: Match): GameMode { return match.mode ?? "classic"; }
+export function createMatch(id: string, people: readonly Person[], random: Random, now: number, mode: GameMode = "classic"): Match {
+	requireCondition(people.length >= MIN_SEATS && people.length <= MAX_SEATS, "Peliin tarvitaan 2–6 pelaajaa.");
+	requireCondition(new Set(people.map(p => p.id)).size === people.length, "Pelaajat eivät saa toistua.");
+	const seats: Seat[] = people.map((person, index) => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false }));
+	const pubs: Record<number, Pub> = {};
+	for (const pub of PUBS) { pubs[pub] = { coasters: {}, regularOf: null }; }
+	const starter = seats[Math.min(seats.length - 1, Math.floor(random() * seats.length))]!;
+	return {
+		id, startedAt: now, endedAt: null, seats, mode, pubs, log: [], winnerSeatId: null, endReason: null,
+		turn: freshTurn(starter.id, now)
+	};
+}
+function freshTurn(seatId: string, now: number): Turn {
+	return { seatId, phase: "roll", lastActionAt: now, dice: null, options: [], pints: {}, rolls: [] };
+}
+
+/** The three ways to split four dice into two pairs, as pairs of sums. */
+export function pairings(dice: readonly number[]): [number, number][] {
+	requireCondition(dice.length === 4, "Noppia pitää olla neljä.");
+	const [a, b, c, d] = dice as [number, number, number, number];
+	return [[a + b, c + d], [a + c, b + d], [a + d, b + c]];
+}
+
+/** Advances one pub by one round in `pints` if legal; returns whether it moved. */
+function step(match: Match, seatId: string, pints: Pints, pub: number): boolean {
+	const state = match.pubs[pub];
+	if (!state || state.regularOf !== null) { return false; }
+	const current = pints[pub];
+	if (current === undefined && Object.keys(pints).length >= PINTS_PER_TURN) { return false; }
+	const from = current ?? state.coasters[seatId] ?? 0;
+	const top = rounds(pub);
+	if (from >= top) { return false; }
+	let next = from + 1;
+	if (modeOf(match) === "speed") {
+		const taken = rivalRounds(state, seatId);
+		while (next < top && taken.has(next)) { next++; }
+	}
+	pints[pub] = next;
+	return true;
+}
+/** The rounds other seats' coasters hold in a pub; removed seats have none left. */
+function rivalRounds(pub: Pub, seatId: string): Set<number> {
+	const taken = new Set<number>();
+	for (const [owner, round] of Object.entries(pub.coasters)) {
+		if (owner !== seatId && round !== undefined) { taken.add(round); }
+	}
+	return taken;
+}
+/** In Tukos, whether one of the active seat's pints shares its round with another seat's coaster, which refuses a taxi. */
+export function taxiBlocked(match: Match): boolean {
+	if (modeOf(match) !== "blocking") { return false; }
+	const seatId = match.turn.seatId;
+	return Object.entries(match.turn.pints).some(([key, round]) => round !== undefined && rivalRounds(match.pubs[Number(key)]!, seatId).has(round));
+}
+function tryMove(match: Match, seatId: string, pints: Pints, pubs: readonly number[]): Pints | null {
+	const next = { ...pints };
+	for (const pub of pubs) {
+		if (!step(match, seatId, next, pub)) { return null; }
+	}
+	return next;
+}
+
+/** Where the active seat's pints would stand after moving `pubs`, or null when the move is illegal; for previews. */
+export function previewMove(match: Match, pubs: readonly number[]): Pints | null {
+	return tryMove(match, match.turn.seatId, match.turn.pints, pubs);
+}
+
+/** Legal options for the active seat for the given dice, without duplicates. */
+export function legalOptions(match: Match, dice: readonly number[]): Option[] {
+	const seatId = match.turn.seatId;
+	const pints = match.turn.pints;
+	const options: Option[] = [];
+	const seen = new Set<string>();
+	function add(pairing: number, pubs: number[]): void {
+		const key = [...pubs].sort((x, y) => x - y).join("+");
+		if (seen.has(key)) { return; }
+		seen.add(key);
+		options.push({ pairing, pubs });
+	}
+	pairings(dice).forEach(function ([a, b], pairing) {
+		if (tryMove(match, seatId, pints, [a, b])) {
+			add(pairing, [a, b]);
+			return;
+		}
+		const aAlone = tryMove(match, seatId, pints, [a]) !== null;
+		const bAlone = a !== b && tryMove(match, seatId, pints, [b]) !== null;
+		if (aAlone) { add(pairing, [a]); }
+		if (bAlone) { add(pairing, [b]); }
+	});
+	return options;
+}
+
+/** The chance that the active seat's next roll has no legal move, given its pints and the board. */
+export function passOutChance(match: Match): number {
+	let stuck = 0;
+	const dice = [1, 1, 1, 1];
+	for (let roll = 0; roll < 1296; roll++) {
+		let rest = roll;
+		for (let index = 0; index < 4; index++) { dice[index] = rest % 6 + 1; rest = Math.floor(rest / 6); }
+		if (legalOptions(match, dice).length === 0) { stuck++; }
+	}
+	return stuck / 1296;
+}
+
+export function activeSeat(match: Match): Seat {
+	return match.seats.find(seat => seat.id === match.turn.seatId)!;
+}
+export function isEnded(match: Match): boolean { return match.endReason !== null; }
+export function regulars(match: Match, seatId: string): number[] {
+	return Object.entries(match.pubs).filter(([, pub]) => pub.regularOf === seatId).map(([number]) => Number(number));
+}
+function liveSeats(match: Match): Seat[] { return match.seats.filter(seat => !seat.removed); }
+function nextSeatId(match: Match, fromSeatId: string): string {
+	const index = match.seats.findIndex(seat => seat.id === fromSeatId);
+	for (let offset = 1; offset <= match.seats.length; offset++) {
+		const seat = match.seats[(index + offset) % match.seats.length]!;
+		if (!seat.removed) { return seat.id; }
+	}
+	return fromSeatId;
+}
+function endTurn(match: Match, end: TurnEnd, now: number, extra: { flavour?: number; claimed?: number[]; banked?: number } = {}): void {
+	const seat = activeSeat(match);
+	match.log.push({ seatId: seat.id, name: seat.name, rolls: match.turn.rolls, end, flavour: extra.flavour ?? null, claimed: extra.claimed ?? [], ...(extra.banked === undefined ? {} : { banked: extra.banked }) });
+	if (match.log.length > LOG_LIMIT) { match.log.splice(0, match.log.length - LOG_LIMIT); }
+	if (end === "won") {
+		match.turn = { ...freshTurn(seat.id, now), phase: "roll" };
+		return;
+	}
+	match.turn = freshTurn(nextSeatId(match, seat.id), now);
+}
+
+export function applyAction(original: Match, seatId: string, action: GameAction, random: Random, now: number): Match {
+	requireCondition(!isEnded(original), "Peli on jo päättynyt.");
+	const seat = original.seats.find(candidate => candidate.id === seatId && !candidate.removed);
+	requireCondition(seat, "Et ole tässä pelissä.");
+	requireCondition(original.turn.seatId === seatId, "Ei ole sinun vuorosi.");
+	const match = structuredClone(original);
+	const turn = match.turn;
+	if (action.type === "roll") {
+		requireCondition(turn.phase === "roll" || turn.phase === "decide", "Valitse ensin, mihin kuppiloihin etenet.");
+		const dice = [rollDie(random), rollDie(random), rollDie(random), rollDie(random)];
+		const options = legalOptions(match, dice);
+		turn.rolls.push({ dice, chosen: null });
+		turn.lastActionAt = now;
+		if (options.length === 0) {
+			const flavour = Math.min(FLAVOUR_COUNT - 1, Math.floor(random() * FLAVOUR_COUNT));
+			turn.dice = dice;
+			endTurn(match, "passed-out", now, { flavour });
+			return match;
+		}
+		turn.phase = "choose"; turn.dice = dice; turn.options = options;
+		return match;
+	}
+	if (action.type === "choose") {
+		requireCondition(turn.phase === "choose", "Heitä ensin noppia.");
+		const option = turn.options[action.option];
+		requireCondition(option, "Tätä vaihtoehtoa ei ole.");
+		const moved = tryMove(match, seatId, turn.pints, option.pubs);
+		requireCondition(moved, "Siirto ei ole sallittu.");
+		const rose: Partial<Record<number, number>> = {};
+		for (const pub of new Set(option.pubs)) { rose[pub] = moved[pub]! - (turn.pints[pub] ?? match.pubs[pub]!.coasters[seatId] ?? 0); }
+		turn.pints = moved;
+		const roll = turn.rolls[turn.rolls.length - 1]!;
+		roll.chosen = option.pubs; roll.rose = rose;
+		turn.phase = "decide"; turn.options = []; turn.lastActionAt = now;
+		// A choice that makes a third regular pub certain wins at once: the pints bank as a taxi would bank them.
+		const completing = Object.entries(turn.pints).filter(([key, round]) => round !== undefined && round >= rounds(Number(key))).length;
+		if (regulars(match, seatId).length + completing >= REGULARS_TO_WIN) { bankPints(match, seatId, now); }
+		return match;
+	}
+	requireCondition(turn.phase === "decide", turn.phase === "roll" ? "Heitä ainakin kerran ennen taksia." : "Valitse ensin, mihin kuppiloihin etenet.");
+	requireCondition(!taxiBlocked(match), "Tukos! Tuoppisi on toisen lasinalusen kohdalla. Heitä vielä yhdet.");
+	bankPints(match, seatId, now);
+	return match;
+}
+
+/** Turns the active seat's pints into coasters, claims completed pubs, and ends the turn as a taxi or a win. */
+function bankPints(match: Match, seatId: string, now: number): void {
+	const turn = match.turn;
+	const claimed: number[] = [];
+	let banked = 0;
+	for (const [key, round] of Object.entries(turn.pints)) {
+		const pubNumber = Number(key);
+		const pub = match.pubs[pubNumber]!;
+		banked += (round ?? 0) - (pub.coasters[seatId] ?? 0);
+		pub.coasters[seatId] = round;
+		if (round !== undefined && round >= rounds(pubNumber)) {
+			pub.regularOf = seatId;
+			pub.coasters = { [seatId]: round };
+			claimed.push(pubNumber);
+		}
+	}
+	turn.lastActionAt = now;
+	if (regulars(match, seatId).length >= REGULARS_TO_WIN) {
+		endTurn(match, "won", now, { claimed, banked });
+		match.winnerSeatId = seatId; match.endReason = "won"; match.endedAt = now;
+		return;
+	}
+	endTurn(match, "taxi", now, { claimed, banked });
+}
+
+/** Host skips the active seat's turn: pints are discarded, coasters kept. */
+export function skipTurn(original: Match, now: number): Match {
+	requireCondition(!isEnded(original), "Peli on jo päättynyt.");
+	const match = structuredClone(original);
+	endTurn(match, "skipped", now);
+	return match;
+}
+
+/** Permanently removes a seat: coasters removed, regular pubs reopened. */
+export function removeSeat(original: Match, seatId: string, now: number): Match {
+	requireCondition(!isEnded(original), "Peli on jo päättynyt.");
+	const match = structuredClone(original);
+	const seat = match.seats.find(candidate => candidate.id === seatId && !candidate.removed);
+	requireCondition(seat, "Pelaajaa ei ole pelissä.");
+	for (const pub of Object.values(match.pubs)) {
+		delete pub.coasters[seatId];
+		if (pub.regularOf === seatId) { pub.regularOf = null; pub.coasters = {}; }
+	}
+	const wasActive = match.turn.seatId === seatId;
+	if (wasActive) { endTurn(match, "removed", now); }
+	seat.removed = true;
+	if (liveSeats(match).length < MIN_SEATS) {
+		match.endReason = "too-few-players"; match.endedAt = now;
+		return match;
+	}
+	if (match.turn.seatId === seatId) { match.turn = freshTurn(nextSeatId(match, seatId), now); }
+	return match;
+}
+
+export function endMatch(original: Match, now: number): Match {
+	requireCondition(!isEnded(original), "Peli on jo päättynyt.");
+	const match = structuredClone(original);
+	match.endReason = "ended-by-host"; match.endedAt = now;
+	return match;
+}

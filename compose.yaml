@@ -1,0 +1,32 @@
+name: viela-yhdet
+services:
+  game:
+    image: viela-yhdet:${VIELA_RELEASE:-dev}
+    build: .
+    init: true
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:${VIELA_HTTP_PORT:-18890}:3002"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3002"
+      VIELA_DB: /data/viela-yhdet.sqlite
+      VIELA_COUNTDOWN_MS: "5000"
+    volumes:
+      - game-data:/data
+      - game-backups:/backups
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    stop_grace_period: 30s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+volumes:
+  game-data:
+  game-backups:
