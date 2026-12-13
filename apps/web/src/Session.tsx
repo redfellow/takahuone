@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { GAME_MODES, modeOf } from "@viela/game";
 import { DRINKS, drinkOf, GENTLEMEN, type RoomAction, type RoomView } from "@viela/protocol";
 import { drinkVariables } from "./drinks";
@@ -27,6 +27,23 @@ export function Session({ roomId, name, returnToJoin }: { roomId: string; name: 
 		const timer = setInterval(() => setTime(Date.now()), 250);
 		return function () { clearInterval(timer); };
 	}, [counting]);
+	// Each countdown second knocks on the table, and the start rings out when it reaches zero.
+	const countdownAt = state && !state.game ? state.countdownAt : null;
+	useEffect(function () {
+		if (countdownAt === null) { return undefined; }
+		const left = countdownAt - (Date.now() + session.serverOffset);
+		const timers: number[] = [];
+		for (let second = Math.floor(left / 1000); second >= 1; second--) {
+			timers.push(window.setTimeout(() => tableAudio.play("tick"), left - second * 1000));
+		}
+		return function () { timers.forEach(clearTimeout); };
+	}, [countdownAt, session.serverOffset]);
+	const started = Boolean(state?.game);
+	const wasCounting = useRef(false);
+	useEffect(function () {
+		if (started && wasCounting.current) { tableAudio.play("start"); }
+		wasCounting.current = countdownAt !== null;
+	}, [started, countdownAt]);
 	async function copyLink(from: "header" | "lobby"): Promise<void> {
 		const link = `${location.origin}/r/${roomId}`;
 		try { await navigator.clipboard.writeText(link); setCopied(from); setTimeout(() => setCopied(null), 2000); }
