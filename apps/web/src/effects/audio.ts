@@ -1,19 +1,21 @@
-/** Table sounds on the Web Audio API: varied takes, occasional distant bar sounds that duck and muffle, and phone vibration. */
+/** Table sounds on the Web Audio API: synthesized or recorded takes, occasional distant bar sounds that duck and muffle, and phone vibration. */
+import { SYNTHS, type Params, type SynthName } from "./synth";
+import soundConfig from "./sound-config.json";
 
-/** The takes of each effect under `/audio/`, as listed in docs/sound-brief.md. */
+/** The recorded takes of each effect under `/audio/`, as listed in docs/sound-brief.md. The other effects are synthesized. */
 export const SOUNDS = {
-	rattle: ["dice-rattle-1", "dice-rattle-2"],
-	land: ["dice-land-1", "dice-land-2", "dice-land-3"],
-	clink: ["clink-1", "clink-2", "clink-3"],
 	pour: ["pour-1", "pour-2"],
-	taxi: ["taxi-1", "taxi-2"],
+	taxi: ["taxi-1"],
 	passOut: ["pass-out-1", "pass-out-2"],
-	bell: ["bell-1", "bell-2"],
-	cheer: ["cheer-1", "cheer-2"],
-	fanfare: ["fanfare-1"],
+	cheer: ["cheer-1"],
 	turn: ["turn-1", "turn-2"],
-} as const satisfies Record<string, readonly string[]>;
-export type SoundName = keyof typeof SOUNDS;
+} as const satisfies Partial<Record<SynthName, readonly string[]>>;
+export type SoundName = SynthName;
+/** How each sound is made: synthesized from its kept parameters, or played from its recorded takes. Chosen on the dev soundboard. */
+export interface SoundChoice { source: "synth" | "file"; params: Params }
+export const SOUND_CONFIG: Readonly<Record<SoundName, SoundChoice>> = soundConfig as Record<SoundName, SoundChoice>;
+/** The recorded takes of a sound, if it has any. */
+export function soundFiles(sound: SoundName): readonly string[] { return (SOUNDS as Partial<Record<SoundName, readonly string[]>>)[sound] ?? []; }
 /** The distant bar sounds heard now and then between moments: glasses, a can, a pour. No voices. */
 export const BAR_SOUNDS = {
 	clink: ["bar-clink-1", "bar-clink-2", "bar-clink-3"],
@@ -37,6 +39,28 @@ export function pickTake(takes: readonly string[], last: string | undefined, ran
 	const choices = takes.length > 1 ? takes.filter(take => take !== last) : takes;
 	return choices[Math.min(choices.length - 1, Math.floor(random() * choices.length))]!;
 }
+/** The peak every recorded effect take is played at, so takes from different sources match. */
+export const EFFECT_PEAK = 0.92;
+/** The gain that brings a take with `peak` to `EFFECT_PEAK`, raising a quiet take at most fourfold. */
+export function normalizationGain(peak: number): number {
+	if (!Number.isFinite(peak) || peak <= 0) { return 1; }
+	return Math.min(4, EFFECT_PEAK / peak);
+}
+const peaks = new WeakMap<AudioBuffer, number>();
+/** The largest sample in any channel of a decoded take, measured once. */
+export function peakLevel(buffer: AudioBuffer): number {
+	let peak = peaks.get(buffer);
+	if (peak === undefined) {
+		peak = 0;
+		for (let channel = 0; channel < buffer.numberOfChannels; channel++) {
+			for (const sample of buffer.getChannelData(channel)) { peak = Math.max(peak, Math.abs(sample)); }
+		}
+		peaks.set(buffer, peak);
+	}
+	return peak;
+}
+/** The taxi plays at half the effects' level: it is heard after most turns and must not grate. */
+export const TAXI_GAIN = 0.5;
 /** A playback rate within ±3 %, so repeats never sound identical. */
 export function detuneRate(random: () => number): number { return 1 + (random() * 2 - 1) * 0.03; }
 /** The ambience's low-pass cutoff for a tipsiness from 0 (clear) to 1 (muffled). */
@@ -129,9 +153,18 @@ class TableAudio {
 		window.dispatchEvent(new CustomEvent(SOUND_EVENT, { detail: { sound, delay } }));
 		const context = this.ensureContext();
 		if (!context || !this.master) { return; }
-		const take = pickTake(SOUNDS[sound], this.lastTake.get(sound), Math.random);
-		this.lastTake.set(sound, take);
 		const startAt = context.currentTime + delay / 1000;
+		const choice = SOUND_CONFIG[sound];
+		const takes = soundFiles(sound);
+		if (choice.source === "synth" || !takes.length) {
+			const level = context.createGain();
+			level.gain.value = gain;
+			level.connect(this.master);
+			SYNTHS[sound].voice(context, level, Math.max(startAt, context.currentTime), choice.params, Math.random);
+			return;
+		}
+		const take = pickTake(takes, this.lastTake.get(sound), Math.random);
+		this.lastTake.set(sound, take);
 		void this.load(take).then(buffer => this.start(context, buffer, startAt, gain));
 	}
 	private start(context: AudioContext, buffer: AudioBuffer | null, startAt: number, gain: number): void {
@@ -140,7 +173,7 @@ class TableAudio {
 		source.buffer = buffer;
 		source.playbackRate.value = detuneRate(Math.random);
 		const level = context.createGain();
-		level.gain.value = gain;
+		level.gain.value = gain * normalizationGain(peakLevel(buffer));
 		source.connect(level).connect(this.master);
 		source.start(Math.max(startAt, context.currentTime));
 	}

@@ -6,6 +6,8 @@
 
 ## How a night goes
 
+![The front page: "Vielä yhdet?" over a Tampere pub, with the Kokoa porukka button](docs/screenshots/front-page.webp)
+
 1. **Kokoa porukka.** The host makes a table and shares its link. Everyone picks a painted character coaster and a drink colour, and taps *Olen valmis*.
 2. **Tilaa kalja.** On your turn you roll four dice and choose how to pair them. Each pair's sum moves one of your three pints up a pub, numbered 2–12. Pub 7 is the longest crawl, 2 and 12 the shortest.
 3. **Vielä yhdet?** Roll again to go further, or call ***Taksi!*** to bank your pints as coasters.
@@ -14,7 +16,7 @@
 
 | Lobby | Phone |
 | --- | --- |
-| ![The lobby with character coasters and drink colours](docs/screenshots/lobby.jpg) | ![The table on a phone, with the turn panel under the board](docs/screenshots/table-phone.jpg) |
+| ![The lobby with the game modes, character coasters and drink colours](docs/screenshots/lobby.webp) | ![The table on a phone, with the turn panel under the board](docs/screenshots/table-phone.jpg) |
 
 The game runs in the browser on desktop and phones, upright or sideways. It has thrown 3D dice, pouring beer, bar sounds and a recap at the end of the night. Every interface text is in Finnish.
 
@@ -69,6 +71,8 @@ The game is made for a group of friends. Anyone with a table's link can join, an
 
 The game follows the push-your-luck genre of *Can't Stop* by Sid Sackson (1980). It is an original game with its own theme, art and text. The pub names are a fond nod to legendary Tampere pubs and imply no affiliation. Likewise, the Karva, Olot and Laura coasters are parodies of Finnish beers and imply no affiliation with any brewery.
 
-The character coasters are cartoon paintings; the original gentlemen come from the Herrasmiespokeri theme of the sibling project Torakkapokeri. The fonts are Alfa Slab One and Caveat (SIL Open Font License), self-hosted from `@fontsource`. The sounds are original synthesis; see [apps/web/public/audio/SOURCES.md](apps/web/public/audio/SOURCES.md).
+The character coasters are cartoon paintings; the original gentlemen come from the Herrasmiespokeri theme of the sibling project Torakkapokeri. The fonts are Alfa Slab One and Caveat (SIL Open Font License), self-hosted from `@fontsource`. Most sounds are synthesized in the browser; the pours and the cheer were generated with ElevenLabs Sound Effects. See [apps/web/public/audio/SOURCES.md](apps/web/public/audio/SOURCES.md).
+
+Thanks to jtieli for the lobby background and the Bat-Signal easter egg.
 
 The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). The artwork, character paintings and sounds under `apps/web/public/` are not covered by that licence; please do not reuse them.

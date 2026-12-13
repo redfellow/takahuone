@@ -128,7 +128,8 @@ test("a touch player previews both cells of a double and confirms separately", a
 		await expect(phone.page.locator(".options--armed")).toBeVisible();
 
 		const double = phone.page.getByRole("button", { name: /^10 ja 10:/ });
-		const other = phone.page.getByRole("button", { name: /^11 ja 9:/ });
+		// 6+5 with 4+5 comes up twice, once for each 5, so that move has two boxes.
+		const other = phone.page.getByRole("button", { name: /^11 ja 9:/ }).first();
 		const confirm = phone.page.getByRole("button", { name: "Vahvista valinta", exact: true });
 		const steps = phone.page.locator(".pub--10 .pub__round--preview");
 		await double.tap();
@@ -537,8 +538,9 @@ test("sound starts only after a gesture, the settings are kept, and a hidden tab
 		const title = await second.title();
 		await rollWith(request, first, roomId, [3, 4, 1, 5], "Tilaa kalja");
 		await choose(first, "7 ja 6");
-		await expect.poll(() => audioFiles(first)).toContainEqual(expect.stringMatching(/\/audio\/(dice-land|clink)-\d\.mp3$/));
+		// The dice and clinks are synthesized; the taxi is a recorded take, so it loads once sound may start.
 		await first.getByRole("button", { name: "Taksi!", exact: true }).click();
+		await expect.poll(() => audioFiles(first)).toContainEqual(expect.stringMatching(/\/audio\/taxi-\d\.mp3$/));
 		await expect(second.locator(".table--my-turn")).toBeVisible();
 		await expect(second).toHaveTitle(/Sinun vuorosi!/);
 		await expect(second.locator("link[rel='icon']")).toHaveAttribute("href", "/art/favicon-turn.svg");

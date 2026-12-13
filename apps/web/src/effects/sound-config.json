@@ -1,0 +1,14 @@
+{
+	"rattle": { "source": "synth", "params": { "shakes": 2, "length": 0.33, "density": 14, "tickFreq": 4959.809, "cup": 630.968, "level": 0.505, "release": 0.691 } },
+	"land": { "source": "synth", "params": { "click": 0.011, "clickFreq": 2604.275, "knock": 991.588, "body": 224.478, "bodyLevel": 0.188, "bounces": 3, "bounceGap": 0.102, "tumble": 0.453 } },
+	"clink": { "source": "synth", "params": { "pitch": 2844.358, "ring": 0.45, "brightness": 0.577, "second": 0.002, "spread": 1.124 } },
+	"pour": { "source": "file", "params": { "length": 1.4, "startFreq": 500, "endFreq": 1600, "q": 3, "bubbles": 14, "level": 0.6 } },
+	"taxi": { "source": "file", "params": { "honks": 2, "horn": 420, "interval": 1.25, "honkLength": 0.22, "door": 0.8 } },
+	"passOut": { "source": "file", "params": { "from": 800, "to": 140, "fall": 0.9, "wobble": 6, "thud": 60, "glass": 0.8 } },
+	"bell": { "source": "synth", "params": { "pitch": 925.148, "strikes": 1, "gap": 0.139, "ring": 1.1, "brightness": 1 } },
+	"cheer": { "source": "file", "params": { "claps": 35, "length": 1.5, "clapFreq": 1500, "whoops": 2, "knocks": 3 } },
+	"fanfare": { "source": "synth", "params": { "root": 287.837, "step": 0.099, "hold": 0.952, "brass": 1605.33, "claps": 18 } },
+	"turn": { "source": "file", "params": { "pitch": 1500, "ring": 0.8, "brightness": 0.5 } },
+	"tick": { "source": "synth", "params": { "knock": 220, "decay": 0.09, "click": 0.5, "clickFreq": 2000 } },
+	"start": { "source": "synth", "params": { "pitch": 752.65, "ring": 1.236, "brightness": 0.241, "second": 1.339, "gap": 0.028, "knocks": 1 } }
+}

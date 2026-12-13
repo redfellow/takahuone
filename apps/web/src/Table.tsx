@@ -10,7 +10,7 @@ import { animatePint, burstCaps, dropShutter, flipDuration, flipPints, FLY_OFF_M
 import { useTableEvents, type RivalCoaster, type TableEvent } from "./effects/events";
 import { diceStage } from "./effects/dice-gl";
 import { DiceTray, flyDice, FLY_MS, READ_MS, RISKY_CHANCE, throwTimings, type Thrown } from "./effects/dice";
-import { tableAudio, VIBRATE_LAND, VIBRATE_PASS_OUT } from "./effects/audio";
+import { tableAudio, TAXI_GAIN, VIBRATE_LAND, VIBRATE_PASS_OUT } from "./effects/audio";
 import { flagTurnInBackground } from "./effects/handoff";
 import { Guides } from "./effects/guides";
 import { nightRecap } from "./recap";
@@ -210,7 +210,8 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 		}
 	}
 	function bank(event: Extract<TableEvent, { type: "taxi" }>, motion: boolean): void {
-		tableAudio.play("taxi");
+		// Heard after most turns, so it stays in the background.
+		tableAudio.play("taxi", 0, TAXI_GAIN);
 		flipEnds.current = 0;
 		if (!motion) { return; }
 		flipEnds.current = flipDuration(Object.keys(event.pints).length);

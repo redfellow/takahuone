@@ -36,7 +36,8 @@ export async function rollWith(request: APIRequestContext, page: Page, roomId: s
 export async function choose(page: Page, label: string): Promise<void> {
 	// Options take clicks a moment after the roll, so a double-click on the roll button cannot pick one.
 	await expect(page.locator(".options--armed")).toBeVisible();
-	await page.getByRole("button", { name: new RegExp(`^${label}:`) }).click();
+	// Pairings that lead to the same move each keep their box, so a label can appear up to three times; any of them makes the move.
+	await page.getByRole("button", { name: new RegExp(`^${label}:`) }).first().click();
 	await expect(page.getByRole("button", { name: "Taksi!", exact: true })).toBeVisible();
 }
 /** Plays rolls in one turn: each step forces the dice and picks the labelled option. */
