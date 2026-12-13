@@ -1,7 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { animate } from "motion";
 import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "@viela/game";
-import { drinkOf, PLAYER_COLOURS, SKIP_AFTER_MS, type PlayerLook, type RoomAction, type RoomView } from "@viela/protocol";
+import { drinkOf, GENTLEMEN, PLAYER_COLOURS, SKIP_AFTER_MS, type PlayerLook, type RoomAction, type RoomView } from "@viela/protocol";
+import { DrinkGlass } from "./DrinkGlass";
 import { drinkVariables } from "./drinks";
 import { FI } from "./strings.fi";
 import { Coaster } from "./ui";
@@ -13,8 +14,8 @@ import { DiceTray, flyDice, FLY_MS, READ_MS, RISKY_CHANCE, throwTimings, type Th
 import { tableAudio, TAXI_GAIN, VIBRATE_LAND, VIBRATE_PASS_OUT } from "./effects/audio";
 import { flagTurnInBackground } from "./effects/handoff";
 import { Guides } from "./effects/guides";
-import { nightRecap } from "./recap";
-import { placeOutcomeOnPhone, showBoardOnPhone, useBoardFit } from "./effects/layout";
+import { nightRecap, type Recap, type RecapAward } from "./recap";
+import { placeOutcomeOnPhone, showSectionOnPhone, useBoardFit } from "./effects/layout";
 
 interface TableProps {
 	state: RoomView; command: (action: RoomAction) => Promise<void>; busy: boolean; reduced: boolean; serverOffset: number;
@@ -126,11 +127,12 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 	const board = useRef<HTMLElement>(null);
 	const table = useRef<HTMLElement>(null);
 	const controls = useRef<HTMLElement>(null);
+	const showcase = useRef<HTMLDivElement>(null);
 	useBoardFit(table, controls);
 	// On phones a pop-up covers the turn panel, which is idle while it shows, so the board stays in view.
 	useLayoutEffect(function () { if (outcome) { placeOutcomeOnPhone(table.current, controls.current); } }, [outcome]);
-	// A night opens with the whole board in view on a phone, however far down the lobby was scrolled.
-	useLayoutEffect(function () { showBoardOnPhone(board.current); }, []);
+	// Phones open on the board during play, then bring the celebration into view when the night ends.
+	useLayoutEffect(function () { showSectionOnPhone(showcase.current ?? board.current); }, [running]);
 	const latestEnd = game.log.at(-1);
 	const result = latestChoice?.length
 		? FI.table.moveResult(active.name, [...new Set(latestChoice)].map(pub => `${pubName(pub)} +${roundsRisen(latestRoll!, pub)}`))
@@ -143,7 +145,7 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 	}
 	function throwRoll(event: Extract<TableEvent, { type: "roll" }>, motion: boolean, mine: boolean): void {
 		const rolls = game.turn.rolls.length;
-		if (mine && !event.passedOut) { showBoardOnPhone(board.current); }
+		if (running && mine && !event.passedOut) { showSectionOnPhone(board.current); }
 		if (!motion) {
 			throwEnds.current = 0;
 			tableAudio.play("land");
@@ -343,6 +345,7 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 	// The roll that ended a turn by passing out stays in view while its pints fall and while the pop-up shows.
 	const lastDice = turn.dice ?? (outcome?.end === "passed-out" ? outcome.rolls.at(-1)?.dice ?? null : spill ? game.log.at(-1)?.rolls.at(-1)?.dice ?? null : null);
 	const canSkip = host && running && (!online(active) || idleSince === turn.lastActionAt);
+	const recap = running ? null : nightRecap(game);
 	const winner = game.winnerSeatId ? game.seats.find(seat => seat.id === game.winnerSeatId) : undefined;
 	function regularCount(seat: Seat): number { return Object.values(game.pubs).filter(pub => pub.regularOf === seat.id).length; }
 	/** The server's option index for a pairing's move; pairings with the same move share one option. */
@@ -366,10 +369,17 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 	}
 	function play(action: { type: "roll" } | { type: "choose"; option: number } | { type: "taxi" }): void { void command({ kind: "game", action }); }
 
+	const activeDrink = drinkOf(lookOf(active));
+	const spilledDrink = spill ? drinkOf(lookOfId(spill.seatId) ?? lookOf(active)) : activeDrink;
+	const bankedDrink = flip ? drinkOf(lookOfId(flip.seatId) ?? lookOf(active)) : activeDrink;
 	const tableClass = `table${myTurn ? " table--my-turn" : ""}${running ? "" : " table--ended"}${tipsy ? " table--tipsy" : ""}${thrown ? " table--dice-in-flight" : ""}${blackout ? " table--blackout" : ""}`;
 	return <main ref={table} className={tableClass} style={{ "--tipsy": tipsy } as React.CSSProperties}>
+		{recap && (winner || recap.awards.length > 0) && <div className="match-showcase" ref={showcase}>
+			{winner && <WinnerBanner name={winner.name} look={lookOf(winner)} />}
+			{recap.awards.length > 0 && <NightAwards awards={recap.awards} partial={recap.partial} />}
+		</div>}
 		{/* The lanes' beer takes the colours of the drinker's drink: the active player's, or a passed-out player's while it spills. */}
-		<section ref={board} className="board" aria-label="Kapakkakierros" style={drinkVariables(drinkOf(lookOfId(spill?.seatId ?? turn.seatId) ?? lookOf(active)))}>
+		<section ref={board} className="board" aria-label="Kapakkakierros" style={drinkVariables(spilledDrink)}>
 			{thrown && <DiceTray key={thrown.key} thrown={thrown} leaving={trayLeaving} />}
 			<div className="board__light" aria-hidden="true"><div className="board__sweep" /></div>
 			{PUBS.map(function (pub) {
@@ -413,11 +423,11 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 									const look = lookOfId(rival.seatId);
 									return look && <Coaster key={rival.seatId} className="coaster--flying" look={look} size="small" decorative />;
 								})}
-								{flip?.pints[pub] === round && <span className="pint pub__flip" aria-hidden="true" />}
-								{pint && <span className="pint" data-move-steps={moveSteps} role="img" aria-label={FI.table.pints}>🍺</span>}
+								{flip?.pints[pub] === round && <span className="pint pub__flip" aria-hidden="true"><DrinkGlass drink={bankedDrink} /></span>}
+								{pint && <span className="pint" data-move-steps={moveSteps} role="img" aria-label={FI.lobby.drinks[activeDrink]}><DrinkGlass drink={activeDrink} /></span>}
 								{previewStep > 0 && <span className="pub__preview-step" aria-hidden="true">+{previewStep}</span>}
-								{previewStep > 0 && round === previewTo && <span className="pint pint--preview" aria-hidden="true">🍺</span>}
-								{spill?.pints[pub] === round && <><span className="pub__spill" aria-hidden="true" /><span className="pint pint--spilled" data-fall-to={pubState.coasters[spill.seatId] ?? 0} aria-hidden="true" /></>}
+								{previewStep > 0 && round === previewTo && <span className="pint pint--preview" aria-hidden="true"><DrinkGlass drink={activeDrink} /></span>}
+								{spill?.pints[pub] === round && <><span className="pub__spill" aria-hidden="true" /><span className="pint pint--spilled" data-fall-to={pubState.coasters[spill.seatId] ?? 0} aria-hidden="true"><DrinkGlass drink={spilledDrink} /></span></>}
 							</li>;
 						})}
 					</ol>
@@ -477,12 +487,11 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 			</div>)}
 			<section className="log"><h2>{FI.table.log}</h2><ol>{game.log.slice(-8).reverse().map((entry, index) => <li key={game.log.length - index}><LogLine entry={entry} /></li>)}</ol></section>
 		</aside>
-		{!running && <NightRecap game={game} lookOf={lookOf} />}
+		{recap && <NightRecap game={game} lookOf={lookOf} recap={recap} />}
 
 		<Guides host={table} option={touchChoice === null ? preview : null} pubs={option?.pubs ?? []} />
 		{caps && <div className="caps" aria-hidden="true">{Array.from({ length: 20 }, (_, index) => <span key={index} className={`cap cap--${index % 4}`} />)}</div>}
 		{outcome && <Outcome entry={outcome} mine={outcome.seatId === mySeat?.id} look={lookOfId(outcome.seatId)} />}
-		{!running && winner && <div className="outcome outcome--king" role="status"><span className="outcome__title">{FI.table.king}</span><Coaster look={lookOf(winner)} size="large" decorative /><span>{winner.name}</span></div>}
 	</main>;
 }
 
@@ -554,9 +563,36 @@ function TurnSizer({ blocking }: { blocking: boolean }): ReactElement {
 	</div>;
 }
 
-/** "Illan tilastot": every seat's night in figures, with the night's titles. */
-function NightRecap({ game, lookOf }: { game: Match; lookOf: (seat: Seat) => PlayerLook }): ReactElement {
-	const recap = nightRecap(game);
+function WinnerBanner({ name, look }: { name: string; look: PlayerLook }): ReactElement {
+	const character = GENTLEMEN[look.gentleman] ?? GENTLEMEN[0];
+	return <section className="outcome--king" aria-labelledby="winner-name">
+		<img className="outcome__portrait" src={`/coasters/portraits/${character}.jpg`} alt="" width="480" height="672" />
+		<div className="outcome__winner" role="status">
+			<img className="outcome__crown" src="/art/outcome-king.svg" alt="" width="48" height="40" />
+			<p>{FI.table.king}</p>
+			<h2 id="winner-name">{name}</h2>
+		</div>
+	</section>;
+}
+
+function NightAwards({ awards, partial }: { awards: readonly RecapAward[]; partial: boolean }): ReactElement {
+	return <section className="night-awards" aria-labelledby="night-awards-title">
+		<h2 id="night-awards-title">{FI.table.awardsHeading}</h2>
+		{partial && <p className="recap__note">{FI.table.recapPartial}</p>}
+		<ul className="night-awards__cards">{awards.map(function (award) {
+			const copy = FI.table.awards[award.title];
+			const result = "durationMs" in award ? FI.table.awardDuration(award.durationMs) : award.count;
+			return <li key={award.title} className="night-awards__card">
+				<h3>{copy.title}</h3>
+				<p className="night-awards__recipients">{award.recipients.map(row => row.name).join(" · ")}</p>
+				<p className="night-awards__reason"><span>{copy.reason}</span><strong>{result}</strong></p>
+			</li>;
+		})}</ul>
+	</section>;
+}
+
+/** "Illan tilastot": every seat's night in figures. */
+function NightRecap({ game, lookOf, recap }: { game: Match; lookOf: (seat: Seat) => PlayerLook; recap: Recap }): ReactElement {
 	return <section className="recap" aria-labelledby="recap-title">
 		<h2 id="recap-title">{FI.table.recap}</h2>
 		<p className="recap__mode">{FI.table.recapMode(FI.modes.names[modeOf(game)])}</p>
@@ -566,7 +602,6 @@ function NightRecap({ game, lookOf }: { game: Match; lookOf: (seat: Seat) => Pla
 			return <li key={row.seatId} className={`recap__row${row.removed ? " recap__row--removed" : ""}`}>
 				<Coaster look={lookOf(seat)} size="small" decorative />
 				<strong className="recap__name">{row.name}</strong>
-				{row.titles.map(title => <span key={title} className={`recap__title recap__title--${title}`}>{FI.table.recapTitles[title]}</span>)}
 				<dl className="recap__figures">
 					<div><dt>{FI.table.recapRegulars}</dt><dd>{row.regulars}</dd></div>
 					<div><dt>{FI.table.recapPassOuts}</dt><dd>{row.passOuts}</dd></div>

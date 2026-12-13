@@ -99,6 +99,11 @@ test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuni
 		for (const page of viewers) {
 			await expect(page.locator(".turn-controls")).toContainText(`${winnerName} on Kapakkakuningas!`);
 			await expect(page.locator(".outcome--king")).toBeVisible();
+			await expect(page.locator(".outcome--king .outcome__portrait")).toHaveAttribute("src", /^\/coasters\/portraits\//);
+			const awards = page.locator(".night-awards");
+			await expect(awards.getByRole("heading", { name: "Illan saavutukset" })).toBeVisible();
+			await expect(awards.locator(".night-awards__card").filter({ hasNotText: /Hidas nautiskelija|Kulauttaja/ })).toHaveCount(7);
+			await expect(awards.locator(".night-awards__card", { hasText: "Taksikonkari" })).toContainText(winnerName);
 			await expect(page.locator(".player-panel--spotlight")).toContainText(winnerName);
 			const recap = page.locator(".recap");
 			await expect(recap.getByRole("heading", { name: "Illan tilastot" })).toBeVisible();
@@ -174,6 +179,8 @@ test("a player picks a drink in the lobby and the lanes pour it for everyone dur
 			const cider = page.getByRole("group", { name: "Valitse juomasi" }).getByRole("button", { name: "Siideri", exact: true });
 			await cider.click();
 			await expect(cider).toHaveAttribute("aria-pressed", "true");
+			await expect.poll(() => cider.evaluate(element => getComputedStyle(element, "::before").opacity)).toBe("1");
+			await expect(cider.locator(".drink-glass")).toHaveAttribute("data-glass", "stemmed");
 		}
 		await host.page.getByRole("group", { name: "Valitse juomasi" }).getByRole("button", { name: "Stout", exact: true }).click();
 		await expect(host.page.getByRole("button", { name: "Stout", exact: true })).toHaveAttribute("aria-pressed", "true");
@@ -187,6 +194,8 @@ test("a player picks a drink in the lobby and the lanes pour it for everyone dur
 			for (const page of [host.page, phone.page]) {
 				const beer = page.locator(".pub--7 .pub__beer");
 				await expect.poll(() => beer.evaluate(element => getComputedStyle(element).backgroundImage)).toContain(colours[drink]);
+				const glass = page.locator(".pub--7 .pint:not(.pint--preview) .drink-glass");
+				await expect(glass).toHaveAttribute("data-glass", drink === "siideri" ? "stemmed" : "pint");
 			}
 		}
 		await rollWith(request, first, roomId, [3, 4, 1, 5], "Tilaa kalja");

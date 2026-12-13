@@ -345,11 +345,26 @@ In the lobby, clicking or activating the invite link SHALL copy it to the clipbo
 - **THEN** the link is on the clipboard and the lobby shows "Kopioitu!"
 
 ### Requirement: Drink-coloured beer
-The beer that fills a lane during a turn SHALL take the colour of the active player's chosen drink, with matching foam.
+The beer that fills a lane during a turn SHALL take the colour of the active player's chosen drink, with matching foam. The selected drink tile SHALL preview that fill in the lobby. The tile and the lane marker SHALL show the chosen drink in its corresponding glass shape.
 
 #### Scenario: Cider turn
 - **WHEN** a player who chose Siideri places a pint
-- **THEN** the beer in that lane is cider-coloured
+- **THEN** the beer in that lane is cider-coloured and the marker is a stemmed cider glass
+
+#### Scenario: Lobby drink preview
+- **WHEN** a player selects Viski in the lobby
+- **THEN** its tile shows the whisky fill and tumbler
+
+### Requirement: Room settings change without a flash
+The lobby and table controls SHALL retain their appearance while a background or room visibility change is pending. The current background SHALL stay visible until the alternate artwork is ready to display.
+
+#### Scenario: Bat-Signal artwork loads slowly
+- **WHEN** the host enables the Bat-Signal and its artwork has yet to decode
+- **THEN** the current background stays visible and the Bat-Signal appears once the artwork is ready
+
+#### Scenario: Room visibility change is pending
+- **WHEN** the host changes whether the room is listed and the server response is pending
+- **THEN** the other lobby controls keep their appearance
 
 ### Requirement: Phone pop-ups and touch targets
 On phones, upright or sideways, the pass-out, taxi and regular-pub pop-ups SHALL cover the turn panel rather than the board. The lobby's ready button SHALL stay on screen while a phone scrolls the lobby. On touch screens, buttons SHALL be at least 44 px tall.
@@ -386,3 +401,10 @@ Once the active player has all three pints in play, every lane without one of th
 #### Scenario: Three pints in play
 - **WHEN** the active player has pints in 5, 7 and 9
 - **THEN** the other unclaimed lanes are slightly dimmed and lanes 5, 7 and 9 are not
+
+### Requirement: Winner painting
+A completed match with a winner SHALL show the winner's full character painting beside their name above the final board. A match with no winner SHALL show no winner painting. On a phone the end screen SHALL bring the celebration into view.
+
+#### Scenario: Spectating a completed match
+- **WHEN** a player or spectator views a completed match with a winner
+- **THEN** the banner shows the winner's name and that player's character painting instead of their small coaster crop
