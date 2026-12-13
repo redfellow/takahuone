@@ -127,7 +127,7 @@ test("the new lobby portraits load, are reserved, and follow players into the ma
 		const buttmuncher = hostPicker.getByRole("button", { name: "Hahmo 10", exact: true });
 		await expect(phonePicker.locator("[data-gentleman='pamppu']")).toBeVisible();
 
-		for (const [index, name] of ["minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx"].entries()) {
+		for (const [index, name] of ["minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"].entries()) {
 			const choice = phonePicker.getByRole("button", { name: `Hahmo ${index + 9}`, exact: true });
 			const image = choice.locator(`[data-gentleman='${name}'] img`);
 			await expect(image).toHaveAttribute("src", `/coasters/heads/${name}.jpg`);

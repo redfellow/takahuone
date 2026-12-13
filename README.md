@@ -67,7 +67,7 @@ The game is made for a group of friends. Anyone with a table's link can join, an
 
 ## Credits and licence
 
-The game follows the push-your-luck genre of *Can't Stop* by Sid Sackson (1980). It is an original game with its own theme, art and text. The pub names are a fond nod to legendary Tampere pubs and imply no affiliation.
+The game follows the push-your-luck genre of *Can't Stop* by Sid Sackson (1980). It is an original game with its own theme, art and text. The pub names are a fond nod to legendary Tampere pubs and imply no affiliation. Likewise, the Karva, Olot and Laura coasters are parodies of Finnish beers and imply no affiliation with any brewery.
 
 The character coasters are cartoon paintings; the original gentlemen come from the Herrasmiespokeri theme of the sibling project Torakkapokeri. The fonts are Alfa Slab One and Caveat (SIL Open Font License), self-hosted from `@fontsource`. The sounds are original synthesis; see [apps/web/public/audio/SOURCES.md](apps/web/public/audio/SOURCES.md).
 
