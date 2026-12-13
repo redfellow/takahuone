@@ -12,6 +12,7 @@
 
 ## 3. Remaining sounds
 
-- [ ] 3.1 Replace the pour, taxi and cheer with better takes (generated recordings) and choose them on the soundboard
-- [ ] 3.2 Remove recorded takes the game no longer uses, and update `SOURCES.md`, `docs/sound-brief.md` and the audio unit tests to match
-- [ ] 3.3 Run `npm run check` and the e2e feel spec, then sync the delta specs and archive this change
+- [x] 3.1 Replace the pour, taxi and cheer with better takes (generated recordings) and choose them on the soundboard
+- [x] 3.2 Play recorded effect takes normalized by peak level, as Torakkapokeri does
+- [ ] 3.3 Remove recorded takes the game no longer uses, and update `SOURCES.md`, `docs/sound-brief.md` and the audio unit tests to match
+- [ ] 3.4 Run `npm run check` and the e2e feel spec, then sync the delta specs and archive this change

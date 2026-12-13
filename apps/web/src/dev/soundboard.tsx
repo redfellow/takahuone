@@ -1,7 +1,7 @@
 /** Dev-only soundboard: plays every game sound, generates new synthesized variants and keeps the chosen one in sound-config.json. Not part of the production build. */
 import { StrictMode, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { SOUND_CONFIG, soundFiles, type SoundChoice, type SoundName } from "../effects/audio";
+import { normalizationGain, peakLevel, SOUND_CONFIG, soundFiles, type SoundChoice, type SoundName } from "../effects/audio";
 import { nudgeParams, randomParams, SYNTHS, type Params } from "../effects/synth";
 import { throwTimings } from "../effects/dice";
 
@@ -29,7 +29,10 @@ async function playFile(take: string): Promise<void> {
 	const data = await (await fetch(`/audio/${take}.mp3`)).arrayBuffer();
 	const source = context.createBufferSource();
 	source.buffer = await context.decodeAudioData(data);
-	source.connect(output);
+	// Played at the game's normalized level, so takes compare fairly with each other.
+	const level = context.createGain();
+	level.gain.value = normalizationGain(peakLevel(source.buffer));
+	source.connect(level).connect(output);
 	source.start();
 }
 /** A whole throw as the game plays it: the shake, then each die landing. */

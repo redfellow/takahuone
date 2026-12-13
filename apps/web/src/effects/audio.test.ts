@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BAR_SOUNDS, barDelay, detuneRate, muffleCutoff, pickBarSound, pickTake, SOUNDS, type BarSound } from "./audio";
+import { BAR_SOUNDS, barDelay, detuneRate, EFFECT_PEAK, muffleCutoff, normalizationGain, pickBarSound, pickTake, SOUNDS, type BarSound } from "./audio";
 
 function sequence(...values: number[]): () => number {
 	let index = 0;
@@ -21,6 +21,14 @@ describe("table audio choices", function () {
 		expect(detuneRate(sequence(0.5))).toBeCloseTo(1, 10);
 		expect(detuneRate(sequence(1))).toBeCloseTo(1.03, 10);
 	});
+	it("raises quiet takes toward the shared peak, at most fourfold", function () {
+		expect(normalizationGain(EFFECT_PEAK)).toBeCloseTo(1);
+		expect(normalizationGain(EFFECT_PEAK / 2)).toBeCloseTo(2);
+		expect(normalizationGain(1)).toBeCloseTo(EFFECT_PEAK);
+		expect(normalizationGain(0.01)).toBe(4);
+		expect(normalizationGain(0)).toBe(1);
+		expect(normalizationGain(Number.NaN)).toBe(1);
+	});
 	it("muffles the ambience more as the table gets tipsier", function () {
 		expect(muffleCutoff(0)).toBe(16000);
 		expect(muffleCutoff(1)).toBe(900);
@@ -28,7 +36,7 @@ describe("table audio choices", function () {
 	});
 	it("lists every file the sound brief asks for", function () {
 		const files = [...Object.values(SOUNDS).flat(), ...Object.values(BAR_SOUNDS).flat()];
-		expect(files).toHaveLength(28);
+		expect(files).toHaveLength(26);
 		expect(new Set(files).size).toBe(files.length);
 		expect(files.some(file => file.includes("ambience"))).toBe(false);
 	});

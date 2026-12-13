@@ -23,3 +23,14 @@ While the lobby counts down to a game, every viewer with sound on SHALL hear a k
 #### Scenario: Countdown cancelled
 - **WHEN** a player un-readies during the countdown
 - **THEN** the knocks stop and no start sound plays
+
+### Requirement: Matched effect levels
+Recorded effect takes SHALL be played normalized by their peak level, so that takes from different sources sound equally loud. A quiet take SHALL be raised at most fourfold. The taxi, heard after most turns, SHALL play at half that level. Distant bar sounds SHALL keep their mastered level.
+
+#### Scenario: A quiet take
+- **WHEN** an effect take peaks at half the shared level
+- **THEN** it plays at twice its file's level
+
+#### Scenario: A bar sound
+- **WHEN** a distant bar sound plays
+- **THEN** it plays at its file's level, quieter than the effects

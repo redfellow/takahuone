@@ -10,7 +10,8 @@ Several table sounds sound odd. The dice rattle does not sound like dice being t
 - The dice are shaken in the hand, and each die lands on wood with bounces and a short tumble, timed to the dice animation.
 - Each lobby countdown second knocks on the table, and the game start rings a bell.
 - A dev-only soundboard (`/soundboard.html` under `npm run dev`) plays every sound, generates new or close variants and keeps the chosen one by writing the config. It is not part of the production build.
-- The pour, the taxi and the cheer still need better sounds. The synthesized versions do not convince; they will be generated as recordings in a follow-up.
+- The pour and the cheer are new takes generated with ElevenLabs Sound Effects, and the taxi keeps its softer recorded take at half volume. The synthesized versions did not convince.
+- Recorded effect takes play normalized by peak level, as in Torakkapokeri, so takes from different sources match.
 
 ## Capabilities
 
