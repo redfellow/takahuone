@@ -9,9 +9,9 @@ export type SeatRemoval<Match> =
 	| (Step<Match> & { kind: "removed" | "ended" })
 	| { kind: "waiting"; notice?: string };
 /** Who makes a lobby choice, and when. */
-export interface ChoiceContext { personId: string; host: boolean; seated: readonly string[]; playing: boolean }
+export interface ChoiceContext { personId: string; host: boolean; seated: readonly string[]; playing: boolean; countdownAt: number | null }
 /** `unready` clears every ready mark and stops the countdown, because the people agreed to something else. */
-export interface ChoiceResult { notice?: string; unready?: boolean }
+export interface ChoiceResult<Match = unknown> { notice?: string; unready?: boolean; match?: Match }
 
 /**
  * What a game gives the kit's server. The kit never looks inside `Match` or `Lobby`; it stores both as JSON and passes them back.
@@ -37,10 +37,12 @@ export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, 
 	/** Someone sat down; `seated` includes them. */
 	seat(lobby: Lobby, personId: string, members: readonly string[], seated: readonly string[]): void;
 	leave(lobby: Lobby, personId: string): void;
-	choose(lobby: Lobby, choice: Choice, context: ChoiceContext): ChoiceResult;
+	choose(lobby: Lobby, choice: Choice, context: ChoiceContext, match: Match | null): ChoiceResult<Match>;
 	/** Names what people agree to when they ready up. A ready mark made for another key is refused. */
 	readyKey(lobby: Lobby): string;
 	viewLobby(lobby: Lobby, viewer: ChoiceContext): unknown;
+	/** Appearance shared with visitors who have not joined. Do not include member or match data. */
+	publicAppearance?(lobby: Lobby): unknown;
 
 	start(id: string, people: readonly Person[], lobby: Lobby, random: Random, now: number): Step<Match>;
 	apply(match: Match, seatId: string, action: Action, random: Random, now: number): Step<Match>;

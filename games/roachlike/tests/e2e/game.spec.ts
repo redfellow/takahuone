@@ -1,27 +1,19 @@
 import { test, expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { activeOf, createRoom, join, startGame } from "./helpers";
 
 test("first-turn response guidance can be dismissed above the highlighted controls", async function ({ browser, request }) {
-	const create = await request.post("/api/rooms");
-	expect(create.ok()).toBe(true);
-	const { id } = await create.json() as { id: string };
+	const id = await createRoom(request);
 	const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
 	const pages = await Promise.all(contexts.map(context => context.newPage()));
 	try {
 		for (let index = 0; index < pages.length; index++) {
 			const page = pages[index]!;
-			await page.goto(`/r/${id}`);
-			await page.getByLabel("Millä nimellä sinua kirotaan?").fill(`Opastus ${index + 1}`);
-			await page.getByRole("button", { name: "Liity pöytään" }).click();
+			await join(page, id, `Opastus ${index + 1}`);
 			await expect(page.getByLabel("Opasta ensimmäisellä vuorollani")).toBeChecked();
 			await page.getByLabel("Vähennä animaatioita").check();
 		}
-		for (const page of pages) { await page.getByRole("button", { name: "Olen valmis" }).click(); }
-		await expect(pages[0]!.getByText("Kaikki näyttävät syyllisiltä.")).toBeVisible();
-		await expect.poll(async function () {
-			const counts = await Promise.all(pages.map(page => page.locator(".hand-card:not(:disabled)").count()));
-			return counts.some(count => count > 0);
-		}).toBe(true);
-		const actor = await pages[0]!.locator(".hand-card:not(:disabled)").count() ? pages[0]! : pages[1]!;
+		await startGame(pages);
+		const actor = await activeOf(pages);
 		const receiver = actor === pages[0] ? pages[1]! : pages[0]!;
 		await actor.getByRole("button", { name: "Selvä, pokka pitää ✕" }).click();
 		await actor.locator(".hand-card:not(:disabled)").first().click();
@@ -43,71 +35,65 @@ test("first-turn response guidance can be dismissed above the highlighted contro
 });
 
 test("a seated player leaves the lobby through the in-app confirmation", async function ({ browser, request }) {
-	const create = await request.post("/api/rooms");
-	expect(create.ok()).toBe(true);
-	const { id } = await create.json() as { id: string };
+	const id = await createRoom(request);
 	const contexts = await Promise.all([browser.newContext(), browser.newContext({ viewport: { width: 390, height: 844 } })]);
 	const pages = await Promise.all(contexts.map(context => context.newPage()));
 	try {
 		for (let index = 0; index < pages.length; index++) {
 			const page = pages[index]!;
-			await page.goto(`/r/${id}`);
-			await page.getByLabel("Millä nimellä sinua kirotaan?").fill(`Lähtijä ${index + 1}`);
-			await page.getByRole("button", { name: "Liity pöytään" }).click();
+			await join(page, id, `Lähtijä ${index + 1}`);
 			await expect(page.getByText("Pöytä on katettu.")).toBeVisible();
 		}
 		const [host, guest] = pages as [typeof pages[0], typeof pages[0]];
 		const hostPlayers = host.locator(".lobby-player");
 		await expect(hostPlayers).toHaveCount(2);
-		await guest.getByRole("button", { name: "Poistu pöydästä" }).click();
+		await guest.getByRole("button", { name: "Lähde kotiin" }).click();
 		const dialog = guest.getByRole("dialog");
 		await expect(dialog).toBeVisible();
 		await dialog.getByRole("button", { name: "Peruuta" }).click();
 		await expect(dialog).toBeHidden();
-		await guest.getByRole("button", { name: "Poistu pöydästä" }).click();
+		await guest.getByRole("button", { name: "Lähde kotiin" }).click();
 		await guest.keyboard.press("Escape");
 		await expect(dialog).toBeHidden();
 		await expect(hostPlayers).toHaveCount(2);
-		await guest.getByRole("button", { name: "Poistu pöydästä" }).click();
+		await guest.getByRole("button", { name: "Lähde kotiin" }).click();
 		await dialog.getByRole("button", { name: "Kyllä" }).click();
 		await expect(hostPlayers).toHaveCount(1);
+		await expect(guest).toHaveURL("/");
 	}
 	finally { for (const context of contexts) { await context.close(); } }
 });
 
-test("private room, full game, recap, rematch, hidden hands and reload", async function ({ browser, request }) {
+test("private room, full game, recap, rematch, hidden hands and reload", async function ({ browser, request }, testInfo) {
 	test.setTimeout(180000);
-	const create = await request.post("/api/rooms");
-	expect(create.ok()).toBe(true);
-	const { id } = await create.json() as { id: string };
+	const id = await createRoom(request);
 	const contexts = await Promise.all([browser.newContext(), browser.newContext({ viewport: { width: 390, height: 844 } }), browser.newContext()]);
 	const pages = await Promise.all(contexts.map(c => c.newPage()));
 	try {
 		for (let i = 0; i < 2; i++) {
-			await pages[i]!.goto(`/r/${id}`);
-			await pages[i]!.getByLabel("Millä nimellä sinua kirotaan?").fill(`Pelaaja ${i + 1}`);
-			await pages[i]!.getByRole("button", { name: "Liity pöytään" }).click();
+			await join(pages[i]!, id, `Pelaaja ${i + 1}`);
 			await expect(pages[i]!.getByText("Pöytä on katettu.")).toBeVisible();
 			await pages[i]!.getByLabel("Vähennä animaatioita").check();
 			await pages[i]!.getByLabel("Opasta ensimmäisellä vuorollani").uncheck();
 		}
-		for (let i = 0; i < 2; i++) { await pages[i]!.getByRole("button", { name: "Olen valmis" }).click(); }
-		await expect(pages[0]!.getByText("Kaikki näyttävät syyllisiltä.")).toBeVisible({ timeout: 10000 });
-		await expect(pages[1]!.getByText("Kaikki näyttävät syyllisiltä.")).toBeVisible();
+		const visibility = pages[0]!.getByLabel("Näytä pöytä avoimien listalla");
+		await visibility.click();
+		await expect(visibility).not.toBeChecked();
+		await expect(pages[1]!.locator(".topbar__status")).toHaveText("Yksityinen pöytä");
+		const players = pages.slice(0, 2);
+		await startGame(players);
 		// No history yet: no History button before the first match ends.
 		await expect(pages[0]!.getByRole("button", { name: /Historia/, includeHidden: true })).toHaveCount(0);
-		await pages[2]!.goto(`/r/${id}`);
-		await pages[2]!.getByLabel("Millä nimellä sinua kirotaan?").fill("Katsoja");
-		await pages[2]!.getByRole("button", { name: "Liity pöytään" }).click();
+		await join(pages[2]!, id, "Katsoja");
 		await expect(pages[2]!.getByText("KATSOMOSSA · VAIN JULKINEN TIETO")).toBeVisible();
 		await expect(pages[2]!.locator(".hand-card")).toHaveCount(0);
 		// Duplicate cards appear stacked: each copy adds a layer behind the front card, up to four layers in total.
-		for (const page of pages.slice(0, 2)) {
+		for (const page of players) {
 			const stacks = await page.locator(".hand-card").evaluateAll(cards => cards.map(card => ({ count: Number(card.querySelector(".hand-card__count")?.textContent?.replace("×", "")), layers: card.querySelectorAll(".hand-card__layer").length })));
 			expect(stacks.length).toBeGreaterThan(0);
 			for (const stack of stacks) { expect(stack.layers).toBe(Math.min(stack.count, 4) - 1); }
 		}
-		const actor = await pages[0]!.locator(".hand-card:not(:disabled)").count() ? pages[0]! : pages[1]!;
+		const actor = await activeOf(players);
 		const receiver = actor === pages[0] ? pages[1]! : pages[0]!;
 		if (actor === pages[0]) {
 			const ownSeat = await actor.locator(".seats--around .seat:last-child").boundingBox();
@@ -132,22 +118,24 @@ test("private room, full game, recap, rematch, hidden hands and reload", async f
 		}
 		await receiver.getByRole("button", { name: "Uskon", exact: true }).click();
 		await expect(receiver.locator(".resolution")).toBeHidden({ timeout: 7000 });
-		for (const page of pages.slice(0, 2)) {
+		for (const page of players) {
 			expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 		}
-		await pages[1]!.screenshot({ path: "test-results/table-mobile.png", fullPage: true });
-		await pages[0]!.screenshot({ path: "test-results/table-desktop.png", fullPage: true });
+		await pages[1]!.screenshot({ path: testInfo.outputPath("table-mobile.png"), fullPage: true });
+		await pages[0]!.screenshot({ path: testInfo.outputPath("table-desktop.png"), fullPage: true });
 		await pages[1]!.reload();
 		await expect(pages[1]!.getByText("Kaikki näyttävät syyllisiltä.")).toBeVisible();
 		await expect(pages[1]!.locator(".hand-card").first()).toBeVisible();
+		const ended = pages[0]!.getByText("Se oli siinä.", { exact: true });
 		for (let turn = 0; turn < 60; turn++) {
-			for (const page of pages.slice(0, 2)) { await expect(page.locator(".resolution")).toBeHidden({ timeout: 7000 }); }
-			if (await pages[0]!.getByText("Se oli siinä.", { exact: true }).isVisible()) { break; }
+			for (const page of players) { await expect(page.locator(".resolution")).toBeHidden({ timeout: 7000 }); }
 			await expect.poll(async function () {
-				const counts = await Promise.all(pages.slice(0, 2).map(page => page.locator(".hand-card:not(:disabled)").count()));
+				if (await ended.isVisible()) { return true; }
+				const counts = await Promise.all(players.map(page => page.locator(".hand-card:not(:disabled)").count()));
 				return counts.some(count => count > 0);
 			}).toBe(true);
-			const leader = await pages[0]!.locator(".hand-card:not(:disabled)").count() ? pages[0]! : pages[1]!;
+			if (await ended.isVisible()) { break; }
+			const leader = await activeOf(players);
 			const target = leader === pages[0] ? pages[1]! : pages[0]!;
 			const first = leader.locator(".hand-card:not(:disabled)").first();
 			await first.click();
@@ -169,30 +157,21 @@ test("private room, full game, recap, rematch, hidden hands and reload", async f
 		await historyButton.click();
 		await expect(pages[0]!.locator(".modal .history tbody tr")).toHaveCount(2);
 		await expect(pages[0]!.locator(".modal .history")).toContainText("hävisi.");
-
 	}
 	finally { for (const context of contexts) { await context.close(); } }
 });
 
 async function passCardOnMobile(browser: Browser, request: APIRequestContext, reducedMotion: "reduce" | "no-preference"): Promise<{ actor: Page; contexts: BrowserContext[] }> {
-	const create = await request.post("/api/rooms");
-	expect(create.ok()).toBe(true);
-	const { id } = await create.json() as { id: string };
+	const id = await createRoom(request);
 	const contexts = await Promise.all([0, 1].map(() => browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion })));
 	const pages = await Promise.all(contexts.map(context => context.newPage()));
 	for (let index = 0; index < pages.length; index++) {
 		const page = pages[index]!;
-		await page.goto(`/r/${id}`);
-		await page.getByLabel("Millä nimellä sinua kirotaan?").fill(`Kantaja ${index + 1}`);
-		await page.getByRole("button", { name: "Liity pöytään" }).click();
+		await join(page, id, `Kantaja ${index + 1}`);
 		await page.getByLabel("Opasta ensimmäisellä vuorollani").uncheck();
 	}
-	for (const page of pages) { await page.getByRole("button", { name: "Olen valmis" }).click(); }
-	await expect.poll(async function () {
-		const counts = await Promise.all(pages.map(page => page.locator(".hand-card:not(:disabled)").count()));
-		return counts.some(count => count > 0);
-	}).toBe(true);
-	const actor = await pages[0]!.locator(".hand-card:not(:disabled)").count() ? pages[0]! : pages[1]!;
+	await startGame(pages);
+	const actor = await activeOf(pages);
 	await actor.locator(".hand-card:not(:disabled)").first().click();
 	await actor.locator(".seat--targetable .seat__target").click();
 	await actor.locator(".claim-card").first().click();
@@ -232,6 +211,7 @@ test("Handoff destination with reduced motion: no card flies and the receiver's 
 		const receiver = actor.locator("[data-seat-id].seat--receiving");
 		await expect(receiver).toHaveCount(1);
 		await expect(actor.locator(".handoff-card")).toBeHidden();
+		// Check the mark after the time the full-motion card would already be in flight.
 		await actor.waitForTimeout(400);
 		await expect(receiver).toHaveCount(1);
 	}
@@ -239,22 +219,17 @@ test("Handoff destination with reduced motion: no card flies and the receiver's 
 });
 
 test("keeps desktop response controls clear of the local player seat", async function ({ browser, request }) {
-	const create = await request.post("/api/rooms");
-	expect(create.ok()).toBe(true);
-	const { id } = await create.json() as { id: string };
+	const id = await createRoom(request);
 	const contexts = await Promise.all([browser.newContext(), browser.newContext()]);
 	const pages = await Promise.all(contexts.map(context => context.newPage()));
 	try {
 		for (let index = 0; index < pages.length; index++) {
-			await pages[index]!.goto(`/r/${id}`);
-			await pages[index]!.getByLabel("Millä nimellä sinua kirotaan?").fill(`Asettelu ${index + 1}`);
-			await pages[index]!.getByRole("button", { name: "Liity pöytään" }).click();
+			await join(pages[index]!, id, `Asettelu ${index + 1}`);
 			await pages[index]!.getByLabel("Vähennä animaatioita").check();
 			await pages[index]!.getByLabel("Opasta ensimmäisellä vuorollani").uncheck();
 		}
-		for (const page of pages) { await page.getByRole("button", { name: "Olen valmis" }).click(); }
-		await expect(pages[0]!.getByText("Kaikki näyttävät syyllisiltä.")).toBeVisible({ timeout: 10000 });
-		const actor = await pages[0]!.locator(".hand-card:not(:disabled)").count() ? pages[0]! : pages[1]!;
+		await startGame(pages);
+		const actor = await activeOf(pages);
 		const receiver = actor === pages[0] ? pages[1]! : pages[0]!;
 		const initialOwnSeat = await actor.locator(".seats--around .seat:last-child").boundingBox();
 		const initialFirstCard = await actor.locator(".hand-card").first().boundingBox();

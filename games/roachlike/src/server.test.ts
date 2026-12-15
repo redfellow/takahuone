@@ -5,86 +5,14 @@ import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { io, type Socket } from "socket.io-client";
 import { afterEach, describe, expect, it } from "vitest";
-import { z } from "zod";
-import { GameError } from "../../../../../packages/kit/src/index";
-import type { Reply, RoomAction, RoomView } from "../../../../../packages/kit/src/protocol";
-import { createRuntime, type GameServer, type Runtime, type RuntimeOptions } from "../../../../../packages/kit/src/server/index";
-import {
-	applyAction, chooseComputerAction, chooseComputerPrediction, createMatch, CREATURES, endMatch,
-	GameError as RoachlikeError, lastClaim, projectMatch, recap, removeSeat, replacePerson,
-	type GameAction, type GameView, type Match, type Recap
-} from "../../../packages/game/src/index";
+import type { Reply } from "@takahuone/kit/protocol";
+import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
+import type { RoomAction, RoomView as View } from "./protocol";
+import { applyAction, chooseComputerAction, createMatch, CREATURES, type GameAction, type GameView } from "./rules/index";
+import { roachlike } from "./server";
 
-interface Lobby { history: Recap[] }
-type View = RoomView<GameView, Lobby>;
-const computerNames = ["🤖 Ruttunen", "🤖 Virtanen", "🤖 Servola", "🤖 Laakeri", "🤖 Raksutin"] as const;
-const actionSchema = z.discriminatedUnion("type", [
-	z.object({ type: z.literal("send"), cardId: z.string(), targetId: z.string(), creature: z.enum(CREATURES) }),
-	z.object({ type: z.literal("answer"), believes: z.boolean() }),
-	z.object({ type: z.literal("peek") }),
-	z.object({ type: z.literal("pass"), targetId: z.string(), creature: z.enum(CREATURES) }),
-	z.object({ type: z.literal("predict"), challengeId: z.string(), claimIndex: z.number(), believes: z.boolean() })
-]);
-
-function rules<Result>(run: () => Result): Result {
-	try { return run(); }
-	catch (error) {
-		if (error instanceof RoachlikeError) { throw new GameError(error.message); }
-		throw error;
-	}
-}
-function requiredSeat(match: Match): Match["seats"][number] {
-	const id = match.challenge ? lastClaim(match.challenge).receiverId : match.activeSeatId;
-	return match.seats.find(seat => seat.id === id)!;
-}
-
-// Only the room contract is adapted here. Decks, moves, hidden views and computers use the standalone rules.
-const roachlike: GameServer<Match, Lobby, GameAction, never> = {
-	id: "roachlike",
-	seats: { min: 2, max: 6 },
-	actionSchema,
-	choiceSchema: z.never(),
-	ownChoices: new Set(),
-	notices: { welcome: "Tervetuloa pöytään.", lobby: "Uusi jako." },
-	newLobby: () => ({ history: [] }),
-	restoreLobby: stored => stored,
-	welcome: () => undefined,
-	seat: () => undefined,
-	leave: () => undefined,
-	choose: () => ({}),
-	readyKey: () => "roachlike",
-	viewLobby: lobby => lobby,
-	start: (id, people, _lobby, random, now) => ({ match: createMatch(id, people, random, now) }),
-	apply: (match, seatId, action, _random, now) => ({ match: rules(() => applyAction(match, seatId, action, now)) }),
-	viewMatch: projectMatch,
-	seatsOf: match => match.seats,
-	activeSeat: requiredSeat,
-	isEnded: match => match.phase === "ended",
-	lastActionAt: match => match.startedAt, // This game has no skip-turn action.
-	removeSeat: function (match, seatId, random, now) {
-		if (match.seats.filter(seat => !seat.removed).length <= 3) { return { kind: "waiting" }; }
-		const next = rules(() => removeSeat(match, seatId, random, now));
-		return { kind: next.phase === "ended" ? "ended" : "removed", match: next };
-	},
-	end: (match, now) => ({ match: endMatch(match, now) }),
-	replacement: {
-		promptKey: match => `${match.phase}:${match.challenge?.id ?? ""}:${match.challenge?.claims.length ?? 0}:${requiredSeat(match).id}`,
-		isResponse: action => action.type !== "predict",
-		replace: (match, seatId, person) => ({ match: rules(() => replacePerson(match, seatId, person)) })
-	},
-	computers: {
-		names: computerNames,
-		fallbackName: index => `🤖 Kusetusbotti ${index}`,
-		action: chooseComputerAction,
-		prediction: chooseComputerPrediction
-	},
-	history: {
-		record: function (lobby, match) { lobby.history.push(recap(match)); },
-		hasEntries: lobby => lobby.history.length > 0
-	}
-};
-
-interface Client { socket: Socket; states: View[]; token: string }
+interface Packet { event: string; args: unknown[] }
+interface Client { socket: Socket; states: View[]; packets: Packet[]; token: string }
 const runtimes = new Set<Runtime>();
 const sockets: Socket[] = [];
 const directories: string[] = [];
@@ -129,23 +57,33 @@ async function connect(url: string, roomId: string, name: string, token?: string
 	const socket = io(url, { transports: ["websocket"], reconnection: false });
 	sockets.push(socket);
 	const states: View[] = [];
+	const packets: Packet[] = [];
+	socket.onAny((event, ...args: unknown[]) => packets.push({ event, args }));
 	socket.on("state", (state: View) => states.push(state));
 	const reply = await socket.timeout(2000).emitWithAck("join", { roomId, name, token }) as Reply;
+	packets.push({ event: "join acknowledgement", args: [reply] });
 	if (!reply.ok || !reply.token) { throw new Error(`Roachlike join failed: ${JSON.stringify(reply)}`); }
 	await until(() => states.length > 0);
-	return { socket, states, token: reply.token };
+	return { socket, states, packets, token: reply.token };
 }
-async function act(client: Client, action: RoomAction<GameAction>, revision = view(client).revision): Promise<Reply> {
-	const reply = await client.socket.timeout(2000).emitWithAck("command", { id: randomUUID(), revision, action }) as Reply;
+async function command(client: Client, action: RoomAction, revision = view(client).revision, id = randomUUID()): Promise<Reply> {
+	const reply = await client.socket.timeout(2000).emitWithAck("command", { id, revision, action }) as Reply;
+	client.packets.push({ event: "command acknowledgement", args: [reply] });
+	return reply;
+}
+async function act(client: Client, action: RoomAction, revision = view(client).revision): Promise<Reply> {
+	const reply = await command(client, action, revision);
 	if (reply.ok) { await until(() => view(client).revision > revision); }
 	return reply;
 }
-async function succeed(client: Client, action: RoomAction<GameAction>): Promise<void> {
+async function succeed(client: Client, action: RoomAction): Promise<void> {
 	expect(await act(client, action)).toMatchObject({ ok: true });
 }
 async function deal(...group: Client[]): Promise<void> {
-	await sync(group);
-	for (const client of group) { await succeed(client, { kind: "ready", ready: true }); }
+	for (const client of group) {
+		await sync(group);
+		await succeed(client, { kind: "ready", ready: true });
+	}
 	await until(() => group.every(client => view(client).match !== null));
 }
 async function seatedMatch(names: readonly string[], options?: RuntimeOptions): Promise<{ url: string; roomId: string; group: Client[] }> {
@@ -160,7 +98,7 @@ async function disconnect(client: Client, observer: Client): Promise<void> {
 	client.socket.disconnect();
 	await until(() => member(observer, me(client))?.online === false);
 }
-function send(client: Client, targetId: string): RoomAction<GameAction> {
+function send(client: Client, targetId: string): RoomAction {
 	const card = table(client).hand[0]!;
 	return { kind: "game", action: { type: "send", cardId: card.id, targetId, creature: card.creature } };
 }
@@ -316,6 +254,30 @@ describe("Roachlike seat replacement on the kit", function () {
 		expect(await act(receiver!, { kind: "vote", approve: true })).toMatchObject({ ok: false });
 	});
 
+	it("refuses a second seat if the returning spectator already saw the pending card", async function () {
+		const { url, roomId, group: [host, receiver, other] } = await seatedMatch(["A", "B", "C"]);
+		const senderSeat = seatId(host!);
+		const receiverSeat = seatId(receiver!);
+		const substitute = await connect(url, roomId, "Uusi");
+		await sync([host!, receiver!, other!, substitute]);
+		await succeed(host!, send(host!, receiverSeat));
+		await disconnect(host!, substitute);
+		await succeed(substitute, { kind: "request-seat", seatId: senderSeat });
+		await sync([receiver!, other!, substitute]);
+		await succeed(receiver!, { kind: "vote", approve: true });
+		await sync([receiver!, other!, substitute]);
+		await succeed(other!, { kind: "vote", approve: true });
+		const returned = await connect(url, roomId, "A", host!.token);
+		await disconnect(receiver!, returned);
+		await succeed(returned, { kind: "request-seat", seatId: receiverSeat });
+		await sync([other!, substitute, returned]);
+		await succeed(other!, { kind: "vote", approve: true });
+		await sync([other!, substitute, returned]);
+		expect(await act(substitute, { kind: "vote", approve: true })).toEqual({ ok: false, error: "Olet jo nähnyt tämän kortin. Odota kierroksen päättymistä." });
+		expect(table(returned).hand).toEqual([]);
+		expect(view(returned).vote?.approvals).toEqual([me(other!)]);
+	});
+
 	it("redistributes a removed hand across three seats and allows a same-name return only as a spectator", async function () {
 		const { url, roomId, group: [host, second, third, original] } = await seatedMatch(["A", "B", "C", "Poissa"]);
 		const removedSeat = seatId(original!);
@@ -339,7 +301,7 @@ describe("Roachlike seat replacement on the kit", function () {
 
 describe("Roachlike computers on the kit", function () {
 	it("lets only the host add a ready computer, and removing it clears the countdown", async function () {
-		const { runtime, url } = await start(":memory:", { countdownMs: 5000, random: () => 0.5 });
+		const { runtime, url } = await start(":memory:", { countdownMs: 5000, random: () => 0.25 });
 		const roomId = await createRoom(runtime);
 		const host = await connect(url, roomId, "A");
 		const guest = await connect(url, roomId, "B");
@@ -481,5 +443,223 @@ describe("Roachlike computers on the kit", function () {
 		expect(completed.match!.scores.find(score => score.personId === bot.personId)).toMatchObject({ answersSubmitted: 1 });
 		await delay(computerDelayMs * 2);
 		expect(view(restored)).toBe(completed);
+	});
+});
+
+describe("Roachlike presentation on the kit", function () {
+	const gentleman = { id: "herrasmiespokeri", version: 1 } as const;
+	const ork = { id: "orkkipokka", version: 1 } as const;
+	const changeTheme: RoomAction = { kind: "choice", choice: { kind: "set-theme", themeId: gentleman.id } };
+
+	it("exposes only the selected look to an invite and locks theme changes during the countdown", async function () {
+		const { runtime, url } = await start(":memory:", { countdownMs: 5000 });
+		const roomId = await createRoom(runtime);
+		const host = await connect(url, roomId, "A");
+		const guest = await connect(url, roomId, "B");
+		await sync([host, guest]);
+		expect(await act(guest, changeTheme)).toMatchObject({ ok: false });
+		await succeed(guest, { kind: "ready", ready: true });
+		await sync([host, guest]);
+		await succeed(host, changeTheme);
+		expect(member(host, me(guest))?.ready).toBe(true);
+		const publicRoom = await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` });
+		expect(publicRoom.json()).toEqual({ id: roomId, gameId: roachlike.id, appearance: { theme: gentleman } });
+		await succeed(host, { kind: "ready", ready: true });
+		expect(view(host).countdownAt).not.toBeNull();
+		expect(await act(host, { kind: "choice", choice: { kind: "set-theme", themeId: ork.id } })).toMatchObject({ ok: false });
+		expect(view(host).lobby.theme).toEqual(gentleman);
+	});
+
+	it("gives a full table distinct icons and keeps them when the players rematch", async function () {
+		const { runtime, url } = await start(":memory:", { computerDelayMs: 6000 });
+		const roomId = await createRoom(runtime);
+		const host = await connect(url, roomId, "A");
+		for (let index = 0; index < 5; index++) { await succeed(host, { kind: "add-computer" }); }
+		const icons = view(host).members.map(({ id }) => view(host).lobby.icons[id]!);
+		expect(new Set(icons.map(icon => icon.shape)).size).toBe(6);
+		expect(new Set(icons.map(icon => icon.colour)).size).toBe(6);
+		await deal(host);
+		await succeed(host, { kind: "end" });
+		await succeed(host, { kind: "rematch" });
+		expect(table(host).seats.map(({ personId }) => view(host).lobby.icons[personId])).toEqual(icons);
+	});
+
+	it("allows an ended match's player to leave and refuses a rematch without two seats", async function () {
+		const { group: [host, guest] } = await seatedMatch(["A", "B"]);
+		await succeed(host!, { kind: "end" });
+		await sync([host!, guest!]);
+		const ended = table(host!).id;
+		expect((await command(guest!, { kind: "leave-table" })).ok).toBe(true);
+		await until(() => member(host!, me(guest!)) === undefined);
+		expect(await act(host!, { kind: "rematch" })).toMatchObject({ ok: false });
+		expect(table(host!)).toMatchObject({ id: ended, phase: "ended" });
+	});
+
+	it("updates the table and only its current recap, and saves icons and earlier recaps through restart", async function () {
+		const path = databasePath();
+		const first = await start(path);
+		const roomId = await createRoom(first.runtime);
+		const host = await connect(first.url, roomId, "A");
+		const guest = await connect(first.url, roomId, "B");
+		await deal(host, guest);
+		const icons = view(host).lobby.icons;
+		expect(new Set(Object.values(icons).map(icon => icon.shape)).size).toBe(2);
+		expect(await act(guest, changeTheme)).toMatchObject({ ok: false });
+		await succeed(host, changeTheme);
+		await sync([host, guest]);
+		expect(table(guest).theme).toEqual(gentleman);
+		await succeed(host, { kind: "end" });
+		const firstId = table(host).id;
+		await succeed(host, { kind: "rematch" });
+		expect(table(host).theme).toEqual(gentleman);
+		await succeed(host, { kind: "end" });
+		const secondId = table(host).id;
+		await succeed(host, { kind: "choice", choice: { kind: "set-theme", themeId: ork.id } });
+		expect(table(host).theme).toEqual(ork);
+		await succeed(host, { kind: "lobby" });
+		await disconnect(guest, host);
+		host.socket.disconnect();
+		await stop(first.runtime);
+
+		const second = await start(path);
+		const restored = await connect(second.url, roomId, "A", host.token);
+		expect(view(restored).lobby).toMatchObject({ theme: ork, icons, history: [{ id: firstId, theme: gentleman }, { id: secondId, theme: ork }] });
+	});
+});
+
+describe("Roachlike card privacy at the socket boundary", function () {
+	it("keeps every card identity private until known or public throughout a completed match", async function () {
+		// Advance the rate-limit clock between human moves, without advancing timers by real seconds.
+		let now = 1000;
+		const { runtime, url } = await start(":memory:", { computerDelayMs: 1, now: () => now });
+		const roomId = await createRoom(runtime);
+		const host = await connect(url, roomId, "A");
+		const receiver = await connect(url, roomId, "B");
+		const predictor = await connect(url, roomId, "C");
+		const players = [host, receiver, predictor];
+		await sync(players);
+		await succeed(host, { kind: "add-computer" });
+		await succeed(host, { kind: "add-computer" });
+		await deal(...players);
+		const firstObserver = await connect(url, roomId, "Katsoja");
+		const observer = await connect(url, roomId, "Katselija");
+		// Observe both the displaced socket and its replacement, as well as an unrelated spectator.
+		const returned = await connect(url, roomId, "Katsoja", firstObserver.token);
+		const connected = [...players, returned, observer];
+		await sync(connected);
+
+		const initial = table(host);
+		const fixture = createMatch(initial.id, initial.seats.map(({ personId, name }) => ({ id: personId, name })), () => 0, now);
+		const hands = new Map(fixture.seats.map(seat => [seat.personId, new Set(seat.hand.map(card => card.id))]));
+		const cards = new Set(fixture.seats.flatMap(seat => seat.hand.map(card => card.id)));
+		expect(cards.size).toBe(64);
+		const secret = initial.hand[0]!;
+		const firstSend = send(host, seatId(receiver));
+		const receiptId = randomUUID();
+		const before = view(host).revision;
+		expect(await command(host, firstSend, before, receiptId)).toMatchObject({ ok: true });
+		await until(() => table(returned).phase === "response");
+		await sync(connected);
+		const firstClaimId = table(returned).challenge!.id;
+		expect(table(receiver).challenge?.card).toBeNull();
+		expect(table(predictor).challenge?.canPredict).toBe(true);
+		expect(await command(host, firstSend, before, receiptId)).toMatchObject({ ok: true });
+		expect(await command(returned, { kind: "end" }, before)).toMatchObject({ ok: false });
+		expect(await command(returned, { kind: "game", action: { type: "peek" } })).toMatchObject({ ok: false });
+		// The kit submits the eligible computers' predictions together, without changing the prompt.
+		await until(() => view(predictor).revision >= before + 2);
+		await succeed(predictor, { kind: "game", action: { type: "predict", challengeId: firstClaimId, claimIndex: 0, believes: true } });
+		await sync(connected);
+		expect(table(predictor).challenge?.prediction).toBe(true);
+		expect(table(observer).challenge?.prediction).toBeNull();
+		await succeed(receiver, { kind: "game", action: { type: "peek" } });
+		await sync(connected);
+		expect(table(receiver).challenge?.card).toEqual(secret);
+		expect(table(observer).challenge?.card).toBeNull();
+		expect(await act(receiver, { kind: "game", action: { type: "answer", believes: true } })).toEqual({ ok: false, error: "Olet jo sitoutunut siirtämään kortin." });
+		const computer = initial.seats.find(seat => !players.some(player => me(player) === seat.personId))!;
+		await succeed(receiver, { kind: "game", action: { type: "pass", targetId: computer.id, creature: secret.creature } });
+
+		// Humans claim truthfully and prefer to shed a group of matching cards; computers run through real kit timers.
+		// Every answer removes another card from circulation, so this loop is bounded by the deck and table size.
+		const humans = new Map(players.map(player => [me(player), player]));
+		function requiredPlayer(): Client | undefined {
+			const match = table(observer);
+			const seatId = match.challenge?.claims.at(-1)?.receiverId ?? match.activeSeatId;
+			return humans.get(match.seats.find(seat => seat.id === seatId)!.personId);
+		}
+		for (let step = 0; step < 64 * initial.seats.length && table(observer).phase !== "ended"; step++) {
+			await until(() => table(observer).phase === "ended" || requiredPlayer() !== undefined);
+			await sync(connected);
+			if (table(observer).phase === "ended") { break; }
+			// A computer may have changed the required seat while the sockets caught up.
+			const player = requiredPlayer();
+			if (!player) { continue; }
+			const match = table(player);
+			now += 1001;
+			let action: GameAction;
+			if (match.phase === "initiation") {
+				const counts = CREATURES.map(creature => match.hand.filter(card => card.creature === creature).length);
+				const creature = CREATURES[counts.indexOf(Math.max(...counts))]!;
+				const card = match.hand.find(candidate => candidate.creature === creature)!;
+				const target = players.find(candidate => candidate !== player)!;
+				action = { type: "send", cardId: card.id, targetId: seatId(target), creature };
+			}
+			else { action = { type: "answer", believes: true }; }
+			const revision = view(player).revision;
+			const result = await command(player, { kind: "game", action }, revision);
+			await until(() => view(player).revision > revision);
+			// A scheduled prediction may have advanced the revision while the action was in flight.
+			if (!result.ok) { expect(result.error).toContain("Tilanne muuttui"); }
+		}
+
+		const final = table(observer);
+		expect(final.phase).toBe("ended");
+		const [replay] = view(observer).lobby.history;
+		expect(replay).toMatchObject({ id: initial.id, reason: expect.stringMatching(/^(matching|empty)$/) });
+		const byChallenge = new Map(replay!.resolutions.map(resolution => [resolution.id, resolution]));
+		const opening = byChallenge.get(firstClaimId)!;
+		expect(opening.card).toEqual(secret);
+		expect(opening.claims[0]!.predictions).toEqual(expect.arrayContaining([{ personId: me(predictor), believes: true }]));
+		expect(opening.claims[0]!.predictions.some(prediction => !humans.has(prediction.personId))).toBe(true);
+		expect(opening.claims[1]).toMatchObject({ senderPersonId: me(receiver), receiverId: computer.id });
+		await sync(connected);
+		expect((await command(host, { kind: "close-lobby" })).ok).toBe(true);
+		await until(() => connected.every(client => client.packets.some(packet => packet.event === "lobby-closed")));
+
+		// A recipient knows only its original hand and cards it sent or inspected. A resolution makes
+		// its card public at that revision, not at an earlier occurrence of the challenge or on replay.
+		const revealedAt = new Map<string, number>();
+		for (const state of observer.states) {
+			const resolved = state.match?.lastResolution;
+			if (!resolved) { continue; }
+			expect(state.match?.challenge?.id).not.toBe(resolved.id);
+			if (!revealedAt.has(resolved.card.id)) { revealedAt.set(resolved.card.id, state.revision); }
+		}
+		expect(revealedAt.size).toBe(replay!.resolutions.length);
+		const cardIdentity = new RegExp(`${initial.id}:c\\d+`, "g");
+		expect(firstObserver.packets.some(packet => packet.event === "replaced")).toBe(true);
+		for (const client of [...connected, firstObserver]) {
+			const viewer = me(client);
+			const known = new Set(hands.get(viewer));
+			for (const packet of client.packets) {
+				const state = packet.event === "state" ? packet.args[0] as View : undefined;
+				const challenge = state?.match?.challenge;
+				if (challenge) {
+					const actual = byChallenge.get(challenge.id)!;
+					const inspected = challenge.claims.some(claim => claim.senderPersonId === viewer)
+						|| (state.match!.phase === "passing" && state.match!.seats.find(seat => seat.id === challenge.claims.at(-1)!.receiverId)?.personId === viewer);
+					if (inspected) { known.add(actual.card.id); }
+					expect(challenge.card).toEqual(inspected ? actual.card : null);
+				}
+				// Search the whole payload, including keys, nested strings, extra event arguments and acks.
+				const identities = JSON.stringify(packet.args).matchAll(cardIdentity);
+				for (const [id] of identities) {
+					if (!cards.has(id)) { continue; }
+					const visible = state && (known.has(id) || (revealedAt.get(id) ?? Infinity) <= state.revision);
+					expect(visible, `${viewer} received ${id} in ${packet.event} at revision ${state?.revision}`).toBe(true);
+				}
+			}
+		}
 	});
 });

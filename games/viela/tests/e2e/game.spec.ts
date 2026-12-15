@@ -289,9 +289,9 @@ test("the rules help opens from the landing page and an unknown room says so", a
 	await expect(page.getByRole("dialog")).toContainText("Kapakkakierroksen säännöt");
 	await page.keyboard.press("Escape");
 	await page.goto("/r/ei-ole-tallaista");
-	await page.getByLabel("Millä nimellä tilaat?").fill("Eksynyt");
-	await page.getByRole("button", { name: "Liity seuraan" }).click();
 	await expect(page.getByRole("heading", { name: "Pöytää ei löytynyt. Tarkista kutsulinkki." })).toBeVisible();
+	await page.getByRole("link", { name: "Takaisin" }).click();
+	await expect(page.getByRole("button", { name: "Kokoa porukka" })).toBeVisible();
 });
 
 test("the host copies the invite link and ends a match early, and reduced motion follows the system setting", async function ({ browser, request }) {

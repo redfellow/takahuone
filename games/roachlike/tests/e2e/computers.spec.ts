@@ -1,19 +1,18 @@
 import { expect, test, type Page, type APIRequestContext } from "@playwright/test";
+import { createRoom, join, startGame } from "./helpers";
 
-async function createSoloTable(page: Page, request: APIRequestContext, seatCount: number, reduced = true, guided = false): Promise<void> {
-	const create = await request.post("/api/rooms");
-	expect(create.ok()).toBe(true);
-	const { id } = await create.json() as { id: string };
-	await page.goto(`/r/${id}`);
-	await page.getByLabel("Millä nimellä sinua kirotaan?").fill(`Testaaja ${seatCount}`);
-	await page.getByRole("button", { name: "Liity pöytään" }).click();
-	for (let index = 1; index < seatCount; index++) { await page.getByRole("button", { name: "Lisää tietokonepelaaja" }).click(); }
-	await expect(page.locator(".lobby-player")).toHaveCount(seatCount);
+async function createSoloTable(page: Page, request: APIRequestContext, seatCount: number, reduced = true, guided = false): Promise<string> {
+	const id = await createRoom(request);
+	await join(page, id, `Testaaja ${seatCount}`);
+	for (let count = 2; count <= seatCount; count++) {
+		await page.getByRole("button", { name: "Lisää tietokonepelaaja" }).click();
+		await expect(page.locator(".lobby-player")).toHaveCount(count);
+	}
 	await expect(page.getByLabel("Opasta ensimmäisellä vuorollani")).toBeChecked();
 	if (!guided) { await page.getByLabel("Opasta ensimmäisellä vuorollani").uncheck(); }
-	if (reduced) { await page.getByLabel("Vähennä animaatioita").check(); }
-	await page.getByRole("button", { name: "Olen valmis — ja epäilyttävä" }).click();
-	await expect(page.getByText("Kaikki näyttävät syyllisiltä.")).toBeVisible({ timeout: 10000 });
+	await page.getByLabel("Vähennä animaatioita").setChecked(reduced);
+	await startGame([page]);
+	return id;
 }
 
 async function playToEnd(page: Page): Promise<void> {
@@ -42,22 +41,20 @@ async function playToEnd(page: Page): Promise<void> {
 }
 
 async function closeSoloTable(page: Page): Promise<void> {
+	if (!new URL(page.url()).pathname.startsWith("/r/")) { return; }
 	const accept = page.getByRole("dialog").getByRole("button", { name: "Kyllä" });
-	async function confirmClosing(): Promise<void> {
-		await accept.click({ timeout: 5000 });
-		await page.waitForURL(function (url) { return url.pathname === "/"; }, { timeout: 10000 });
+	const endPlaying = page.getByRole("button", { name: "Lopeta pelaaminen", exact: true });
+	const stop = page.getByRole("button", { name: "Lopeta peli", exact: true });
+	const close = page.getByRole("button", { name: "Sulje pöytä", exact: true });
+	await expect(endPlaying.or(stop).or(close).first()).toBeVisible();
+	if (await stop.isVisible()) {
+		await stop.click();
+		await accept.click();
+		await expect(endPlaying).toBeVisible();
 	}
-	for (let attempt = 0; attempt < 20; attempt++) {
-		if (new URL(page.url()).pathname === "/") { return; }
-		const endPlaying = page.getByRole("button", { name: "Lopeta pelaaminen" });
-		if (await endPlaying.isVisible()) { await endPlaying.click({ timeout: 5000 }); await confirmClosing(); return; }
-		const stop = page.getByRole("button", { name: "Keskeytä peli" });
-		if (await stop.isVisible()) { await stop.click({ timeout: 5000 }).catch(function () { return; }); await accept.click({ timeout: 5000 }).catch(function () { return; }); await page.waitForTimeout(100); continue; }
-		const close = page.getByRole("button", { name: "Poista aula" });
-		if (await close.isVisible()) { await close.click({ timeout: 5000 }); await confirmClosing(); return; }
-		await page.waitForTimeout(100);
-	}
-	throw new Error("Could not close the solo test room.");
+	await (await endPlaying.isVisible() ? endPlaying : close).click();
+	await accept.click();
+	await expect(page).toHaveURL("/");
 }
 
 test.afterEach(async function ({ page }) {
@@ -100,16 +97,14 @@ test("a game in play runs no fast clock that re-renders the table", async functi
 });
 
 test("a spectator may request an idle player's seat once the prompt is a minute old", async function ({ browser, page, request }) {
-	await createSoloTable(page, request, 2);
+	const id = await createSoloTable(page, request, 2);
 	const host = page.locator(".seat--active").filter({ hasText: "Testaaja 2" });
 	await expect(host).toBeVisible();
 	const spectatorContext = await browser.newContext();
 	try {
 		const spectator = await spectatorContext.newPage();
 		await spectator.clock.install();
-		await spectator.goto(page.url());
-		await spectator.getByLabel("Millä nimellä sinua kirotaan?").fill("Katsoja");
-		await spectator.getByRole("button", { name: "Liity pöytään" }).click();
+		await join(spectator, id, "Katsoja");
 		const idleSeat = spectator.locator(".seat--active").filter({ hasText: "Testaaja 2" });
 		await expect(idleSeat).toBeVisible();
 		await spectator.clock.runFor(2000);
@@ -138,20 +133,20 @@ for (const seatCount of [2, 3, 6]) {
 	});
 }
 
-test("six-seat table fits a portrait Chrome viewport", async function ({ browser, request }) {
+test("six-seat table fits a portrait Chrome viewport", async function ({ browser, request }, testInfo) {
 	const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
 	const page = await context.newPage();
 	try {
 		await createSoloTable(page, request, 6);
 		await expect(page.locator(".seat")).toHaveCount(6);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-		await page.screenshot({ path: "test-results/six-seat-mobile.png", fullPage: true });
+		await page.screenshot({ path: testInfo.outputPath("six-seat-mobile.png"), fullPage: true });
 		await closeSoloTable(page);
 	}
 	finally { await context.close(); }
 });
 
-test("game stage scales fluidly and remains centered on a 5K-sized CSS viewport", async function ({ browser, request }) {
+test("game stage scales fluidly and remains centered on a 5K-sized CSS viewport", async function ({ browser, request }, testInfo) {
 	const context = await browser.newContext({ viewport: { width: 2300, height: 1250 } });
 	const page = await context.newPage();
 	try {
@@ -167,65 +162,49 @@ test("game stage scales fluidly and remains centered on a 5K-sized CSS viewport"
 		expect(Math.abs(metrics.left - (metrics.viewportWidth - metrics.right))).toBeLessThan(3);
 		expect(metrics.bottom).toBeLessThanOrEqual(metrics.viewportHeight);
 		expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.viewportWidth);
-		await page.screenshot({ path: "test-results/game-stage-5k.png", fullPage: true });
+		await page.screenshot({ path: testInfo.outputPath("game-stage-5k.png"), fullPage: true });
 		await page.getByRole("button", { name: "Poistu koko näytöstä" }).click();
 		await closeSoloTable(page);
 	}
 	finally { await context.close(); }
 });
 
-test("resolution exposes the accessible showdown without leaking the incoming card", async function ({ page, request }) {
-	await createSoloTable(page, request, 2, false);
-	for (let step = 0; step < 200; step++) {
-		const card = page.locator(".hand-card:not(:disabled)").first();
+async function startChallenge(page: Page, checkTurnBanner = false): Promise<void> {
+	const card = page.locator(".hand-card:not(:disabled)").first();
+	const believe = page.locator(".responses button:not(:disabled)").filter({ hasText: /^Uskon$/ });
+	const ended = page.getByText("Se oli siinä.", { exact: true });
+	for (let turn = 0; turn < 30; turn++) {
+		await expect(card.or(believe).or(ended).first()).toBeVisible({ timeout: 10000 });
+		if (await ended.isVisible()) { break; }
 		if (await card.isVisible()) {
-			await expect(page.locator(".turn-banner")).toBeVisible();
-			await card.click({ force: true });
-			await page.locator(".seat--targetable .seat__target").click({ force: true });
+			if (checkTurnBanner) { await expect(page.locator(".turn-banner")).toBeVisible(); }
+			await card.click();
+			await page.locator(".seat--targetable .seat__target").first().click();
 			const claim = page.locator(".claim-card--truth");
-			await claim.click({ force: true });
-			await claim.click({ force: true });
-			await expect(page.locator(".resolution")).toBeVisible({ timeout: 3000 });
-			await expect(page.locator(".decision-token")).toBeVisible();
-			await expect(page.locator(".showdown__card")).toHaveCount(2);
+			await claim.click();
+			await expect(claim).toHaveAttribute("aria-pressed", "true");
+			await claim.click();
 			return;
 		}
-		const believe = page.locator(".responses").getByRole("button", { name: "Uskon", exact: true });
-		if (await believe.isVisible()) { await believe.click({ force: true }); }
-		await page.waitForTimeout(40);
+		await expect(page.locator(".playing-card")).not.toHaveClass(/known/);
+		await believe.click();
+		await expect(page.locator(".playing-card")).toHaveCount(0);
+		await expect(page.locator(".resolution")).toBeHidden({ timeout: 5000 });
 	}
 	throw new Error("Human player did not receive an initiation turn.");
+}
+
+test("resolution exposes the accessible showdown without leaking the incoming card", async function ({ page, request }) {
+	await createSoloTable(page, request, 2, false);
+	await startChallenge(page, true);
+	await expect(page.locator(".resolution")).toBeVisible({ timeout: 10000 });
+	await expect(page.locator(".decision-token")).toBeVisible();
+	await expect(page.locator(".showdown__card")).toHaveCount(2);
 });
 
 test("computer answer shows Totta or Valhetta feedback", async function ({ page, request }) {
-	const create = await request.post("/api/rooms");
-	expect(create.ok()).toBe(true);
-	const { id } = await create.json() as { id: string };
-	await page.goto(`/r/${id}`);
-	await page.getByLabel("Millä nimellä sinua kirotaan?").fill("Testaaja");
-	await page.getByRole("button", { name: "Liity pöytään" }).click();
-	await page.getByRole("button", { name: "Lisää tietokonepelaaja" }).click();
-	await page.getByLabel("Opasta ensimmäisellä vuorollani").uncheck();
-	await page.getByLabel("Vähennä animaatioita").uncheck();
-	await page.getByRole("button", { name: "Olen valmis — ja epäilyttävä" }).click();
-	await expect(page.getByText("Kaikki näyttävät syyllisiltä.")).toBeVisible({ timeout: 10000 });
-	for (let step = 0; step < 200; step++) {
-		const card = page.locator(".hand-card:not(:disabled)").first();
-		if (await card.isVisible()) {
-			await card.click({ force: true });
-			await page.locator(".seat--targetable .seat__target").first().click({ force: true });
-			const claim = page.locator(".claim-card--truth");
-			await claim.click({ force: true });
-			await claim.click({ force: true });
-			break;
-		}
-		const believe = page.locator(".responses").getByRole("button", { name: "Uskon", exact: true });
-		if (await believe.isVisible()) {
-			await believe.click({ force: true });
-			await expect(page.locator(".resolution")).toBeHidden({ timeout: 3000 });
-		}
-		await page.waitForTimeout(40);
-	}
+	await createSoloTable(page, request, 2, false);
+	await startChallenge(page);
 	await expect(page.locator(".resolution")).toBeVisible({ timeout: 10000 });
 	await expect(page.locator(".decision-token")).toBeVisible();
 	await expect(page.locator(".decision-token")).toContainText(/Uskon|En usko|uskoi|ei uskonut/);

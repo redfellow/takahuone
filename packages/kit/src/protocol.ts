@@ -47,6 +47,7 @@ export interface RoomView<MatchView = unknown, LobbyView = unknown> {
 	waitingSeatId: string | null; vote: VoteView | null; promptAt: number | null;
 }
 export interface OpenRoomView { id: string; hostName: string; seatedCount: number; spectatorCount: number; playing: boolean }
+export interface RoomInfo { id: string; gameId: string; appearance?: unknown }
 export type Reply = { ok: true; token?: string } | { ok: false; error: string };
 /** Milliseconds of inactivity after which the host may skip an online player's turn. */
 export const SKIP_AFTER_MS = 60000;

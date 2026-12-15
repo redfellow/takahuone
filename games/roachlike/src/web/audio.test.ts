@@ -4,9 +4,9 @@ import { normalizationGain, selectNextAudio, selectRandomAudio, soundVolume } fr
 describe("selectNextAudio", function () {
 	it("rotates through every card-flip variant without repeating until all are used", function () {
 		const variants = [
-			"/audio/elevenlabs-review-fast/card-flip-fast-01.mp3",
-			"/audio/elevenlabs-review-fast/card-flip-fast-02.mp3",
-			"/audio/elevenlabs-review-fast/card-flip-fast-03.mp3",
+			"/games/roachlike/audio/card-flip-fast-01.mp3",
+			"/games/roachlike/audio/card-flip-fast-02.mp3",
+			"/games/roachlike/audio/card-flip-fast-03.mp3",
 		];
 
 		expect(selectNextAudio(variants, 0)).toBe(variants[0]);
@@ -17,13 +17,13 @@ describe("selectNextAudio", function () {
 
 	it("keeps the challenge-resolution selection independent from card flips", function () {
 		const cardVariants = [
-			"/audio/elevenlabs-review-fast/card-flip-fast-01.mp3",
-			"/audio/elevenlabs-review-fast/card-flip-fast-02.mp3",
-			"/audio/elevenlabs-review-fast/card-flip-fast-03.mp3",
+			"/games/roachlike/audio/card-flip-fast-01.mp3",
+			"/games/roachlike/audio/card-flip-fast-02.mp3",
+			"/games/roachlike/audio/card-flip-fast-03.mp3",
 		];
 		const challengeVariants = [
-			"/audio/elevenlabs-review-fast/challenge-resolve-fast-01.mp3",
-			"/audio/elevenlabs-review-fast/challenge-resolve-fast-02.mp3",
+			"/games/roachlike/audio/challenge-resolve-fast-01.mp3",
+			"/games/roachlike/audio/challenge-resolve-fast-02.mp3",
 		];
 
 		expect(selectNextAudio(cardVariants, 1)).toBe(cardVariants[1]);

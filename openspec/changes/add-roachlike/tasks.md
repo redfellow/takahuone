@@ -20,11 +20,11 @@
 
 ## 4. Roachlike on the kit
 
-- [ ] 4.1 Make roachlike one workspace package with rules, server and web entry points, remove its own server, store, build and lint files, and verify that its rules tests pass unchanged
-- [ ] 4.2 Implement the contract for roachlike, including themes, icons, views and notices, and verify that its ported server tests pass
-- [ ] 4.3 Test that no message to any client holds a card identity that client must not know, through a full match with spectators and computers
-- [ ] 4.4 Port its lobby to the kit's frame and its table, recap and dialogs into the game's web entry, and verify with its browser tests
-- [ ] 4.5 Nest its styles under its own class and serve its files from `/games/roachlike/`, and verify all sixteen screens against the reference screenshots
+- [x] 4.1 Make roachlike one workspace package with rules, server and web entry points, remove its own server, store, build and lint files, and verify that its rules tests pass unchanged
+- [x] 4.2 Implement the contract for roachlike, including themes, icons, views and notices, and verify that its ported server tests pass
+- [x] 4.3 Test that no message to any client holds a card identity that client must not know, through a full match with spectators and computers
+- [x] 4.4 Port its lobby to the kit's frame and its table, recap and dialogs into the game's web entry, and verify with its browser tests
+- [x] 4.5 Nest its styles under its own class and serve its files from `/games/roachlike/`, and verify all sixteen screens against the reference screenshots
 
 ## 5. Landing page
 

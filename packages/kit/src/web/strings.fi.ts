@@ -31,6 +31,7 @@ export const FI = {
 	lobby: {
 		eyebrow: "Aula",
 		self: " (sinä)",
+		computer: " (Tietokone)",
 		ready: "Valmiina",
 		notReady: "Ei vielä valmis",
 		offline: "Yhteys poikki",

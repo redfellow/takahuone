@@ -6,7 +6,7 @@ import { Server, type Socket } from "socket.io";
 import { randomInt, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { GameError, requireCondition, type Random } from "../index";
-import { commandSchema, createRoomSchema, joinSchema, SKIP_AFTER_MS, type Command, type OpenRoomView, type Reply, type RoomView, type VoteView } from "../protocol";
+import { commandSchema, createRoomSchema, joinSchema, SKIP_AFTER_MS, type Command, type OpenRoomView, type Reply, type RoomInfo, type RoomView, type VoteView } from "../protocol";
 import type { ChoiceContext, GameServer, MatchSeat, Step } from "./contract";
 import { Store } from "./store";
 
@@ -98,7 +98,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	function gameOf(room: Room): GameServer { return gamesById.get(room.gameId)!; }
 	function lobbyOf(room: Room): unknown { return room.lobbies[room.gameId]; }
 	function contextOf(room: Room, personId: string): ChoiceContext {
-		return { personId, host: personId === room.hostId, seated: room.seated, playing: room.match !== null };
+		return { personId, host: personId === room.hostId, seated: room.seated, playing: room.match !== null, countdownAt: room.countdownAt };
 	}
 	function memberIds(room: Room): string[] { return room.members.map(member => member.id); }
 	function online(id: string): boolean { return connections.has(id); }
@@ -339,7 +339,8 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		if (action.kind === "choice") {
 			const choice = game.choiceSchema.safeParse(action.choice);
 			requireCondition(choice.success, "Virheellinen toiminto.");
-			const result = game.choose(lobbyOf(room), choice.data, contextOf(room, actor));
+			const result = game.choose(lobbyOf(room), choice.data, contextOf(room, actor), match);
+			if (result.match !== undefined) { room.match = result.match; }
 			if (result.unready) { room.ready = []; room.countdownAt = null; }
 			if (result.notice !== undefined) { room.notice = result.notice; }
 			return;
@@ -435,8 +436,10 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		});
 	});
 	app.get<{ Params: { id: string } }>("/api/rooms/:id", async function (request, reply) {
-		if (!rooms.has(request.params.id)) { return reply.code(404).send({ error: "Pöytää ei löytynyt." }); }
-		return { id: request.params.id };
+		const room = rooms.get(request.params.id);
+		if (!room) { return reply.code(404).send({ error: "Pöytää ei löytynyt." }); }
+		const info: RoomInfo = { id: room.id, gameId: room.gameId, appearance: gameOf(room).publicAppearance?.(lobbyOf(room)) };
+		return info;
 	});
 	app.post("/api/rooms", async function (request, reply) {
 		const body = createRoomSchema.safeParse(request.body ?? {});
