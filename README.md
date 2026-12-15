@@ -81,4 +81,4 @@ The app is made for a group of friends. Anyone with a table's link can join, and
 
 ## Licence
 
-The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). The artwork, character paintings and sounds under `games/*/public/` are not covered by that licence; please do not reuse them. Each game's README names its sources.
+The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). Game artwork and audio are not covered by that licence. Please do not reuse Vielä yhdet's assets; its [README](games/viela/README.md) names their sources. See [Roachlike asset credits — sound effects by elevenlabs.io](games/roachlike/SOURCES.md) for Roachlike's sources and terms.

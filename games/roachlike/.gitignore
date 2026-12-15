@@ -1,0 +1,16 @@
+node_modules/
+dist/
+data/
+backups/
+restore-test/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+coverage/
+.DS_Store
+.history/
+.secrets/
+secrets/
+tunnel.sh
