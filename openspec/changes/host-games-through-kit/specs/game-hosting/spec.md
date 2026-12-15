@@ -1,0 +1,50 @@
+# Spec Delta
+
+## Purpose
+
+Lets one server host several games in rooms that behave the same way, while each game keeps its own rules, lobby choices and hidden information.
+
+## ADDED Requirements
+
+### Requirement: A room plays one game
+Every room SHALL record the game it plays, chosen when the room is created. `POST /api/rooms` SHALL accept a game identifier and SHALL reject one the server does not host. A request without an identifier SHALL create a Vielä yhdet room.
+
+#### Scenario: Create a room for a game
+- **WHEN** a client creates a room and names a hosted game
+- **THEN** the room plays that game and every member's view names it
+
+#### Scenario: Unknown game
+- **WHEN** a client creates a room and names a game the server does not host
+- **THEN** the request fails with a Finnish error and no room is created
+
+### Requirement: Commands belong to the room's game
+The server SHALL check every game action and game-specific lobby choice against the room's own game. An action that the game does not define SHALL be rejected without changing the room.
+
+#### Scenario: Action from another game
+- **WHEN** a member sends an action that only a different game defines
+- **THEN** the command is rejected and the room is unchanged
+
+### Requirement: Views are made per person
+The server SHALL send each member a view of the match that the game has prepared for that person. Information the game withholds from a person SHALL NOT be present in anything the server sends them.
+
+#### Scenario: Game with hidden information
+- **WHEN** a game withholds one player's hand from the others
+- **THEN** the data sent to the other players and to spectators does not contain that hand
+
+#### Scenario: Game with an open board
+- **WHEN** a Vielä yhdet match is running
+- **THEN** players and spectators all receive the full board
+
+### Requirement: The game sets the table size
+The fewest and most seated players SHALL come from the room's game. Seating, the ready countdown and rematches SHALL use those limits.
+
+#### Scenario: Full table
+- **WHEN** a person joins a lobby that already seats the game's highest number of players
+- **THEN** they join as a spectator
+
+### Requirement: Rooms of a missing game are discarded
+On startup, a stored room whose game the server no longer hosts SHALL be discarded and logged. Other rooms SHALL be restored normally.
+
+#### Scenario: A game was taken out
+- **WHEN** the server starts with one room for a game it no longer hosts and one Vielä yhdet room
+- **THEN** the first room's link reports that the room was not found and the second room is restored
