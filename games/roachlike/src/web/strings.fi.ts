@@ -1,4 +1,5 @@
 export const FI = {
+	picker: { name: "Roachlike", description: "Tarjoa kortti ja bluffaa kaverit satimeen." },
 	common: {
 		close: "Sulje",
 		back: "Takaisin",

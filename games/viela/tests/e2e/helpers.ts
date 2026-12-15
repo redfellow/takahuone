@@ -2,7 +2,7 @@
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 
 export async function createRoom(request: APIRequestContext): Promise<string> {
-	const response = await request.post("/api/rooms");
+	const response = await request.post("/api/rooms", { data: { gameId: "viela" } });
 	expect(response.ok()).toBe(true);
 	return (await response.json() as { id: string }).id;
 }

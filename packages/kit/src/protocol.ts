@@ -35,7 +35,7 @@ export type RoomAction<Action = unknown, Choice = unknown> =
 	| { kind: "game"; action: Action }
 	| { kind: "choice"; choice: Choice };
 export const joinSchema = z.object({ roomId: id, name: nameSchema, token: z.string().max(200).optional() });
-export const createRoomSchema = z.object({ gameId: id.optional() });
+export const createRoomSchema = z.object({ gameId: id.refine(value => value.trim().length > 0) });
 
 export interface MemberView { id: string; name: string; online: boolean; seated: boolean; ready: boolean; computer: boolean }
 export interface VoteView { seatId: string; requesterId: string; voters: string[]; approvals: string[]; rejected: string[] }
@@ -46,7 +46,7 @@ export interface RoomView<MatchView = unknown, LobbyView = unknown> {
 	countdownAt: number | null; match: MatchView | null; running: boolean; lobby: LobbyView; readyKey: string; open: boolean; notice: string; serverTime: number;
 	waitingSeatId: string | null; vote: VoteView | null; promptAt: number | null;
 }
-export interface OpenRoomView { id: string; hostName: string; seatedCount: number; spectatorCount: number; playing: boolean }
+export interface OpenRoomView { id: string; gameId: string; hostName: string; seatedCount: number; spectatorCount: number; playing: boolean }
 export interface RoomInfo { id: string; gameId: string; appearance?: unknown }
 export type Reply = { ok: true; token?: string } | { ok: false; error: string };
 /** Milliseconds of inactivity after which the host may skip an online player's turn. */

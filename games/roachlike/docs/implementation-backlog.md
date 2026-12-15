@@ -1,5 +1,7 @@
 # Implementation Backlog
 
+> Historical standalone Roachlike record. For current requirements and source, see the [Roachlike README](../README.md); see the [migration index](../openspec/migration-index.md) for coverage.
+
 Status: gameplay implementation is feature-complete pending visual stabilization, release verification, and friend-group acceptance; see [mvp-status.md](mvp-status.md) for verified evidence and remaining work. Product decisions live in [project-plan.md](project-plan.md); rules in [initial-info.md](initial-info.md). New rooms are listed openly by default, hosts may make them private, and every room retains a three-word invite code. Recap history is persistent and multiple independent rooms may run concurrently. Desktop Chrome is tested at desktop/mobile dimensions; no separate iPhone testing is required.
 
 Each numbered task is a separately reviewable increment. Finish its acceptance checks before moving to dependent tasks. Use pure-rule tests, storage/transport integration tests, and browser tests where each best verifies behavior. No arbitrary coverage percentage is required. Builds run only when requested.

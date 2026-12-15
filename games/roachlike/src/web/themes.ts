@@ -64,13 +64,6 @@ export function themeFromAppearance(appearance: unknown): ThemeDefinition {
 
 export function useThemeDocument(theme: ThemeDefinition): void {
 	useEffect(function () { document.title = theme.brand.documentTitle; }, [theme]);
-	useEffect(function () {
-		const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-		if (!icon) { return; }
-		const previous = icon.href;
-		icon.href = asset("favicon.svg");
-		return function () { icon.href = previous; };
-	}, []);
 }
 
 export const AVAILABLE_THEMES = Object.values(themes);

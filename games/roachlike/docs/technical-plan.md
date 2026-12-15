@@ -1,5 +1,7 @@
 # Technical Plan
 
+> Historical standalone Roachlike record. For current requirements and source, see the [Roachlike README](../README.md); see the [migration index](../openspec/migration-index.md) for coverage.
+
 Status: stack implemented. Target: a small friend group, portable single-host deployment, desktop Chrome with responsive viewport testing for MVP, persistent games, gameplay before integrated video.
 
 ## Stack
@@ -17,7 +19,7 @@ Status: stack implemented. Target: a small friend group, portable single-host de
 
 Use npm workspaces and a lockfile. Pin compatible stable dependencies during setup and verify the native SQLite dependency in the target environment. Do not add a formatter that rewrites Stroustrup braces. Prefer ordinary CSS transitions and small original retro sound effects initially.
 
-Repository layout: `apps/web/`, `apps/server/`, `packages/game/`, `packages/protocol/`, `tests/e2e/`, and `ops/`. The pure game package does not depend on UI, transport, or storage.
+Current source: [Roachlike rules](../src/rules/), the [server adapter](../src/server.ts), the [web table](../src/web/) and [browser scenarios](../tests/e2e/). Shared room and persistence code lives in [the kit](../../../packages/kit/); the [server](../../../apps/server/) and [web](../../../apps/web/) host both games. See the [release guide](releasing.md) for current deployment procedures.
 
 ## Authoritative State and Privacy
 

@@ -1,5 +1,7 @@
 # MVP Implementation Status
 
+> Historical standalone Roachlike record. For current requirements and source, see the [Roachlike README](../README.md); see the [migration index](../openspec/migration-index.md) for coverage.
+
 Status: the external-video-call gameplay MVP, including host-selected themes, is feature-complete and in stabilization. This file records public verification evidence and the remaining release gates.
 
 ## Implemented

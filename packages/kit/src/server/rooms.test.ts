@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireCondition } from "../index";
-import type { Reply, RoomAction, RoomView } from "../protocol";
+import type { OpenRoomView, Reply, RoomAction, RoomView } from "../protocol";
 import { createRuntime, type GameServer, type MatchSeat, type Runtime } from "./index";
 
 interface CardMatch { seats: MatchSeat[]; hands: Record<string, string>; active: number; ended: boolean }
@@ -70,8 +70,8 @@ async function start(games: readonly [GameServer, ...GameServer[]], path = ":mem
 	const runtime = await createRuntime(path, games, { countdownMs: 20 }); runtimes.push(runtime);
 	return { runtime, url: await runtime.app.listen({ port: 0, host: "127.0.0.1" }) };
 }
-async function createRoom(runtime: Runtime, payload?: { gameId: string }): Promise<string> {
-	const response = await runtime.app.inject({ method: "POST", url: "/api/rooms", payload });
+async function createRoom(runtime: Runtime, gameId: string): Promise<string> {
+	const response = await runtime.app.inject({ method: "POST", url: "/api/rooms", payload: { gameId } });
 	expect(response.statusCode).toBe(200);
 	return response.json<{ id: string }>().id;
 }
@@ -101,12 +101,54 @@ afterEach(async function () {
 });
 
 describe("games in rooms", function () {
-	it("creates a room for the named game, or for the first game when none is named", async function () {
+	it("lists open tables from different games with their hosts", async function () {
 		const { runtime, url } = await start([cards, coins]);
-		const named = await connect(url, await createRoom(runtime, { gameId: "coins" }), "A");
-		const unnamed = await connect(url, await createRoom(runtime), "A");
-		expect(named.state!.gameId).toBe("coins");
-		expect(unnamed.state!.gameId).toBe("cards");
+		const cardRoom = await createRoom(runtime, cards.id);
+		const coinRoom = await createRoom(runtime, coins.id);
+		const cardHost = await connect(url, cardRoom, "Aino");
+		const coinHost = await connect(url, coinRoom, "Pekka");
+		expect(cardHost.state!.gameId).toBe(cards.id);
+		expect(coinHost.state!.gameId).toBe(coins.id);
+
+		const response = await runtime.app.inject({ method: "GET", url: "/api/rooms/open" });
+		expect(response.statusCode).toBe(200);
+		expect(response.json<OpenRoomView[]>().sort((a, b) => a.gameId.localeCompare(b.gameId))).toEqual([
+			{ id: cardRoom, gameId: cards.id, hostName: "Aino", seatedCount: 1, spectatorCount: 0, playing: false },
+			{ id: coinRoom, gameId: coins.id, hostName: "Pekka", seatedCount: 1, spectatorCount: 0, playing: false }
+		]);
+	});
+	it("gives invite visitors only the game's public appearance even during a match", async function () {
+		const dressedCards: typeof cards = { ...cards, publicAppearance: lobby => ({ tablecloth: lobby.stake > 1 ? "green" : "blue" }) };
+		const { runtime, url } = await start([dressedCards, coins]);
+		const cardRoom = await createRoom(runtime, cards.id);
+		const coinRoom = await createRoom(runtime, coins.id);
+		const host = await connect(url, cardRoom, "Aino");
+		const guest = await connect(url, cardRoom, "Pekka");
+		await waitFor(() => host.state!.members.length === 2);
+		expect(await act(host, { kind: "choice", choice: { kind: "set-stake", stake: 5 } })).toEqual({ ok: true });
+		await waitFor(() => guest.state!.readyKey === "5");
+		await startGame([host, guest]);
+
+		const response = await runtime.app.inject({ method: "GET", url: `/api/rooms/${cardRoom}` });
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toEqual({ id: cardRoom, gameId: cards.id, appearance: { tablecloth: "green" } });
+		const withoutAppearance = await runtime.app.inject({ method: "GET", url: `/api/rooms/${coinRoom}` });
+		expect(withoutAppearance.statusCode).toBe(200);
+		expect(withoutAppearance.json()).toEqual({ id: coinRoom, gameId: coins.id });
+	});
+	it.each([
+		{ reason: "no body", request: {} },
+		{ reason: "a missing identifier", request: { payload: {} } },
+		{ reason: "a non-string identifier", request: { payload: { gameId: 42 } } },
+		{ reason: "a blank identifier", request: { payload: { gameId: " " } } },
+		{ reason: "empty JSON", request: { headers: { "content-type": "application/json" }, payload: "" } },
+		{ reason: "invalid JSON", request: { headers: { "content-type": "application/json" }, payload: "{" } }
+	])("asks the caller to choose a game for $reason without creating a room", async function ({ request }) {
+		const { runtime } = await start([cards]);
+		const response = await runtime.app.inject({ method: "POST", url: "/api/rooms", ...request });
+		expect(response.statusCode).toBe(400);
+		expect(response.json()).toEqual({ error: "Valitse peli." });
+		expect(runtime.store.all()).toEqual([]);
 	});
 	it("refuses a game it does not host and creates no room", async function () {
 		const { runtime } = await start([cards]);
@@ -117,7 +159,7 @@ describe("games in rooms", function () {
 	});
 	it("rejects another game's move and lobby choice without changing the room", async function () {
 		const { runtime, url } = await start([cards, coins]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -130,7 +172,7 @@ describe("games in rooms", function () {
 	});
 	it("never sends one person's hidden hand to anyone else", async function () {
 		const { runtime, url } = await start([cards]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "Aino");
 		const b = await connect(url, roomId, "Pekka");
 		const watcher = await connect(url, roomId, "Katsoja");
@@ -147,7 +189,7 @@ describe("games in rooms", function () {
 	});
 	it("refuses a ready made for a choice the host has since changed", async function () {
 		const { runtime, url } = await start([cards]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -159,13 +201,13 @@ describe("games in rooms", function () {
 	});
 	it("refuses to add a computer to a game without computer players", async function () {
 		const { runtime, url } = await start([cards]);
-		const host = await connect(url, await createRoom(runtime), "A");
+		const host = await connect(url, await createRoom(runtime, cards.id), "A");
 		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: false, error: "Tähän peliin ei voi lisätä tietokonepelaajia." });
 		expect(host.state!.members.map(member => member.name)).toEqual(["A"]);
 	});
 	it("refuses to skip a turn in a game that has no skipping", async function () {
 		const { runtime, url } = await start([cards]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -174,7 +216,7 @@ describe("games in rooms", function () {
 	});
 	it("removes an offline seat and keeps playing when the game can continue", async function () {
 		const { runtime, url } = await start([{ ...cards, seats: { min: 2, max: 3 } }]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		const c = await connect(url, roomId, "C");
@@ -192,7 +234,7 @@ describe("games in rooms", function () {
 	});
 	it("ends the match when the game ends on seat removal", async function () {
 		const { runtime, url } = await start([cards]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -208,7 +250,7 @@ describe("games in rooms", function () {
 	});
 	it("blocks play while waiting and restores the same seat and hand on return", async function () {
 		const { runtime, url } = await start([{ ...cards, removeSeat: () => ({ kind: "waiting" }) }]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -241,7 +283,7 @@ describe("games in rooms", function () {
 		const directory = mkdtempSync(join(tmpdir(), "kit-history-")); paths.push(directory);
 		const path = join(directory, "db.sqlite");
 		const first = await start([keepingCards], path);
-		const roomId = await createRoom(first.runtime);
+		const roomId = await createRoom(first.runtime, cards.id);
 		const a = await connect(first.url, roomId, "A");
 		const b = await connect(first.url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -275,8 +317,8 @@ describe("games in rooms", function () {
 		const directory = mkdtempSync(join(tmpdir(), "kit-games-")); paths.push(directory);
 		const path = join(directory, "db.sqlite");
 		const first = await start([cards, coins], path);
-		const kept = await createRoom(first.runtime);
-		const lost = await createRoom(first.runtime, { gameId: "coins" });
+		const kept = await createRoom(first.runtime, cards.id);
+		const lost = await createRoom(first.runtime, coins.id);
 		for (const roomId of [kept, lost]) {
 			const a = await connect(first.url, roomId, "A");
 			const b = await connect(first.url, roomId, "B");

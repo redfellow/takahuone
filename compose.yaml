@@ -11,7 +11,8 @@ services:
       HOST: "0.0.0.0"
       PORT: "3002"
       TAKAHUONE_DB: /data/takahuone.sqlite
-      TAKAHUONE_COUNTDOWN_MS: "5000"
+      TAKAHUONE_COUNTDOWN_MS: "${TAKAHUONE_COUNTDOWN_MS:-5000}"
+      TAKAHUONE_COMPUTER_DELAY_MS: "${TAKAHUONE_COMPUTER_DELAY_MS:-4300}"
     volumes:
       - game-data:/data
       - game-backups:/backups

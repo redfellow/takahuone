@@ -139,6 +139,34 @@ describe("Roachlike seat replacement on the kit", function () {
 		await succeed(host!, send(host!, originalSeat));
 	});
 
+	it("hides an unresolved prediction when its author returns without a seat", async function () {
+		const { url, roomId, group: [host, receiver, original] } = await seatedMatch(["A", "B", "C"]);
+		const replacement = await connect(url, roomId, "Uusi");
+		const people = [host!, receiver!, replacement];
+		await sync([...people, original!]);
+		const oldSeat = seatId(original!);
+		await succeed(host!, send(host!, seatId(receiver!)));
+		await sync([...people, original!]);
+		const challengeId = table(original!).challenge!.id;
+		await succeed(original!, { kind: "game", action: { type: "predict", challengeId, claimIndex: 0, believes: true } });
+		expect(table(original!).challenge?.prediction).toBe(true);
+		await disconnect(original!, replacement);
+		await succeed(replacement, { kind: "request-seat", seatId: oldSeat });
+		await sync(people);
+		await succeed(host!, { kind: "vote", approve: true });
+		await sync(people);
+		await succeed(receiver!, { kind: "vote", approve: true });
+
+		const returned = await connect(url, roomId, " c ");
+		expect(me(returned)).toBe(me(original!));
+		expect(member(returned, me(returned))?.seated).toBe(false);
+		expect(table(returned).challenge).toMatchObject({ id: challengeId, prediction: null });
+		await sync([...people, returned]);
+		await succeed(receiver!, { kind: "game", action: { type: "answer", believes: true } });
+		await sync([...people, returned]);
+		expect(table(returned).scores.find(score => score.personId === me(returned))?.correct).toBe(1);
+	});
+
 	it("cancels the vote and unblocks play when the original player reconnects", async function () {
 		const { url, roomId, group: [host, original] } = await seatedMatch(["A", "B"]);
 		const spectator = await connect(url, roomId, "Katsoja");

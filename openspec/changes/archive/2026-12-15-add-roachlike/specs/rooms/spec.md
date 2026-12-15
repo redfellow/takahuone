@@ -1,0 +1,90 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Open room listing
+New rooms SHALL be open. `GET /api/rooms/open` SHALL list open rooms that have members, most recently active first, each with its game, the host name, seated count, spectator count and whether a match is playing. Only the host SHALL change visibility, and only in the lobby. A private room SHALL still be joinable by its link.
+
+#### Scenario: Host makes the lobby private
+- **WHEN** the host sets the room private in the lobby
+- **THEN** the room disappears from the open list but its link still joins
+
+#### Scenario: The list names the game
+- **WHEN** a client asks for the open rooms while a roachlike room is open
+- **THEN** that room's entry names roachlike as its game
+
+### Requirement: Room creation and codes
+The server SHALL create a room on `POST /api/rooms` with a unique three-word Finnish beer-themed code `first-second-third`, drawn from fixed ASCII word lists. A colliding code SHALL be resolved by stepping deterministically to the next unused combination. Several rooms SHALL exist at once. The invite link SHALL be `/r/<code>`. Joining SHALL treat a room ID as opaque so a stored room remains joinable even if its ID does not match the current code format.
+
+#### Scenario: Collision resolution
+- **WHEN** the random code is already in use
+- **THEN** the next unused combination is returned
+
+### Requirement: Joining and seating
+A join SHALL need a room ID and a name of 1–24 Unicode code points after trimming and NFC normalization, and SHALL fail for an unknown room. A new person SHALL be seated automatically when no match is running and fewer than the game's maximum are seated; otherwise they SHALL join as a spectator. The first human joiner SHALL become host.
+
+#### Scenario: Late arrival during play
+- **WHEN** a new person joins while a match is running
+- **THEN** they join as an unseated spectator who sees the public view
+
+#### Scenario: Seventh person in the lobby
+- **WHEN** a person joins a lobby with 6 seated
+- **THEN** they join as a spectator
+
+#### Scenario: Name containing emoji
+- **WHEN** a person's trimmed name consists of 24 single-code-point emoji
+- **THEN** the name is accepted, but adding a 25th code point makes the name too long
+
+### Requirement: Sitting and standing
+In the lobby a spectator SHALL be able to sit when fewer than the game's maximum are seated, and a seated person SHALL be able to stand up to spectate. The match seat order SHALL be the order in which people sat.
+
+#### Scenario: Stand up
+- **WHEN** a seated person stands in the lobby
+- **THEN** they become a spectator and their readiness is cleared
+
+### Requirement: Ready countdown
+Only seated people SHALL ready up. When the game's minimum is met and every seated person is ready and online, a countdown SHALL start (5 s by default). Computer seats count as ready and online. When it expires and the conditions still hold, the match SHALL start. Sitting, standing, unreadying, a seated person disconnecting, a new seated joiner or a lobby removal SHALL cancel it.
+
+#### Scenario: Spectator disconnect keeps countdown
+- **WHEN** a spectator disconnects during the countdown
+- **THEN** the countdown continues
+
+#### Scenario: Unready cancels
+- **WHEN** a seated person unreadies during the countdown
+- **THEN** the countdown is cancelled
+
+### Requirement: Lobby management
+A member SHALL be able to leave in a lobby or after a match ends. During a running match only spectators SHALL be able to leave. When the host leaves, the host role SHALL pass to the next remaining human, or to the next human to join if none remain. Disconnecting alone SHALL NOT transfer the host role. The host SHALL be able to remove another lobby member, whose connection SHALL be closed. The host SHALL be able to close the lobby when no match is running. Closing, or the last member leaving, SHALL delete the room and close affected connections.
+
+#### Scenario: Last member leaves
+- **WHEN** the only member leaves the lobby
+- **THEN** the room is deleted
+
+#### Scenario: Host cannot remove themselves
+- **WHEN** the host tries to remove their own membership
+- **THEN** the command is rejected
+
+#### Scenario: Member leaves after a match
+- **WHEN** a seated person leaves the room after the match ends
+- **THEN** they are no longer seated for a rematch
+
+### Requirement: Rematch
+After a match ends, the host SHALL be able to start a rematch: a new match at once with the people still seated, without a readiness step. A rematch SHALL be rejected when the number seated is below the game's minimum. People who joined during the match SHALL stay spectators.
+
+#### Scenario: Rematch starts at once
+- **WHEN** the host of a Vielä yhdet room starts a rematch with three people seated
+- **THEN** a new match with an empty board starts for those three
+
+### Requirement: Return to lobby
+After a match ends, the host SHALL be able to return the room to the lobby instead. This SHALL clear the ended match and require seated humans to ready up again; seated computers SHALL count as ready. Only the host SHALL do this, and only after the match has ended.
+
+#### Scenario: Non-host asks for the lobby
+- **WHEN** a non-host asks to return to the lobby after a match
+- **THEN** the request is rejected
+
+### Requirement: Spectators cannot play
+Spectators SHALL see the game's public live match view. Every game command from a spectator SHALL be rejected.
+
+#### Scenario: Spectator rolls
+- **WHEN** a spectator sends a roll command
+- **THEN** it is rejected and the state is unchanged

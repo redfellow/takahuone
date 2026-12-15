@@ -4,8 +4,8 @@ import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
-	testDir: "games",
-	testMatch: "**/tests/e2e/**/*.spec.ts",
+	testDir: ".",
+	testMatch: ["**/games/*/tests/e2e/**/*.spec.ts", "**/apps/web/tests/e2e/**/*.spec.ts"],
 	timeout: 60000,
 	workers: 1,
 	use: { baseURL: "http://127.0.0.1:5184", channel: "chrome", trace: "retain-on-failure" },

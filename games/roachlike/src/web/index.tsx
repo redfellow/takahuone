@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from "react";
 import { gameWeb, InternalLink, Modal, useNumberPreference } from "@takahuone/kit/web";
-import type { RoomView } from "../protocol";
+import { ROACHLIKE_SEATS, type RoomView } from "../protocol";
+import { asset } from "./assets";
 import { CreatureArt } from "./CreatureArt";
 import { SoundVolume, VOLUME_PREFERENCE } from "./SoundVolume";
 import { FI } from "./strings.fi";
@@ -44,10 +45,11 @@ export const roachlike = gameWeb({
 	id: "roachlike",
 	rootClass: "roachlike",
 	documentTitle: themeFor(undefined).brand.documentTitle,
+	favicon: asset("favicon.svg"),
 	Logo,
 	JoinPage,
 	RulesHelp,
-	front: { eyebrow: FI.landing.eyebrow, heading: themeFor(undefined).name, lede: FI.landing.lede, credit: FI.credit.sound, className: "" },
+	card: { ...FI.picker, seats: ROACHLIKE_SEATS, image: asset("themes/herrasmiespokeri/card-icons/harvaaja.png") },
 	// The match UI is only loaded when a person opens a Roachlike room.
 	loadRoom: async () => (await import("./room")).room
 });

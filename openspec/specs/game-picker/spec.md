@@ -1,0 +1,39 @@
+# game-picker Specification
+
+## Purpose
+
+Gives Takahuone one front door where friends choose what to play, start a room for it, or join a room that is already open.
+
+## Requirements
+
+### Requirement: Choose a game on the landing page
+The landing page SHALL present every hosted game with its name, a one-line Finnish description and its number of players. Creating a room SHALL require a chosen game. The browser SHALL remember the last game chosen and preselect it on the next visit.
+
+#### Scenario: Start a room
+- **WHEN** a person chooses a game on the landing page and creates a room
+- **THEN** they arrive in a new room that plays that game
+
+#### Scenario: Returning visitor
+- **WHEN** a person who last chose Vielä yhdet opens the landing page again
+- **THEN** Vielä yhdet is already chosen
+
+### Requirement: Open rooms of every game
+The landing page SHALL list the open rooms of all games together and SHALL show which game each one plays.
+
+#### Scenario: Two games under way
+- **WHEN** one open room plays Vielä yhdet and another plays roachlike
+- **THEN** both are listed and each shows its game's name
+
+### Requirement: Invite links skip the choice
+An invite link SHALL open its room's join page directly, in the style of the room's game and without asking for a game.
+
+#### Scenario: Friend follows a link
+- **WHEN** a person opens the link of a roachlike room
+- **THEN** they see roachlike's look and are asked only for their name
+
+### Requirement: One name for all games
+The browser SHALL remember a person's name across games and fill it in when they create or join a room.
+
+#### Scenario: Same person, other game
+- **WHEN** a person who played Vielä yhdet as "Reiska" opens a roachlike room's link
+- **THEN** the name field already holds "Reiska"

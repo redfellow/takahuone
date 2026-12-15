@@ -48,8 +48,13 @@ export const FI = {
 		/** The rules dialog's line for the night's mode. */
 		tonight: (name: string): string => `Tämän illan pelimuoto: ${name}.`,
 	},
-	/** The front page's own words; the rest of that page belongs to the app. */
-	front: {
+	picker: { name: "Vielä yhdet", description: "Heitä noppaa ja kierrä Tampereen kapakat." },
+	join: {
+		rules: "Miten pelataan?",
+		label: "Millä nimellä tilaat?",
+		placeholder: "Nimesi",
+		button: "Liity seuraan",
+		accountNote: "Ei tilejä. Nimi ja kutsulinkki riittävät.",
 		eyebrow: "Tamperelainen kapakkakierros",
 		heading: "Vielä yhdet?",
 		lede: "Heitä noppaa, etene kuppiloissa ja tiedä, milloin on aika tilata taksi. Ahne sammuu, viisas ratsastaa seitinohuita pilkkuun asti.",

@@ -165,7 +165,7 @@
 	}
 
 	.topbar__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
-	.topbar__status, .topbar__version { color: var(--ink-muted); font-size: 0.8rem; }
+	.topbar__status { color: var(--ink-muted); font-size: 0.8rem; }
 	.topbar__background { margin: 0 0.25rem; font-size: 0.8rem; }
 	.topbar__mode { padding: 0.15rem 0.55rem; border: 1px solid var(--accent); border-radius: 999px; color: #ffe0a2; font-size: 0.8rem; font-weight: 700; }
 	.topbar__sound--off { color: var(--ink-muted); }
@@ -252,7 +252,7 @@
 		box-shadow: 0 0 0 4px var(--bar), 0 0 0 5px var(--line), 0 20px 38px rgb(10 5 4 / 0.5);
 	}
 
-	.landing__actions, .lobby__actions {
+	.lobby__actions {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
@@ -286,21 +286,6 @@
 
 	.join-form input::placeholder { color: var(--ink-muted); opacity: 1; }
 
-	.open-rooms { margin-top: 1.75rem; }
-	.open-rooms__list { display: grid; gap: 0.5rem; }
-	.open-room {
-		display: grid;
-		gap: 0.2rem;
-		padding: 0.65rem 0.8rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: var(--surface);
-		color: var(--ink);
-		text-decoration: none;
-		overflow-wrap: anywhere;
-	}
-	.open-room:hover { border-color: var(--accent); }
-	.open-room span { color: var(--ink-muted); font-size: 0.85rem; }
 	.status-page { display: grid; justify-items: center; gap: 1rem; padding: 4rem 1rem; text-align: center; }
 
 	.modal-backdrop {

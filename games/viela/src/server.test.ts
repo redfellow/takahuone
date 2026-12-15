@@ -29,7 +29,7 @@ async function start(path = ":memory:", options: RuntimeOptions = {}): Promise<{
 	return { runtime, url };
 }
 async function createRoom(runtime: Runtime): Promise<string> {
-	return (await runtime.app.inject({ method: "POST", url: "/api/rooms" })).json<{ id: string }>().id;
+	return (await runtime.app.inject({ method: "POST", url: "/api/rooms", payload: { gameId: viela.id } })).json<{ id: string }>().id;
 }
 async function tryConnect(url: string, roomId: string, name: string, token?: string): Promise<{ client: Client; reply: Reply }> {
 	const socket = io(url, { transports: ["websocket"], reconnection: false });
@@ -91,7 +91,7 @@ describe("rooms", function () {
 		const host = await connect(url, roomId, "Reiska");
 		const guest = await connect(url, roomId, "Kaveri");
 		await synced([host, guest]);
-		expect((await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json()).toEqual([{ id: roomId, hostName: "Reiska", seatedCount: 2, spectatorCount: 0, playing: false }]);
+		expect((await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json()).toEqual([{ id: roomId, gameId: viela.id, hostName: "Reiska", seatedCount: 2, spectatorCount: 0, playing: false }]);
 		expect((await act(guest, { kind: "set-open", open: false })).ok).toBe(false);
 		expect((await act(host, { kind: "set-open", open: false })).ok).toBe(true);
 		expect((await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json()).toEqual([]);

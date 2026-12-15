@@ -1,6 +1,6 @@
 import { GameError, requireCondition } from "@takahuone/kit";
 import type { GameServer } from "@takahuone/kit/server";
-import { gameActionSchema, lobbyChoiceSchema, PLAYER_ICON_COLOURS, PLAYER_ICON_SHAPES, type LobbyChoice, type LobbyView } from "./protocol";
+import { gameActionSchema, lobbyChoiceSchema, PLAYER_ICON_COLOURS, PLAYER_ICON_SHAPES, ROACHLIKE_SEATS, type LobbyChoice, type LobbyView } from "./protocol";
 import {
 	applyAction, chooseComputerAction, chooseComputerPrediction, createMatch, DEFAULT_THEME, endMatch,
 	GameError as RulesError, getSeat, lastClaim, projectMatch, recap, removeSeat, replacePerson,
@@ -38,7 +38,7 @@ function assignIcon(lobby: LobbyView, personId: string): void {
 
 export const roachlike: GameServer<Match, LobbyView, GameAction, LobbyChoice> = {
 	id: "roachlike",
-	seats: { min: 2, max: 6 },
+	seats: ROACHLIKE_SEATS,
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,
 	ownChoices: new Set(),

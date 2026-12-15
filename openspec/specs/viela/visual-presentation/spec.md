@@ -88,8 +88,8 @@ Dice and celebration animations SHALL be shortened or skipped when the system pr
 - **WHEN** the browser prefers reduced motion
 - **THEN** rolls show their result without a tumbling animation
 
-### Requirement: Landing, lobby and rules help
-The landing page SHALL let a person enter a name, create a room and join rooms from the open-room list. The lobby SHALL show seats, readiness, the invite link with a copy button, and host controls. A rules help ("Miten pelataan?") SHALL explain the game in a few short Finnish steps from any screen.
+### Requirement: Invite, lobby and rules help
+The Vielä yhdet invite page SHALL use the painted pub artwork and let a person enter a name to join that room. The lobby SHALL show seats, readiness, the invite link with a copy button, and host controls. A rules help ("Miten pelataan?") SHALL explain the game in a few short Finnish steps on the invite page, in the lobby and at the table.
 
 #### Scenario: Copy invite link
 - **WHEN** a person presses the copy button in the lobby

@@ -7,7 +7,7 @@ test("the missing-room back link returns to the front page", async function ({ p
 	await page.evaluate(function () { (window as Window & { spaMarker?: string }).spaMarker = "preserved"; });
 	await page.getByRole("link", { name: "Takaisin", exact: true }).click();
 	await expect(page).toHaveURL("/");
-	await expect(page.locator(".landing")).toBeVisible();
+	await expect(page.getByRole("heading", { level: 1, name: "Takahuone" })).toBeVisible();
 	await expect.poll(() => page.evaluate(function () { return (window as Window & { spaMarker?: string }).spaMarker; })).toBe("preserved");
 });
 

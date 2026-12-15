@@ -7,7 +7,7 @@ Lets one server host several games in rooms that behave the same way, while each
 ## Requirements
 
 ### Requirement: A room plays one game
-Every room SHALL record the game it plays, chosen when the room is created. `POST /api/rooms` SHALL accept a game identifier and SHALL reject one the server does not host. A request without an identifier SHALL create a Vielä yhdet room.
+Every room SHALL record the game it plays, chosen when the room is created. `POST /api/rooms` SHALL require a game identifier and SHALL reject a missing one or one the server does not host.
 
 #### Scenario: Create a room for a game
 - **WHEN** a client creates a room and names a hosted game
@@ -15,6 +15,10 @@ Every room SHALL record the game it plays, chosen when the room is created. `POS
 
 #### Scenario: Unknown game
 - **WHEN** a client creates a room and names a game the server does not host
+- **THEN** the request fails with a Finnish error and no room is created
+
+#### Scenario: Missing game
+- **WHEN** a client creates a room without naming a game
 - **THEN** the request fails with a Finnish error and no room is created
 
 ### Requirement: Commands belong to the room's game
@@ -48,3 +52,17 @@ On startup, a stored room whose game the server no longer hosts SHALL be discard
 #### Scenario: A game was taken out
 - **WHEN** the server starts with one room for a game it no longer hosts and one Vielä yhdet room
 - **THEN** the first room's link reports that the room was not found and the second room is restored
+
+### Requirement: A room shows its look before joining
+`GET /api/rooms/:id` SHALL return the room's game and whatever public look that game shares, such as a theme. It SHALL NOT return members, the match or anything private.
+
+#### Scenario: Themed join page
+- **WHEN** a person opens the link of a roachlike room whose host chose Herrasmiespokeri
+- **THEN** the join page is shown in that theme before they enter a name
+
+### Requirement: Computer players only where supported
+The host SHALL be able to add computer players only in a room whose game supports them. In other rooms the control SHALL NOT be shown and the command SHALL be rejected.
+
+#### Scenario: Game without computer players
+- **WHEN** the host of a Vielä yhdet room sends a command to add a computer player
+- **THEN** it is rejected and the room is unchanged

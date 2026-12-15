@@ -43,7 +43,7 @@ const COUNT_WORDS = ["nolla", "yksi", "kaksi", "kolme", "neljä", "viisi", "kuus
 
 /** Actions that only set the sender's own choice to a stated value, or leave, mean the same whatever else changed; two players readying at once must not lose a tap. */
 const REVISION_FREE: ReadonlySet<Command["action"]["kind"]> = new Set(["close-lobby", "leave-table", "ready"]);
-/** Hosts rooms for `games`; a room created without naming a game plays the first one. */
+/** Hosts rooms for the registered games. */
 export async function createRuntime(path: string, games: readonly [GameServer, ...GameServer[]], options: RuntimeOptions = {}): Promise<Runtime> {
 	const app = Fastify({ logger: false, bodyLimit: 32768 });
 	const io = new Server(app.server, { maxHttpBufferSize: 32768 });
@@ -432,7 +432,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	app.get("/api/health", async function () { return { ok: true }; });
 	app.get("/api/rooms/open", async function (): Promise<OpenRoomView[]> {
 		return [...rooms.values()].filter(room => room.open && room.members.length > 0).sort((a, b) => b.lastActivityAt - a.lastActivityAt).map(function (room) {
-			return { id: room.id, hostName: room.members.find(member => member.id === room.hostId)?.name ?? "Tuntematon", seatedCount: room.seated.length, spectatorCount: room.members.length - room.seated.length, playing: running(room) };
+			return { id: room.id, gameId: room.gameId, hostName: room.members.find(member => member.id === room.hostId)?.name ?? "Tuntematon", seatedCount: room.seated.length, spectatorCount: room.members.length - room.seated.length, playing: running(room) };
 		});
 	});
 	app.get<{ Params: { id: string } }>("/api/rooms/:id", async function (request, reply) {
@@ -441,9 +441,17 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		const info: RoomInfo = { id: room.id, gameId: room.gameId, appearance: gameOf(room).publicAppearance?.(lobbyOf(room)) };
 		return info;
 	});
-	app.post("/api/rooms", async function (request, reply) {
-		const body = createRoomSchema.safeParse(request.body ?? {});
-		const game = body.success ? body.data.gameId === undefined ? games[0] : gamesById.get(body.data.gameId) : undefined;
+	app.post("/api/rooms", {
+		errorHandler: function (error, _request, reply) {
+			if (error.code === "FST_ERR_CTP_EMPTY_JSON_BODY" || error.code === "FST_ERR_CTP_INVALID_JSON_BODY") {
+				return reply.code(400).send({ error: "Valitse peli." });
+			}
+			throw error;
+		}
+	}, async function (request, reply) {
+		const body = createRoomSchema.safeParse(request.body);
+		if (!body.success) { return reply.code(400).send({ error: "Valitse peli." }); }
+		const game = gamesById.get(body.data.gameId);
 		if (!game) { return reply.code(400).send({ error: "Tuntematon peli." }); }
 		const room: Room = { id: createRoomCode(), gameId: game.id, revision: 0, members: [], seated: [], ready: [], hostId: "", countdownAt: null, match: null, waitingSeatId: null, vote: null, promptAt: null, open: true, notice: game.notices.welcome, lastActivityAt: now(), lobbies: { [game.id]: game.newLobby() } };
 		save(room); return { id: room.id };

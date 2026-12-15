@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { MemberView, RoomAction, RoomView } from "../protocol";
+import type { MemberView, RoomAction, RoomView, SeatLimits } from "../protocol";
 import type { SoundSettingsProps } from "./ui";
 
 /** What a game's lobby controls and top bar get from the room. */
@@ -60,12 +60,13 @@ export interface GameWeb<Match = unknown, Lobby = unknown> {
 	/** The class on the element around everything the game draws. Its stylesheet is nested under this class. */
 	readonly rootClass: string;
 	readonly documentTitle: string;
+	readonly favicon: string;
 	readonly Logo: ComponentType<{ room?: RoomView<Match, Lobby>; appearance?: unknown }>;
-	/** An invite view for a game with its own artwork or theme. The app supplies identity and the public appearance. */
-	readonly JoinPage?: ComponentType<JoinPageProps>;
+	/** The game's invite view. The app supplies identity and the public appearance. */
+	readonly JoinPage: ComponentType<JoinPageProps>;
 	/** The rules; inside a room also what was chosen there. */
 	readonly RulesHelp: ComponentType<{ room?: RoomView<Match, Lobby> }>;
-	readonly front: { readonly eyebrow: string; readonly heading: string; readonly lede: string; readonly credit: string; readonly className: string };
+	readonly card: { readonly name: string; readonly description: string; readonly seats: SeatLimits; readonly image: string };
 	readonly loadRoom: () => Promise<GameRoom>;
 }
 

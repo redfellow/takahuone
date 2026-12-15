@@ -1,0 +1,5 @@
+# Compose 2.24.4+; combine with compose.yaml using both -f arguments.
+services:
+  game:
+    build: !reset null
+    image: ${TAKAHUONE_IMAGE:?Set TAKAHUONE_IMAGE to a GHCR image tag or digest}

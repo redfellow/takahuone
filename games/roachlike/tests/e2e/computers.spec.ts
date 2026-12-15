@@ -48,9 +48,14 @@ async function closeSoloTable(page: Page): Promise<void> {
 	const close = page.getByRole("button", { name: "Sulje pöytä", exact: true });
 	await expect(endPlaying.or(stop).or(close).first()).toBeVisible();
 	if (await stop.isVisible()) {
-		await stop.click();
-		await accept.click();
-		await expect(endPlaying).toBeVisible();
+		// Stop on the human turn so a computer move cannot stale the confirmation.
+		const humanTurn = page.locator(".hand-card:not(:disabled), .responses button:not(:disabled)");
+		await expect(humanTurn.or(endPlaying).first()).toBeVisible({ timeout: 10000 });
+		if (await stop.isVisible()) {
+			await stop.click();
+			await accept.click();
+			await expect(endPlaying).toBeVisible();
+		}
 	}
 	await (await endPlaying.isVisible() ? endPlaying : close).click();
 	await accept.click();

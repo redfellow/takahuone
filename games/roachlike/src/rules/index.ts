@@ -259,7 +259,7 @@ export function projectMatch(match: Match, personId: string | null): GameView {
 			card: seat && challenge.seenPeople.includes(seat.personId) ? structuredClone(challenge.card) : null,
 			eligibleTargets: seat && lastClaim(challenge).receiverId === seat.id ? eligibleTargets(match) : [],
 			canPredict: Boolean(seat && match.phase === "response" && seat.id !== lastClaim(challenge).receiverId && !challenge.seenPeople.includes(seat.personId)),
-			prediction: lastClaim(challenge).predictions.find(p => p.personId === personId)?.believes ?? null
+			prediction: seat ? lastClaim(challenge).predictions.find(p => p.personId === seat.personId)?.believes ?? null : null
 		} : null,
 		lastResolution: match.resolutions.length ? structuredClone(match.resolutions[match.resolutions.length - 1]!) : null,
 		loserSeatId: match.loserSeatId, endReason: match.endReason, retired: structuredClone(match.retired), scores: scores(match)

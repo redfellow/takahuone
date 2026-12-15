@@ -14,6 +14,8 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 export const lobbyChoiceSchema = z.object({ kind: z.literal("set-theme"), themeId: z.enum(THEME_IDS) });
 export type LobbyChoice = z.infer<typeof lobbyChoiceSchema>;
 
+export const ROACHLIKE_SEATS = { min: 2, max: 6 } as const;
+
 export const PLAYER_ICON_SHAPES = ["round", "square", "oval", "diamond", "hex", "triangle"] as const;
 export const PLAYER_ICON_COLOURS = ["hsl(4 45% 60%)", "hsl(38 55% 56%)", "hsl(88 35% 52%)", "hsl(168 35% 50%)", "hsl(208 45% 60%)", "hsl(262 35% 64%)", "hsl(318 35% 62%)", "hsl(25 20% 48%)"] as const;
 export type PlayerIconShape = typeof PLAYER_ICON_SHAPES[number];
