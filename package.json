@@ -1,5 +1,5 @@
 {
-	"name": "viela-yhdet",
+	"name": "takahuone",
 	"version": "0.1.0",
 	"private": true,
 	"license": "GPL-3.0-or-later",
@@ -9,20 +9,21 @@
 	},
 	"workspaces": [
 		"apps/*",
+		"games/*",
 		"packages/*"
 	],
 	"scripts": {
-		"dev": "concurrently -k -n server,web \"npm run dev -w @viela/server\" \"npm run dev -w @viela/web\"",
+		"dev": "concurrently -k -n server,web \"npm run dev -w @takahuone/server\" \"npm run dev -w @takahuone/web\"",
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint .",
 		"check": "npm run typecheck && npm run lint && npm test",
-		"build": "npm run build -w @viela/web",
-		"start": "npm run start -w @viela/server",
+		"build": "npm run build -w @takahuone/web",
+		"start": "npm run start -w @takahuone/server",
 		"backup": "tsx ops/backup.ts",
-		"portraits": "tsx ops/portrait-heads.ts"
+		"portraits": "tsx games/viela/ops/portrait-heads.ts"
 	},
 	"dependencies": {
 		"@fastify/static": "^10.1.5",

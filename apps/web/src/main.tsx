@@ -1,15 +1,13 @@
 import { StrictMode, useEffect, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import type { OpenRoomView } from "@viela/protocol";
-import { Session } from "./Session";
+import type { OpenRoomView } from "@takahuone/kit/protocol";
+import { canResume, forgetRoom, InternalLink, Modal, navigate, rememberName, RoomPage, roomName, stored, usePathname } from "@takahuone/kit/web";
+import { GAMES } from "./games";
 import { FI } from "./strings.fi";
-import { canResume, forgetRoom, InternalLink, Logo, Modal, navigate, rememberName, roomName, RulesHelp, stored, usePathname } from "./ui";
-import "@fontsource/alfa-slab-one/400.css";
-import "@fontsource/caveat/500.css";
-import "@fontsource/caveat/700.css";
 import "./style.css";
 
-const showBatSignalLanding = Math.random() < 0.01;
+/** While there is one game to play, the front page wears its look. */
+const { documentTitle, front, Logo, rootClass, RulesHelp } = GAMES[0];
 
 function App(): ReactElement {
 	const pathname = usePathname();
@@ -22,7 +20,7 @@ function App(): ReactElement {
 	const [creating, setCreating] = useState(false);
 	const [openRooms, setOpenRooms] = useState<OpenRoomView[]>([]);
 	const [resumeRoomId, setResumeRoomId] = useState("");
-	useEffect(function () { document.title = FI.brand.documentTitle; }, [pathname]);
+	useEffect(function () { document.title = documentTitle; }, [pathname]);
 	useEffect(function () {
 		setJoinedRoomId(canResume(roomId) ? roomId : "");
 		setName(roomName(roomId));
@@ -44,7 +42,7 @@ function App(): ReactElement {
 	useEffect(function () {
 		setResumeRoomId("");
 		if (roomId) { return; }
-		const previousRoomId = stored("viela:room");
+		const previousRoomId = stored("takahuone:room");
 		if (!previousRoomId) { return; }
 		const controller = new AbortController();
 		void fetch(`/api/rooms/${previousRoomId}`, { signal: controller.signal }).then(function (response) {
@@ -64,14 +62,14 @@ function App(): ReactElement {
 		catch (err) { setError(err instanceof Error ? err.message : FI.error.connection); }
 		finally { setCreating(false); }
 	}
-	if (joined) { return <Session roomId={roomId} name={name.trim()} returnToJoin={() => setJoinedRoomId("")} />; }
-	return <div className={`landing${showBatSignalLanding ? " landing--bat-signal" : ""}`}>
-		<header className="topbar"><Logo /><nav className="topbar__tools"><small className="topbar__version">v{__APP_VERSION__}</small><button className="button button--quiet" onClick={() => setRules(true)}>{FI.common.rules}</button></nav></header>
+	if (joined) { return <RoomPage games={GAMES} roomId={roomId} name={name.trim()} returnToJoin={() => setJoinedRoomId("")} />; }
+	return <div className={rootClass}><div className={`landing${front.className && ` ${front.className}`}`}>
+		<header className="topbar"><Logo /><nav className="topbar__tools"><small className="topbar__version">v{__APP_VERSION__}</small><button className="button button--quiet" onClick={() => setRules(true)}>{FI.landing.rules}</button></nav></header>
 		<main className="landing__main">
 			<div className="landing__copy">
-				<p className="eyebrow">{FI.landing.eyebrow}</p>
-				<h1 className="landing__heading">{FI.landing.heading}</h1>
-				<p className="lede">{FI.landing.lede}</p>
+				<p className="eyebrow">{front.eyebrow}</p>
+				<h1 className="landing__heading">{front.heading}</h1>
+				<p className="lede">{front.lede}</p>
 				{roomId ? <form className="join-form" onSubmit={function (event) { event.preventDefault(); rememberName(roomId, name.trim()); setJoinedRoomId(roomId); }}>
 					<label htmlFor="name">{FI.landing.joinLabel}</label>
 					<div className="join-form__row"><input id="name" autoComplete="nickname" autoFocus maxLength={24} required value={name} onChange={e => setName(e.target.value)} placeholder={FI.landing.namePlaceholder} /><button className="button button--primary" disabled={!name.trim()}>{FI.landing.join}</button></div>
@@ -85,9 +83,9 @@ function App(): ReactElement {
 			</div>
 			<div className="landing__art art-slot art-slot--hero" aria-hidden="true" />
 		</main>
-		<footer className="landing__footer"><span>{FI.landing.credit}</span></footer>
+		<footer className="landing__footer"><span>{front.credit}</span></footer>
 		{rules && <Modal close={() => setRules(false)}><RulesHelp /></Modal>}
-	</div>;
+	</div></div>;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

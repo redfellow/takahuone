@@ -1,1 +1,1 @@
-{"name":"@viela/server","private":true,"type":"module","scripts":{"dev":"tsx watch src/index.ts","start":"tsx src/index.ts"}}
+{"name":"@takahuone/server","private":true,"type":"module","scripts":{"dev":"tsx watch src/index.ts","start":"tsx src/index.ts"}}

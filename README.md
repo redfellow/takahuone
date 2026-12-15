@@ -1,34 +1,22 @@
-# Vielä yhdet
+# Takahuone
 
-**Vielä yhdet** ("one more round") is a Finnish browser dice game for 2–6 friends, played over a video call. It is a push-your-luck pub crawl through Tampere: roll four dice, pair them up, and push your pints up the pubs' rounds. Each roll can take you further, or make you pass out and lose the whole turn.
+**Takahuone** ("the back room") is one web app where a group of friends plays browser games together, usually over a video call. One person makes a table and shares its link, and everyone joins with just a name. The interface is in Finnish.
 
-![A night in progress: eleven Tampere pubs, player coasters on their rounds, and the turn panel](docs/screenshots/table-desktop.jpg)
+| Game | Players | |
+| --- | --- | --- |
+| [Vielä yhdet](games/viela/README.md) | 2–6 | A push-your-luck dice game: a pub crawl through Tampere |
 
-## How a night goes
-
-![The front page: "Vielä yhdet?" over a Tampere pub, with the Kokoa porukka button](docs/screenshots/front-page.webp)
-
-1. **Kokoa porukka.** The host makes a table and shares its link. Everyone picks a painted character coaster and a drink colour, and taps *Olen valmis*.
-2. **Tilaa kalja.** On your turn you roll four dice and choose how to pair them. Each pair's sum moves one of your three pints up a pub, numbered 2–12. Pub 7 is the longest crawl, 2 and 12 the shortest.
-3. **Vielä yhdet?** Roll again to go further, or call ***Taksi!*** to bank your pints as coasters.
-4. **Sammuit!** If no pairing fits your pints, you pass out and the turn's progress spills.
-5. **Kantapaikka.** Reaching the top of a pub makes it your regular, and the other players lose it. The first player with three regular pubs is crowned ***Kapakkakuningas***.
-
-| Lobby | Phone |
-| --- | --- |
-| ![The lobby with the game modes, character coasters and drink colours](docs/screenshots/lobby.webp) | ![The table on a phone, with the turn panel under the board](docs/screenshots/table-phone.jpg) |
-
-The game runs in the browser on desktop and phones, upright or sideways. It has thrown 3D dice, pouring beer, bar sounds and a recap at the end of the night. Every interface text is in Finnish.
+![Vielä yhdet: eleven Tampere pubs, player coasters on their rounds, and the turn panel](games/viela/docs/screenshots/table-desktop.jpg)
 
 ## How it is built
 
-A TypeScript monorepo:
+A TypeScript monorepo. Imports go one way, from the apps to the games to the kit, and lint enforces it.
 
-- `packages/game`: the dice rules as pure functions, tested exhaustively over all 1,296 rolls.
-- `packages/protocol`: Zod schemas for commands and the views sent to players.
-- `apps/server`: Fastify and Socket.IO with SQLite. It handles rooms, invite links, reconnects, retried and stale commands, and restoring matches after a restart.
-- `apps/web`: React and Vite, with WebGL dice and Web Audio.
-- `tests/e2e`: Playwright scenarios on desktop and touch phones.
+- `packages/kit`: everything the games share. Its server part (Fastify, Socket.IO and SQLite) handles rooms, invite links, reconnects, retried and stale commands, and restoring matches after a restart. Its web part (React) has the room session, the lobby and the dialogs.
+- `games/<id>`: one folder per game, with its rules, its table, its art and sounds, and its tests.
+- `apps/server` and `apps/web`: thin hosts that list the games. The web app also has the front page.
+
+A game plugs into the kit by filling in two contracts: [GameServer](packages/kit/src/server/contract.ts) for its rules and [GameWeb and GameRoom](packages/kit/src/web/contract.ts) for its look. It is then added to `apps/server/src/games.ts` and `apps/web/src/games.ts`.
 
 Requirements are written as [OpenSpec](openspec/) specifications: the approved [specs](openspec/specs/) and the archived [changes](openspec/changes/archive/) that produced them. Most of the code was written by AI coding assistants (Claude Code and Codex) working from those specifications, following [AGENTS.md](AGENTS.md).
 
@@ -50,29 +38,47 @@ Open **http://127.0.0.1:5174**, create a table and share its `/r/...` link. To p
 | `npm run test:e2e` | Run the Chrome scenarios against the development servers |
 | `npm run build` | Build the browser app for production |
 | `npm start` | Start the server, serving the built app when it exists |
-| `npm run portraits` | Cut the coaster heads from the character paintings |
-
-The server can also run in Docker with `compose.yaml`.
+| `npm run backup -- <file>` | Copy the database to a new file, also while the server runs |
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | Bind address (Docker uses `0.0.0.0`) |
 | `PORT` | `3002` | Server port |
-| `VIELA_DB` | `data/viela-yhdet.sqlite` | SQLite database path; use an absolute path in deployment |
-| `VIELA_COUNTDOWN_MS` | `5000` | Lobby countdown before a night starts |
-| `VIELA_WEB_PORT` | `5174` | Vite development port |
-| `VIELA_TEST_DICE` | unset | Development and tests only: allows forcing dice; refused when `NODE_ENV=production` |
+| `TAKAHUONE_DB` | `data/takahuone.sqlite` | SQLite database path; use an absolute path in deployment |
+| `TAKAHUONE_COUNTDOWN_MS` | `5000` | Lobby countdown before a match starts |
+| `TAKAHUONE_WEB_PORT` | `5174` | Vite development port |
+| `TAKAHUONE_TEST_DICE` | unset | Development and tests only: allows forcing dice; refused when `NODE_ENV=production` |
+
+## Deployment
+
+```sh
+docker compose up -d --build
+```
+
+The app answers on port 18890; set `TAKAHUONE_HTTP_PORT` to change it.
+
+### Moving from the old Vielä yhdet deployment
+
+The Compose project, its volumes, the database file and the environment variables used to be named after Vielä yhdet. Rooms expire after 30 idle minutes, so the simplest move is to start empty: stop the old project when nobody is playing, then start this one.
+
+```sh
+docker compose -p viela-yhdet down
+```
+
+To keep the open rooms, copy the old database into the new volume before the first start:
+
+```sh
+docker compose up --no-start --build
+docker run --rm -v viela-yhdet_game-data:/old:ro -v takahuone_game-data:/new alpine sh -c "cp /old/viela-yhdet.sqlite /new/takahuone.sqlite && chown 1000:1000 /new/takahuone.sqlite"
+docker compose up -d
+```
+
+Rename any variables you set from the old `VIELA_` prefix to `TAKAHUONE_`. The old volumes stay untouched, so going back means starting the old version again.
 
 ## Trust model
 
-The game is made for a group of friends. Anyone with a table's link can join, and joining with the exact name of a disconnected player takes over their seat without confirmation. Keep the link within the group.
+The app is made for a group of friends. Anyone with a table's link can join, and joining with the exact name of a disconnected player takes over their seat without confirmation. Keep the link within the group.
 
-## Credits and licence
+## Licence
 
-The game follows the push-your-luck genre of *Can't Stop* by Sid Sackson (1980). It is an original game with its own theme, art and text. The pub names are a fond nod to legendary Tampere pubs and imply no affiliation. Likewise, the Karva, Olot and Laura coasters are parodies of Finnish beers and imply no affiliation with any brewery.
-
-The character coasters are cartoon paintings; the original gentlemen come from the Herrasmiespokeri theme of the sibling project Torakkapokeri. The fonts are Alfa Slab One and Caveat (SIL Open Font License), self-hosted from `@fontsource`. Most sounds are synthesized in the browser; the pours and the cheer were generated with ElevenLabs Sound Effects. See [apps/web/public/audio/SOURCES.md](apps/web/public/audio/SOURCES.md).
-
-Thanks to jtieli for the lobby background and the Bat-Signal easter egg.
-
-The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). The artwork, character paintings and sounds under `apps/web/public/` are not covered by that licence; please do not reuse them.
+The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). The artwork, character paintings and sounds under `games/*/public/` are not covered by that licence; please do not reuse them. Each game's README names its sources.

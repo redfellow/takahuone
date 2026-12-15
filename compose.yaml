@@ -1,17 +1,17 @@
-name: viela-yhdet
+name: takahuone
 services:
   game:
-    image: viela-yhdet:${VIELA_RELEASE:-dev}
+    image: takahuone:${TAKAHUONE_RELEASE:-dev}
     build: .
     init: true
     restart: unless-stopped
     ports:
-      - "0.0.0.0:${VIELA_HTTP_PORT:-18890}:3002"
+      - "0.0.0.0:${TAKAHUONE_HTTP_PORT:-18890}:3002"
     environment:
       HOST: "0.0.0.0"
       PORT: "3002"
-      VIELA_DB: /data/viela-yhdet.sqlite
-      VIELA_COUNTDOWN_MS: "5000"
+      TAKAHUONE_DB: /data/takahuone.sqlite
+      TAKAHUONE_COUNTDOWN_MS: "5000"
     volumes:
       - game-data:/data
       - game-backups:/backups

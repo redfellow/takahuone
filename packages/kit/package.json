@@ -1,0 +1,1 @@
+{"name":"@takahuone/kit","private":true,"type":"module","exports":{".":"./src/index.ts","./protocol":"./src/protocol.ts","./server":"./src/server/index.ts","./web":"./src/web/index.ts"}}

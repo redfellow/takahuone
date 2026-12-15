@@ -15,7 +15,17 @@ This is the shared instruction file for every coding agent working here. Codex r
 
 ## Project Structure & Module Organization
 
-The TypeScript workspace contains `apps/web` (React/Vite), `apps/server` (Fastify/Socket.IO/SQLite), `packages/game` (pure dice rules) and `packages/protocol` (schemas and views). Unit/integration tests live beside source; browser tests are in `tests/e2e`. Graphics and visual styling are produced by Codex from `docs/visual-brief.md` and live under `apps/web/public/art` and `apps/web/src/style.css`.
+Takahuone is one app that hosts several games. The TypeScript workspace contains:
+
+- `packages/kit`: what the games share. `src/server` has rooms, identity, storage and sockets; `src/web` has the room session, the lobby and the dialogs; `src/protocol.ts` has the messages between them. The kit never names a game.
+- `games/<id>`: one game with its rules, server and web parts, `public` files, docs and `tests/e2e`. It plugs into the kit through the contracts in `packages/kit/src/server/contract.ts` and `packages/kit/src/web/contract.ts`.
+- `apps/server` (Fastify/Socket.IO/SQLite) and `apps/web` (React/Vite): thin hosts that list the games.
+
+Imports go one way: apps → games → kit. Games never import each other, and browser code never imports server code. ESLint enforces this.
+
+A game's `public` folder is served under `/games/<id>/`, so refer to its files with that prefix. Nest a game's stylesheet under its root class, and prefix its `@keyframes` with the game's name.
+
+Unit and integration tests live beside source. Graphics and visual styling of Vielä yhdet are produced by Codex from `games/viela/docs/visual-brief.md` and live under `games/viela/public/art` and `games/viela/src/web/style.css`.
 
 The room, lobby, identity and persistence layer was adapted from `../torakkapokeri` (commit `58ce948`). When fixing a bug there, check whether the sibling project has the same bug.
 
@@ -35,7 +45,7 @@ The room, lobby, identity and persistence layer was adapted from `../torakkapoke
 - `npm run build`: generate production browser assets. Only run build commands when the user requests them.
 - `npm start`: start the server with existing production assets.
 
-In development the server listens on port 3002 and Vite on 5174; set `PORT=3002` explicitly when a tool sets `PORT` itself. Set `VIELA_TEST_DICE=1` to force dice through `POST /api/test/dice {roomId, dice}` (refused in production). To test with two players, use two browser profiles or Playwright contexts, because tabs in one profile share a seat.
+In development the server listens on port 3002 and Vite on 5174; set `PORT=3002` explicitly when a tool sets `PORT` itself. Set `TAKAHUONE_TEST_DICE=1` to force dice through `POST /api/test/dice {roomId, dice}` (refused in production). To test with two players, use two browser profiles or Playwright contexts, because tabs in one profile share a seat.
 
 ## Formatting & Style
 
@@ -44,7 +54,7 @@ In development the server listens on port 3002 and Vite on 5174; set `PORT=3002`
 - Use explicit semicolons, double-quoted strings, and backticks for templates.
 - Avoid arrow functions unless they are one-liners.
 - Use BEM CSS classes: `block`, `block__element`, `block--modifier`, and `block__element--modifier`.
-- All player-facing text is Finnish and lives in `apps/web/src/strings.fi.ts` (server errors are Finnish at their source).
+- All player-facing text is Finnish and lives in a `strings.fi.ts`: shared texts in `packages/kit/src/web`, the front page's in `apps/web/src`, each game's in `games/<id>/src/web` (server errors are Finnish at their source).
 - ESLint and ESLint Stylistic enforce the configured conventions.
 
 ## TypeScript Guidelines
