@@ -32,7 +32,7 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 	await expect(createButton(page)).toBeDisabled();
 	await tabTo(page, picker.getByRole("radio"));
 	await page.keyboard.press("ArrowRight");
-	await expect(picker.getByRole("radio", { name: "Roachlike", exact: true })).toBeChecked();
+	await expect(picker.getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
 	await page.keyboard.press("ArrowLeft");
 	await expect(picker.getByRole("radio", { name: "Vielä yhdet", exact: true })).toBeChecked();
 	await tabTo(page, createButton(page));
@@ -47,7 +47,7 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 	try {
 		const roachHost = await roachContext.newPage();
 		await roachHost.goto("/");
-		await gamePicker(roachHost).getByText("Roachlike", { exact: true }).click();
+		await gamePicker(roachHost).getByText("Örkkipokka", { exact: true }).click();
 		await expect(createButton(roachHost)).toBeDisabled();
 		await playerName(roachHost).fill("Reiska Takahuone");
 		await createButton(roachHost).click();
@@ -63,7 +63,7 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 		await expect(roachGuest.getByRole("heading", { name: "Avoimet pöydät" })).toBeVisible();
 		await expect(roachGuest.locator(`.open-room[href="${vielaInvite}"]`)).toHaveAccessibleName(/(?=.*Vielä yhdet)(?=.*Aino Takahuone)/);
 		const roachLink = roachGuest.locator(`.open-room[href="${roachInvite}"]`);
-		await expect(roachLink).toHaveAccessibleName(/(?=.*Roachlike)(?=.*Reiska Takahuone)/);
+		await expect(roachLink).toHaveAccessibleName(/(?=.*Örkkipokka)(?=.*Reiska Takahuone)/);
 		await roachGuest.screenshot({ path: testInfo.outputPath("takahuone-desktop.png"), fullPage: true, animations: "disabled" });
 
 		await roachLink.click();
@@ -77,7 +77,7 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 
 		const vielaGuest = await roachContext.newPage();
 		await vielaGuest.goto("/");
-		await expect(gamePicker(vielaGuest).getByRole("radio", { name: "Roachlike", exact: true })).toBeChecked();
+		await expect(gamePicker(vielaGuest).getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
 		await expect(playerName(vielaGuest)).toHaveValue("Reiska Takahuone");
 		await vielaGuest.locator(`.open-room[href="${vielaInvite}"]`).click();
 		await expect(vielaGuest).toHaveURL(vielaInvite);
@@ -99,10 +99,10 @@ test.describe("Takahuone on a phone", function () {
 		const picker = gamePicker(page);
 		await picker.getByText("Vielä yhdet", { exact: true }).tap();
 		await expect(picker.getByRole("radio", { name: "Vielä yhdet", exact: true })).toBeChecked();
-		await picker.getByText("Roachlike", { exact: true }).tap();
-		await expect(picker.getByRole("radio", { name: "Roachlike", exact: true })).toBeChecked();
+		await picker.getByText("Örkkipokka", { exact: true }).tap();
+		await expect(picker.getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
 		await page.reload();
-		await expect(picker.getByRole("radio", { name: "Roachlike", exact: true })).toBeChecked();
+		await expect(picker.getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
 		const name = playerName(page);
 		await name.tap();
 		await name.fill("Kännykkä-Kaisa");

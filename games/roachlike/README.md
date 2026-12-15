@@ -1,10 +1,10 @@
-# Roachlike
+# Örkkipokka
 
-Roachlike is a bluffing card game for 2–6 friends, playable in Finnish in [Takahuone](../../README.md). The included themes are Örkkipokka and Herrasmiespokeri. Use a separate voice or video call if you want one.
+Örkkipokka is a bluffing card game for 2–6 friends, playable in Finnish in [Takahuone](../../README.md). Its default theme is also called Örkkipokka; Herrasmiespokeri is the alternate theme. The game's internal ID is `roachlike`. Use a separate voice or video call if you want one.
 
 ## Run and maintain it
 
-Follow the [Takahuone setup](../../README.md#running-it) from the repository root, then select Roachlike on the landing page. Use separate browser profiles to try multiple seats locally. The [Takahuone release and deployment guide](docs/releasing.md) covers the shared container; the [deployment switch](../../README.md#moving-from-standalone-roachlike) covers moving away from the old standalone service.
+Follow the [Takahuone setup](../../README.md#running-it) from the repository root, then select Örkkipokka on the landing page. Use separate browser profiles to try multiple seats locally. The [Takahuone release and deployment guide](docs/releasing.md) covers the shared container; the [deployment switch](../../README.md#moving-from-standalone-roachlike) covers moving away from the old standalone service.
 
 | Area | Source |
 | --- | --- |
@@ -17,7 +17,7 @@ Follow the [Takahuone setup](../../README.md#running-it) from the repository roo
 
 ## Specifications and history
 
-The canonical game specs are under [root OpenSpec: Roachlike](../../openspec/specs/roachlike/); shared requirements live alongside them in [root OpenSpec](../../openspec/specs/). Start new changes in the [root changes directory](../../openspec/changes/). The [migration index](openspec/migration-index.md) maps current specs to legacy documentation and the [archived standalone changes](openspec/changes/archive/), which remain historical records.
+The canonical game specs are under [root OpenSpec: Örkkipokka](../../openspec/specs/roachlike/); shared requirements live alongside them in [root OpenSpec](../../openspec/specs/). Start new changes in the [root changes directory](../../openspec/changes/). The [migration index](openspec/migration-index.md) maps current specs to legacy documentation and the [archived standalone changes](openspec/changes/archive/), which remain historical records.
 
 ## Credits
 
