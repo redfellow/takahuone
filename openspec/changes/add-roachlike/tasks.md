@@ -2,13 +2,13 @@
 
 ## 1. Before the import
 
-- [ ] 1.1 Settle roachlike's open work with the user, including pull request 22 and the `codex/harvaaja-card-artwork` branch, and verify that nothing wanted is missing from its `main`
-- [ ] 1.2 Get the user's confirmation that roachlike may be published under GPL-3.0, check the terms of its sounds and images, and record their sources in `games/roachlike`
-- [ ] 1.3 Save reference screenshots of roachlike's landing page, lobby, table and recap in both themes at desktop and phone sizes, and verify that all sixteen exist
+- [x] 1.1 Settle roachlike's open work with the user, including pull request 22 and the `codex/harvaaja-card-artwork` branch, and verify that nothing wanted is missing from its `main`
+- [x] 1.2 Get the user's confirmation that roachlike may be published under GPL-3.0, check the terms of its sounds and images, and record their sources in `games/roachlike`
+- [x] 1.3 Save reference screenshots of roachlike's landing page, lobby, table and recap in both themes at desktop and phone sizes, and verify that all sixteen exist
 
 ## 2. Import (its own pull request, merged with a merge commit)
 
-- [ ] 2.1 Import roachlike's `main` into `games/roachlike` with full history, keep it out of the workspaces, lint and tests until section 4, and verify that `git log` shows its 92 commits and that `npm run check` still passes
+- [x] 2.1 Import roachlike's `main` into `games/roachlike` with full history, keep it out of the workspaces, lint and tests until section 4, and verify that `git log` shows its 93 commits and that `npm run check` still passes
 
 ## 3. Contract abilities
 

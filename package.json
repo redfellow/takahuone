@@ -9,7 +9,7 @@
 	},
 	"workspaces": [
 		"apps/*",
-		"games/*",
+		"games/viela",
 		"packages/*"
 	],
 	"scripts": {

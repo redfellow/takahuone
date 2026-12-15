@@ -23,7 +23,7 @@
 	},
 	"include": [
 		"apps",
-		"games",
+		"games/viela",
 		"packages",
 		"*.ts",
 		"ops/**/*.ts"

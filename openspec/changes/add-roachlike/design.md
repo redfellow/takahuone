@@ -21,7 +21,7 @@ Roachlike's `runtime.ts` has the same origin as the kit, but it calls its rules 
 
 ### Import with full history, merged with a merge commit
 
-`git subtree add --prefix=games/roachlike` from roachlike's `main`, without squashing, brings in its 92 commits. The pull request must be merged with a merge commit: a squash merge would throw that history away. The import is therefore a pull request of its own, with no other changes, before the port.
+`git subtree add --prefix=games/roachlike` from roachlike's `main`, without squashing, brings in its 93 commits. The pull request must be merged with a merge commit: a squash merge would throw that history away. The import is therefore a pull request of its own, with no other changes, before the port.
 
 *Alternative:* copying the files. Rejected because `git blame` would lose the reasons behind the rules.
 

@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
-	testDir: "games",
+	testDir: "games/viela",
 	testMatch: "**/tests/e2e/**/*.spec.ts",
 	timeout: 60000,
 	workers: 1,
