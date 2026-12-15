@@ -5,6 +5,9 @@ import type { SeatLimits } from "../protocol";
 /** A match after something happened in it, and what the room should be told, if anything. */
 export interface Step<Match> { match: Match; notice?: string }
 export interface MatchSeat { id: string; personId: string; name: string; removed: boolean }
+export type SeatRemoval<Match> =
+	| (Step<Match> & { kind: "removed" | "ended" })
+	| { kind: "waiting"; notice?: string };
 /** Who makes a lobby choice, and when. */
 export interface ChoiceContext { personId: string; host: boolean; seated: readonly string[]; playing: boolean }
 /** `unready` clears every ready mark and stops the countdown, because the people agreed to something else. */
@@ -13,6 +16,7 @@ export interface ChoiceResult { notice?: string; unready?: boolean }
 /**
  * What a game gives the kit's server. The kit never looks inside `Match` or `Lobby`; it stores both as JSON and passes them back.
  * `Lobby` is the game's own state in a room: its settings and its players' looks. The kit hands the game a copy that it may change in place.
+ * Match operations return a new value when they change state; they do not mutate the supplied match.
  * Refusals are thrown as `GameError` with a Finnish message.
  */
 export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, Choice extends { kind: string } = { kind: string }> {
@@ -43,11 +47,31 @@ export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, 
 	/** What `personId`, a player or a spectator, may know of the match. Nothing else of it leaves the server. */
 	viewMatch(match: Match, personId: string): unknown;
 	seatsOf(match: Match): readonly MatchSeat[];
+	/** The seat required to act; other seats may still have optional actions. */
 	activeSeat(match: Match): MatchSeat;
 	isEnded(match: Match): boolean;
 	lastActionAt(match: Match): number;
-	removeSeat(match: Match, seatId: string, now: number): Step<Match>;
+	removeSeat(match: Match, seatId: string, random: Random, now: number): SeatRemoval<Match>;
 	end(match: Match, now: number): Step<Match>;
+
+	/** Optional actions must not change the prompt key or count as a response. */
+	readonly replacement?: {
+		promptKey(match: Match): string;
+		isResponse(action: Action): boolean;
+		replace(match: Match, seatId: string, person: Person, now: number): Step<Match>;
+	};
+	/** Decisions must use only public information and the acting computer's own hand. */
+	readonly computers?: {
+		readonly names: readonly string[];
+		fallbackName(index: number): string;
+		action(match: Match, personId: string): Action;
+		prediction?(match: Match, personId: string): Action | null;
+	};
+	/** The kit calls record once on transition to an ended match, before persisting the room. */
+	readonly history?: {
+		record(lobby: Lobby, match: Match): void;
+		hasEntries(lobby: Lobby): boolean;
+	};
 
 	/** Optional: lets the host skip the turn of a player who is offline or idle. */
 	skipTurn?(match: Match, now: number): Step<Match>;

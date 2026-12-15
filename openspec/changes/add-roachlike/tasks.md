@@ -12,11 +12,11 @@
 
 ## 3. Contract abilities
 
-- [ ] 3.1 Add the three seat-removal outcomes and the waiting seat to the kit, and test each outcome with a fake game
-- [ ] 3.2 Add seat requests and votes for games that can replace a person, and verify with roachlike's vote tests run against the kit
-- [ ] 3.3 Add computer members, their readiness, the room timer and restart recovery, and verify with roachlike's computer tests run against the kit
-- [ ] 3.4 Let games keep history in their lobby state and keep such rooms alive, and test rematch, restart and last disconnect
-- [ ] 3.5 Let a removed person return by name as a spectator, and test it for both games
+- [x] 3.1 Add the three seat-removal outcomes and the waiting seat to the kit, and test each outcome with a fake game
+- [x] 3.2 Add seat requests and votes for games that can replace a person, and verify with roachlike's vote tests run against the kit
+- [x] 3.3 Add computer members, their readiness, the room timer and restart recovery, and verify with roachlike's computer tests run against the kit
+- [x] 3.4 Let games keep history in their lobby state and keep such rooms alive, and test rematch, restart and last disconnect
+- [x] 3.5 Let a removed person return by name as a spectator, and test it for both games
 
 ## 4. Roachlike on the kit
 
