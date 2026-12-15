@@ -99,7 +99,7 @@ test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuni
 		for (const page of viewers) {
 			await expect(page.locator(".turn-controls")).toContainText(`${winnerName} on Kapakkakuningas!`);
 			await expect(page.locator(".outcome--king")).toBeVisible();
-			await expect(page.locator(".outcome--king .outcome__portrait")).toHaveAttribute("src", /^\/coasters\/portraits\//);
+			await expect(page.locator(".outcome--king .outcome__portrait")).toHaveAttribute("src", /^\/games\/viela\/coasters\/portraits\//);
 			const awards = page.locator(".night-awards");
 			await expect(awards.getByRole("heading", { name: "Illan saavutukset" })).toBeVisible();
 			await expect(awards.locator(".night-awards__card").filter({ hasNotText: /Hidas nautiskelija|Kulauttaja/ })).toHaveCount(7);
@@ -136,7 +136,7 @@ test("the new lobby portraits load, are reserved, and follow players into the ma
 		for (const [index, name] of ["minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"].entries()) {
 			const choice = phonePicker.getByRole("button", { name: `Hahmo ${index + 9}`, exact: true });
 			const image = choice.locator(`[data-gentleman='${name}'] img`);
-			await expect(image).toHaveAttribute("src", `/coasters/heads/${name}.jpg`);
+			await expect(image).toHaveAttribute("src", `/games/viela/coasters/heads/${name}.jpg`);
 			await expect(image).toHaveJSProperty("naturalWidth", 256);
 		}
 
@@ -346,7 +346,7 @@ test("the browser remembers the name it used in each room and prefills the last 
 		await expect(player.page.locator(".lobby")).toBeVisible();
 		await player.page.goto(`/r/${first}`);
 		await expect(player.page.locator(".lobby")).toBeVisible();
-		const names = await player.page.evaluate(function (ids) { return ids.map(id => localStorage.getItem(`viela:name:${id}`)); }, [first, second]);
+		const names = await player.page.evaluate(function (ids) { return ids.map(id => localStorage.getItem(`takahuone:name:${id}`)); }, [first, second]);
 		expect(names).toEqual(["Aino", "Bertta"]);
 	}
 	finally { await player.context.close(); await host.context.close(); }

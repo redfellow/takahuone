@@ -1,71 +1,47 @@
 // Room host: membership, lobby, identity, countdown, persistence and socket wiring.
 // Adapted from ../torakkapokeri apps/server/src/runtime.ts at commit 58ce948, without
-// computer players, themes, votes or history. Game rules are reached only through GameAdapter.
+// computer players, themes, votes or history. Games are reached only through the GameServer contract.
 import Fastify, { type FastifyInstance } from "fastify";
 import staticFiles from "@fastify/static";
 import { Server, type Socket } from "socket.io";
 import { randomInt, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { resolve } from "node:path";
-import { GAME_MODES, GameError, requireCondition, type GameMode, type Match, type Random } from "@viela/game";
-import { commandSchema, drinkOf, GENTLEMEN, joinSchema, PLAYER_COLOURS, SKIP_AFTER_MS, type Command, type OpenRoomView, type PlayerLook, type Reply, type RoomAction, type RoomView } from "@viela/protocol";
-import { gameAdapter, type GameAdapter } from "./game-adapter";
+import { GameError, requireCondition, type Random } from "../index";
+import { commandSchema, createRoomSchema, joinSchema, SKIP_AFTER_MS, type Command, type OpenRoomView, type Reply, type RoomView } from "../protocol";
+import type { ChoiceContext, GameServer, MatchSeat, Step } from "./contract";
 import { Store } from "./store";
 
-interface Member { id: string; name: string; token: string; look: PlayerLook }
+interface Member { id: string; name: string; token: string }
 interface Room {
-	id: string; revision: number; members: Member[]; seated: string[]; ready: string[]; hostId: string;
-	countdownAt: number | null; game: Match | null; mode: GameMode; open: boolean; batSignalBackground: boolean; notice: string; lastActivityAt: number;
+	id: string; gameId: string; revision: number; members: Member[]; seated: string[]; ready: string[]; hostId: string;
+	countdownAt: number | null; match: unknown; open: boolean; notice: string; lastActivityAt: number;
+	/** Each game's own state in this room, by game: its settings and its players' looks. */
+	lobbies: Record<string, unknown>;
 }
 export interface Runtime { app: FastifyInstance; io: Server; store: Store; close: () => Promise<void> }
 export interface RuntimeOptions {
 	countdownMs?: number;
 	now?: () => number;
 	random?: Random;
-	/** Development/e2e only: enables POST /api/test/dice. Refused when NODE_ENV=production. */
-	testDice?: boolean;
-	adapter?: GameAdapter;
-	/** Folder of the built web app; defaults to apps/web/dist. */
+	/** Development and tests only: enables the games' test hooks, such as forced dice. Refused when NODE_ENV=production. */
+	testHooks?: boolean;
+	/** Folder of the built web app; without it the server answers only its API. */
 	webRoot?: string;
 }
 const ROOM_CODE_FIRST = ["kuohuva", "vaahtoava", "humalainen", "kostea", "ahnas", "janoinen", "hilpea", "kiero", "sumea", "aanekas", "nuhjuinen", "ylpea"] as const;
 const ROOM_CODE_SECOND = ["kulmakapakan", "terassin", "tiskin", "nurkkapoydan", "baarin", "klubin", "kellarin", "kuppilan", "pubin", "ravintolan", "kantapaikan", "oluthuoneen"] as const;
 const ROOM_CODE_THIRD = ["tuoppi", "alunen", "pullo", "korkki", "vaahto", "kippis", "portsari", "taksi", "laatta", "kantis", "humala", "mallas"] as const;
-const MAX_SEATED = 6;
 const roomInactivityMs = 30 * 60 * 1000;
 function cryptoRandom(): number { return randomInt(0, 2 ** 32) / 2 ** 32; }
 function normalizeName(name: string): string {
 	return name.trim().normalize("NFKC").toLocaleLowerCase("fi");
 }
-/** Picks the least-used value, preferring values no seated player holds. */
-function pickLeastUsed(count: number, seatedTaken: readonly number[], allTaken: readonly number[]): number {
-	const candidates = Array.from({ length: count }, (_, value) => value).filter(value => !seatedTaken.includes(value));
-	const pool = candidates.length ? candidates : Array.from({ length: count }, (_, value) => value);
-	const uses = pool.map(value => allTaken.filter(taken => taken === value).length);
-	return pool[uses.indexOf(Math.min(...uses))]!;
-}
-export function assignLook(seated: readonly PlayerLook[], all: readonly PlayerLook[]): PlayerLook {
-	return {
-		colour: pickLeastUsed(PLAYER_COLOURS.length, seated.map(look => look.colour), all.map(look => look.colour)),
-		gentleman: pickLeastUsed(GENTLEMEN.length, seated.map(look => look.gentleman), all.map(look => look.gentleman))
-	};
-}
-/** Gives `member` a look that no other seated member shares. */
-function ensureDistinctLook(room: Room, member: Member): void {
-	const others = room.members.filter(candidate => candidate.id !== member.id && room.seated.includes(candidate.id)).map(candidate => candidate.look);
-	const clash = others.some(look => look.colour === member.look.colour) || others.some(look => look.gentleman === member.look.gentleman);
-	if (clash) { member.look = { ...assignLook(others, room.members.map(candidate => candidate.look)), drink: member.look.drink }; }
-}
-
-function avatarChoices(room: Room, actor: string): number[] {
-	if (room.game || !room.seated.includes(actor)) { return []; }
-	const taken = new Set(room.members.filter(member => member.id !== actor && room.seated.includes(member.id)).map(member => member.look.gentleman));
-	return GENTLEMEN.map((_, index) => index).filter(index => !taken.has(index));
-}
+const COUNT_WORDS = ["nolla", "yksi", "kaksi", "kolme", "neljä", "viisi", "kuusi"] as const;
 
 /** Actions that only set the sender's own choice to a stated value, or leave, mean the same whatever else changed; two players readying at once must not lose a tap. */
-const REVISION_FREE: ReadonlySet<RoomAction["kind"]> = new Set(["close-lobby", "leave-table", "ready", "set-avatar", "set-drink"]);
-export async function createRuntime(path: string, options: RuntimeOptions = {}): Promise<Runtime> {
+const REVISION_FREE: ReadonlySet<Command["action"]["kind"]> = new Set(["close-lobby", "leave-table", "ready"]);
+/** Hosts rooms for `games`; a room created without naming a game plays the first one. */
+export async function createRuntime(path: string, games: readonly [GameServer, ...GameServer[]], options: RuntimeOptions = {}): Promise<Runtime> {
 	const app = Fastify({ logger: false, bodyLimit: 32768 });
 	const io = new Server(app.server, { maxHttpBufferSize: 32768 });
 	const store = new Store(path);
@@ -74,25 +50,49 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 	const now = options.now ?? Date.now;
 	const baseRandom = options.random ?? cryptoRandom;
 	const countdownMs = options.countdownMs ?? 5000;
-	const adapter = options.adapter ?? gameAdapter;
-	const testDice = Boolean(options.testDice) && process.env.NODE_ENV !== "production";
-	const forcedDice = new Map<string, number[]>();
+	const gamesById = new Map(games.map(game => [game.id, game]));
+	const testHooks = Boolean(options.testHooks) && process.env.NODE_ENV !== "production";
+	const forcedRandom = new Map<string, number[]>();
 	function roomRandom(roomId: string): Random {
 		return function () {
-			const queue = forcedDice.get(roomId);
-			const face = queue?.shift();
-			if (queue && queue.length === 0) { forcedDice.delete(roomId); }
-			return face === undefined ? baseRandom() : (face - 1) / 6 + 0.01;
+			const queue = forcedRandom.get(roomId);
+			const value = queue?.shift();
+			if (queue && queue.length === 0) { forcedRandom.delete(roomId); }
+			return value ?? baseRandom();
 		};
 	}
+	/** Reads a stored room, or returns null when it is empty or no hosted game can play it. */
+	function restoreRoom(state: string): Room | null {
+		const stored = JSON.parse(state) as Room & Record<string, unknown>;
+		if (stored.members.length === 0) { return null; }
+		if (!stored.gameId) {
+			for (const game of games) {
+				const lobby = game.adoptOldRoom?.(stored) ?? null;
+				if (lobby === null) { continue; }
+				const { id, revision, seated, hostId, open, notice, lastActivityAt } = stored;
+				const members = stored.members.map(({ id, name, token }) => ({ id, name, token }));
+				return { id, gameId: game.id, revision, members, seated, ready: [], hostId, countdownAt: null, match: stored.game ?? null, open, notice, lastActivityAt, lobbies: { [game.id]: lobby } };
+			}
+			console.warn(`takahuone: discarded room ${stored.id}, which no game recognizes`);
+			return null;
+		}
+		const game = gamesById.get(stored.gameId);
+		if (!game) { console.warn(`takahuone: discarded room ${stored.id}, whose game ${stored.gameId} is not hosted`); return null; }
+		stored.lobbies[game.id] = game.restoreLobby(stored.lobbies[game.id]);
+		return stored;
+	}
 	for (const state of store.all()) {
-		const room = JSON.parse(state) as Room;
-		if (room.members.length === 0) { store.delete(room.id); continue; }
-		room.batSignalBackground = room.batSignalBackground === true;
-		room.mode = GAME_MODES.includes(room.mode) ? room.mode : "classic";
+		const room = restoreRoom(state);
+		if (!room) { store.delete((JSON.parse(state) as { id: string }).id); continue; }
 		room.countdownAt = null; room.ready = []; room.revision++;
 		rooms.set(room.id, room); store.save(room.id, JSON.stringify(room));
 	}
+	function gameOf(room: Room): GameServer { return gamesById.get(room.gameId)!; }
+	function lobbyOf(room: Room): unknown { return room.lobbies[room.gameId]; }
+	function contextOf(room: Room, personId: string): ChoiceContext {
+		return { personId, host: personId === room.hostId, seated: room.seated, playing: room.match !== null };
+	}
+	function memberIds(room: Room): string[] { return room.members.map(member => member.id); }
 	function online(id: string): boolean { return connections.has(id); }
 	function save(room: Room, receipt?: { actor: string; commandId: string }): void {
 		room.revision++;
@@ -100,7 +100,12 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 		rooms.set(room.id, room);
 	}
 	function touch(room: Room): void { room.lastActivityAt = now(); }
-	function running(room: Room): boolean { return room.game !== null && !adapter.isEnded(room.game); }
+	function running(room: Room): boolean { return room.match !== null && !gameOf(room).isEnded(room.match); }
+	/** Takes the match a game returned, and its notice if it gave one. */
+	function advance(room: Room, step: Step<unknown>): void {
+		room.match = step.match;
+		if (step.notice !== undefined) { room.notice = step.notice; }
+	}
 	function createRoomCode(): string {
 		const total = ROOM_CODE_FIRST.length * ROOM_CODE_SECOND.length * ROOM_CODE_THIRD.length;
 		const start = Math.min(total - 1, Math.floor(baseRandom() * total));
@@ -118,7 +123,7 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 		for (const [memberId, socket] of connections) {
 			if (room.members.some(member => member.id === memberId)) { socket.emit("lobby-closed"); socket.disconnect(); connections.delete(memberId); }
 		}
-		rooms.delete(room.id); store.delete(room.id); forcedDice.delete(room.id);
+		rooms.delete(room.id); store.delete(room.id); forcedRandom.delete(room.id);
 	}
 	function dismiss(personId: string, socket: Socket): void {
 		connections.delete(personId);
@@ -126,10 +131,12 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 		socket.disconnect();
 	}
 	function publicView(room: Room, me: string): RoomView {
+		const game = gameOf(room);
 		return {
-			id: room.id, revision: room.revision, me, hostId: room.hostId,
-			members: room.members.map(m => ({ id: m.id, name: m.name, online: online(m.id), seated: room.seated.includes(m.id), ready: room.ready.includes(m.id), look: { ...m.look, drink: drinkOf(m.look) } })),
-			avatarChoices: avatarChoices(room, me), countdownAt: room.countdownAt, game: room.game, mode: room.mode, open: room.open, batSignalBackground: room.batSignalBackground, notice: room.notice, serverTime: now()
+			id: room.id, gameId: room.gameId, revision: room.revision, me, hostId: room.hostId, seats: { min: game.seats.min, max: game.seats.max },
+			members: room.members.map(m => ({ id: m.id, name: m.name, online: online(m.id), seated: room.seated.includes(m.id), ready: room.ready.includes(m.id) })),
+			countdownAt: room.countdownAt, match: room.match === null ? null : game.viewMatch(room.match, me), running: running(room), lobby: game.viewLobby(lobbyOf(room), contextOf(room, me)),
+			readyKey: game.readyKey(lobbyOf(room)), open: room.open, notice: room.notice, serverTime: now()
 		};
 	}
 	function broadcast(room: Room): void {
@@ -137,26 +144,35 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 	}
 	function startMatch(room: Room): void {
 		const people = room.seated.map(id => room.members.find(m => m.id === id)!).map(m => ({ id: m.id, name: m.name }));
-		room.game = adapter.start(randomUUID(), people, roomRandom(room.id), now(), room.mode);
 		room.ready = []; room.countdownAt = null;
-		room.notice = "Kippis! Ilta alkaa.";
+		advance(room, gameOf(room).start(randomUUID(), people, lobbyOf(room), roomRandom(room.id), now()));
+	}
+	function everyoneReady(room: Room): boolean {
+		return room.seated.length >= gameOf(room).seats.min && room.seated.every(id => room.ready.includes(id) && online(id));
 	}
 	function maybeCountdown(room: Room): void {
-		if (room.seated.length >= 2 && room.seated.every(id => room.ready.includes(id) && online(id))) { room.countdownAt ??= now() + countdownMs; }
+		if (everyoneReady(room)) { room.countdownAt ??= now() + countdownMs; }
 	}
-	function seatOf(game: Match, personId: string): { id: string } | undefined {
-		return game.seats.find(seat => seat.personId === personId && !seat.removed);
+	function seatOf(room: Room, personId: string): MatchSeat | undefined {
+		return room.match === null ? undefined : gameOf(room).seatsOf(room.match).find(seat => seat.personId === personId && !seat.removed);
+	}
+	/** A lobby choice that concerns only its sender, by the game's own account. */
+	function isOwnChoice(room: Room, command: Command): boolean {
+		if (command.action.kind !== "choice") { return false; }
+		const choice = gameOf(room).choiceSchema.safeParse(command.action.choice);
+		return choice.success && gameOf(room).ownChoices.has(choice.data.kind);
 	}
 	function mutate(room: Room, actor: string, command: Command): void {
 		const action = command.action;
-		const game = room.game;
+		const game = gameOf(room);
+		const match = room.match;
 		const isHost = actor === room.hostId;
 		if (action.kind === "ready" || action.kind === "sit" || action.kind === "stand") {
-			requireCondition(!game, "Odota, kunnes isäntä palaa aulaan.");
+			requireCondition(match === null, "Odota, kunnes isäntä palaa aulaan.");
 			if (action.kind === "sit") {
-				requireCondition(room.seated.length < MAX_SEATED && !room.seated.includes(actor), "Paikkaa ei ole vapaana.");
+				requireCondition(room.seated.length < game.seats.max && !room.seated.includes(actor), "Paikkaa ei ole vapaana.");
 				room.seated.push(actor); room.countdownAt = null;
-				ensureDistinctLook(room, room.members.find(m => m.id === actor)!);
+				game.seat(lobbyOf(room), actor, memberIds(room), room.seated);
 			}
 			else if (action.kind === "stand") {
 				room.seated = room.seated.filter(id => id !== actor); room.ready = room.ready.filter(id => id !== actor); room.countdownAt = null;
@@ -164,7 +180,7 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 			}
 			else {
 				requireCondition(room.seated.includes(actor), "Katsoja ei voi ilmoittautua valmiiksi.");
-				requireCondition(!action.ready || action.mode === undefined || action.mode === room.mode, "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen.");
+				requireCondition(!action.ready || action.key === undefined || action.key === game.readyKey(lobbyOf(room)), "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen.");
 				room.ready = room.ready.filter(id => id !== actor);
 				if (action.ready) { room.ready.push(actor); }
 				else { room.countdownAt = null; }
@@ -172,45 +188,27 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 			maybeCountdown(room);
 			return;
 		}
-		if (action.kind === "set-avatar") {
-			requireCondition(!game && room.seated.includes(actor), "Valitse hahmo istumalla pöytään aulassa.");
-			requireCondition(avatarChoices(room, actor).includes(action.gentleman), "Toinen pelaaja valitsi jo tämän hahmon.");
-			const member = room.members.find(candidate => candidate.id === actor)!;
-			member.look.gentleman = action.gentleman;
-			return;
-		}
-		if (action.kind === "set-drink") {
-			// Players may share a drink: it only colours their beer, and the coaster tells them apart.
-			requireCondition(!game && room.seated.includes(actor), "Valitse juoma istumalla pöytään aulassa.");
-			room.members.find(candidate => candidate.id === actor)!.look.drink = action.drink;
+		if (action.kind === "choice") {
+			const choice = game.choiceSchema.safeParse(action.choice);
+			requireCondition(choice.success, "Virheellinen toiminto.");
+			const result = game.choose(lobbyOf(room), choice.data, contextOf(room, actor));
+			if (result.unready) { room.ready = []; room.countdownAt = null; }
+			if (result.notice !== undefined) { room.notice = result.notice; }
 			return;
 		}
 		if (action.kind === "set-open") {
-			requireCondition(isHost && !game, "Vain isäntä voi muuttaa aulan näkyvyyttä ennen peliä.");
+			requireCondition(isHost && match === null, "Vain isäntä voi muuttaa aulan näkyvyyttä ennen peliä.");
 			room.open = action.open;
 			room.notice = action.open ? "Pöytä näkyy nyt avoimien pöytien listalla." : "Pöytä on nyt yksityinen.";
 			return;
 		}
-		if (action.kind === "set-mode") {
-			requireCondition(isHost, "Vain isäntä voi valita pelimuodon.");
-			requireCondition(!game, "Pelimuodon voi vaihtaa vain aulassa.");
-			if (room.mode === action.mode) { return; }
-			// Nobody starts a night under rules they did not agree to.
-			room.mode = action.mode; room.ready = []; room.countdownAt = null;
-			room.notice = "Isäntä vaihtoi pelimuotoa. Ilmoittaudu uudelleen valmiiksi.";
-			return;
-		}
-		if (action.kind === "set-background") {
-			requireCondition(isHost, "Vain isäntä voi vaihtaa taustakuvaa.");
-			room.batSignalBackground = action.batSignal;
-			return;
-		}
 		if (action.kind === "leave-table") {
-			requireCondition(!running(room) || !seatOf(game!, actor), "Kesken illan ei lähdetä. Pyydä isäntää lopettamaan peli.");
+			requireCondition(!running(room) || !seatOf(room, actor), "Kesken illan ei lähdetä. Pyydä isäntää lopettamaan peli.");
 			const leaving = room.members.find(m => m.id === actor)!;
 			room.members = room.members.filter(m => m.id !== actor);
 			room.seated = room.seated.filter(id => id !== actor);
 			room.ready = room.ready.filter(id => id !== actor);
+			for (const [gameId, lobby] of Object.entries(room.lobbies)) { gamesById.get(gameId)?.leave(lobby, actor); }
 			room.countdownAt = null;
 			if (room.hostId === actor) { room.hostId = room.members[0]?.id ?? ""; }
 			room.notice = `${leaving.name} lähti kotiin.`;
@@ -222,68 +220,63 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 			return;
 		}
 		if (action.kind === "game") {
-			requireCondition(game && running(room), "Peli ei ole käynnissä.");
-			const seat = seatOf(game, actor);
+			requireCondition(running(room), "Peli ei ole käynnissä.");
+			const seat = seatOf(room, actor);
 			requireCondition(seat, "Katsoja ei voi pelata.");
-			const before = game.log.length;
-			room.game = adapter.apply(game, seat.id, action.action, roomRandom(room.id), now());
-			const ended = room.game.log.slice(before);
-			const last = ended.at(-1);
-			if (room.game.endReason === "won") { room.notice = `${last?.name ?? ""} on Kapakkakuningas!`; }
-			else if (last?.end === "passed-out") { room.notice = `${last.name} sammui.`; }
-			else if (last?.end === "taxi") { room.notice = `${last.name} otti taksin.`; }
+			const move = game.actionSchema.safeParse(action.action);
+			requireCondition(move.success, "Virheellinen toiminto.");
+			advance(room, game.apply(match, seat.id, move.data, roomRandom(room.id), now()));
 			return;
 		}
 		if (action.kind === "rematch") {
-			requireCondition(game && !running(room), "Peli on vielä kesken.");
+			requireCondition(match !== null && !running(room), "Peli on vielä kesken.");
 			requireCondition(isHost, "Vain isäntä voi aloittaa uuden illan.");
-			requireCondition(room.seated.length >= 2, "Uuteen peliin tarvitaan vähintään kaksi pelaajaa.");
+			requireCondition(room.seated.length >= game.seats.min, `Uuteen peliin tarvitaan vähintään ${COUNT_WORDS[game.seats.min] ?? game.seats.min} pelaajaa.`);
 			startMatch(room);
 			return;
 		}
 		if (action.kind === "lobby") {
-			requireCondition(game && !running(room), "Peli on vielä kesken.");
+			requireCondition(match !== null && !running(room), "Peli on vielä kesken.");
 			requireCondition(isHost, "Vain isäntä voi palata aulaan pelin päätyttyä.");
-			room.game = null; room.ready = []; room.countdownAt = null;
-			room.notice = "Uusi ilta, samat janoiset ystävät. Ilmoittaudu valmiiksi.";
+			room.match = null; room.ready = []; room.countdownAt = null;
+			room.notice = game.notices.lobby;
 			return;
 		}
 		if (action.kind === "end") {
 			requireCondition(isHost, "Vain isäntä voi lopettaa pelin.");
-			requireCondition(game && running(room), "Peli ei ole käynnissä.");
-			room.game = adapter.end(game, now());
-			room.notice = "Isäntä sulki kapakan. Ei kuningasta tänä iltana.";
+			requireCondition(running(room), "Peli ei ole käynnissä.");
+			advance(room, game.end(match, now()));
 			return;
 		}
 		if (action.kind === "skip-turn") {
 			requireCondition(isHost, "Vain isäntä voi ohittaa vuoron.");
-			requireCondition(game && running(room), "Peli ei ole käynnissä.");
-			const active = adapter.activeSeat(game);
-			requireCondition(!online(active.personId) || now() - adapter.lastActionAt(game) > SKIP_AFTER_MS, "Vuoron voi ohittaa vasta, kun pelaaja on ollut minuutin toimettomana.");
-			room.game = adapter.skipTurn(game, now());
-			room.notice = "Vuoro ohitettiin.";
+			requireCondition(running(room), "Peli ei ole käynnissä.");
+			requireCondition(game.skipTurn, "Tässä pelissä vuoroa ei voi ohittaa.");
+			const active = game.activeSeat(match);
+			requireCondition(!online(active.personId) || now() - game.lastActionAt(match) > SKIP_AFTER_MS, "Vuoron voi ohittaa vasta, kun pelaaja on ollut minuutin toimettomana.");
+			advance(room, game.skipTurn(match, now()));
 			return;
 		}
 		requireCondition(isHost, "Vain isäntä voi poistaa pelaajan.");
-		if (!game) {
+		if (match === null) {
 			const target = room.members.find(m => m.id === action.seatId);
 			requireCondition(target, "Pelaajaa ei ole pöydässä.");
 			requireCondition(target.id !== room.hostId, "Isäntä ei voi poistaa itseään.");
 			room.members = room.members.filter(m => m.id !== target.id);
 			room.seated = room.seated.filter(id => id !== target.id);
 			room.ready = room.ready.filter(id => id !== target.id);
+			for (const [gameId, lobby] of Object.entries(room.lobbies)) { gamesById.get(gameId)?.leave(lobby, target.id); }
 			room.countdownAt = null;
 			room.notice = `${target.name} poistettiin pöydästä.`;
 			return;
 		}
 		requireCondition(running(room), "Palaa aulaan ennen pelaajien poistamista.");
-		const seat = game.seats.find(s => s.id === action.seatId && !s.removed);
+		const seat = game.seatsOf(match).find(s => s.id === action.seatId && !s.removed);
 		requireCondition(seat, "Pelaajaa ei ole pelissä.");
 		requireCondition(!online(seat.personId), "Voit poistaa vain pelaajan, jonka yhteys on poikki.");
-		room.game = adapter.removeSeat(game, seat.id, now());
+		advance(room, game.removeSeat(match, seat.id, now()));
 		room.seated = room.seated.filter(id => id !== seat.personId);
 		room.ready = room.ready.filter(id => id !== seat.personId);
-		room.notice = room.game.endReason === "too-few-players" ? `${seat.name} poistettiin. Pelaajia ei ole enää tarpeeksi.` : `${seat.name} poistettiin pelistä.`;
 	}
 	app.get("/api/health", async function () { return { ok: true }; });
 	app.get("/api/rooms/open", async function (): Promise<OpenRoomView[]> {
@@ -295,17 +288,21 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 		if (!rooms.has(request.params.id)) { return reply.code(404).send({ error: "Pöytää ei löytynyt." }); }
 		return { id: request.params.id };
 	});
-	app.post("/api/rooms", async function () {
-		const room: Room = { id: createRoomCode(), revision: 0, members: [], seated: [], ready: [], hostId: "", countdownAt: null, game: null, mode: "classic", open: true, batSignalBackground: false, notice: "Tervetuloa kapakkakierrokselle.", lastActivityAt: now() };
+	app.post("/api/rooms", async function (request, reply) {
+		const body = createRoomSchema.safeParse(request.body ?? {});
+		const game = body.success ? body.data.gameId === undefined ? games[0] : gamesById.get(body.data.gameId) : undefined;
+		if (!game) { return reply.code(400).send({ error: "Tuntematon peli." }); }
+		const room: Room = { id: createRoomCode(), gameId: game.id, revision: 0, members: [], seated: [], ready: [], hostId: "", countdownAt: null, match: null, open: true, notice: game.notices.welcome, lastActivityAt: now(), lobbies: { [game.id]: game.newLobby() } };
 		save(room); return { id: room.id };
 	});
-	if (testDice) {
-		app.post<{ Body: unknown }>("/api/test/dice", async function (request, reply) {
-			const body = request.body as { roomId?: unknown; dice?: unknown } | null;
-			const roomId = typeof body?.roomId === "string" ? body.roomId : "";
-			const dice = Array.isArray(body?.dice) ? body.dice.filter((value): value is number => Number.isInteger(value) && value >= 1 && value <= 6) : [];
-			if (!rooms.has(roomId) || dice.length === 0) { return reply.code(400).send({ error: "Virheellinen noppapyyntö." }); }
-			forcedDice.set(roomId, dice);
+	for (const { testHook } of testHooks ? games : []) {
+		if (!testHook) { continue; }
+		app.post<{ Body: unknown }>(`/api/test/${testHook.name}`, async function (request, reply) {
+			const body = (request.body ?? {}) as Record<string, unknown>;
+			const roomId = typeof body.roomId === "string" ? body.roomId : "";
+			const values = testHook.values(body);
+			if (!rooms.has(roomId) || values.length === 0) { return reply.code(400).send({ error: "Virheellinen testipyyntö." }); }
+			forcedRandom.set(roomId, values);
 			return { ok: true };
 		});
 	}
@@ -336,10 +333,10 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 						member = named; member.token = randomUUID(); reclaimed = true;
 					}
 					else {
-						const seatedLooks = room.members.filter(m => room.seated.includes(m.id)).map(m => m.look);
-						member = { id: randomUUID(), name: data.name, token: randomUUID(), look: assignLook(seatedLooks, room.members.map(m => m.look)) };
+						member = { id: randomUUID(), name: data.name, token: randomUUID() };
+						gameOf(room).welcome(lobbyOf(room), member.id, memberIds(room), room.seated);
 						room.members.push(member);
-						if (!running(room) && room.seated.length < MAX_SEATED) { room.seated.push(member.id); room.countdownAt = null; }
+						if (!running(room) && room.seated.length < gameOf(room).seats.max) { room.seated.push(member.id); room.countdownAt = null; }
 					}
 				}
 				if (!room.hostId || !room.members.some(m => m.id === room.hostId)) { room.hostId = member.id; }
@@ -364,7 +361,7 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 				const original = rooms.get(identity.roomId);
 				requireCondition(original, "Pöytää ei löytynyt.");
 				if (store.hasReceipt(original.id, identity.personId, command.id)) { acknowledge({ ok: true }); socket.emit("state", publicView(original, identity.personId)); return; }
-				if (original.revision !== command.revision && !REVISION_FREE.has(command.action.kind)) {
+				if (original.revision !== command.revision && !REVISION_FREE.has(command.action.kind) && !isOwnChoice(original, command)) {
 					socket.emit("state", publicView(original, identity.personId));
 					throw new GameError("Tilanne muuttui. Tarkista valinta ja yritä uudelleen.");
 				}
@@ -398,10 +395,10 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 			if (room.seated.includes(identity.personId)) { room.countdownAt = null; }
 			try {
 				if (room.members.some(m => online(m.id))) { touch(room); save(room); broadcast(room); return; }
-				if (room.game) { save(room); return; }
+				if (room.match !== null) { save(room); return; }
 				rooms.delete(room.id); store.delete(room.id);
 			}
-			catch (error) { console.error(`viela-yhdet: could not record a disconnect in room ${room.id}`, error); }
+			catch (error) { console.error(`takahuone: could not record a disconnect in room ${room.id}`, error); }
 		});
 	});
 	const timer = setInterval(function () {
@@ -411,19 +408,19 @@ export async function createRuntime(path: string, options: RuntimeOptions = {}):
 				if (original.countdownAt !== null && original.countdownAt <= now()) {
 					const room = structuredClone(original);
 					room.countdownAt = null;
-					if (!room.game && room.seated.length >= 2 && room.seated.every(id => room.ready.includes(id) && online(id))) { startMatch(room); }
+					if (room.match === null && everyoneReady(room)) { startMatch(room); }
 					touch(room); save(room); broadcast(room);
 				}
 			}
-			catch (error) { console.error(`viela-yhdet: could not update room ${original.id}`, error); }
+			catch (error) { console.error(`takahuone: could not update room ${original.id}`, error); }
 		}
 	}, 250);
-	const webRoot = options.webRoot ?? resolve("apps/web/dist");
-	const hasWebApp = existsSync(webRoot);
+	const webRoot = options.webRoot;
+	const hasWebApp = webRoot !== undefined && existsSync(webRoot);
 	if (hasWebApp) { await app.register(staticFiles, { root: webRoot }); }
-	// Unknown API routes answer 404; every other unknown path serves the web app, which routes on the client.
+	// Unknown API routes and missing game files answer 404; every other unknown path serves the web app, which routes on the client.
 	app.setNotFoundHandler(function (request, reply) {
-		if (!hasWebApp || request.url.startsWith("/api/")) { return reply.code(404).send({ error: "Osoitetta ei löytynyt." }); }
+		if (!hasWebApp || request.url.startsWith("/api/") || request.url.startsWith("/games/")) { return reply.code(404).send({ error: "Osoitetta ei löytynyt." }); }
 		return reply.sendFile("index.html");
 	});
 	return {

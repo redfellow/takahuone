@@ -1,1 +1,1 @@
-{"name":"@viela/game","private":true,"type":"module","exports":"./src/index.ts"}
+{"name":"@takahuone/viela","private":true,"type":"module","exports":{"./server":"./src/server.ts","./web":"./src/web/index.tsx","./soundboard":"./dev/vite-soundboard.ts"}}

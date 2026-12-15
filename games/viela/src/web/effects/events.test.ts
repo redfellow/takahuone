@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, createMatch, type Match, type Random } from "@viela/game";
+import type { Random } from "@takahuone/kit";
+import { applyAction, createMatch, type Match } from "../../rules/index";
 import { tableEvents } from "./events";
 
 function sequence(...values: number[]): Random {

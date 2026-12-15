@@ -1,9 +1,10 @@
 /** Dev-only soundboard: plays every game sound, generates new synthesized variants and keeps the chosen one in sound-config.json. Not part of the production build. */
 import { StrictMode, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { normalizationGain, peakLevel, SOUND_CONFIG, soundFiles, type SoundChoice, type SoundName } from "../effects/audio";
-import { nudgeParams, randomParams, SYNTHS, type Params } from "../effects/synth";
-import { throwTimings } from "../effects/dice";
+import { normalizationGain, peakLevel, SOUND_CONFIG, soundFiles, type SoundChoice, type SoundName } from "../src/web/effects/audio";
+import { nudgeParams, randomParams, SYNTHS, type Params } from "../src/web/effects/synth";
+import { asset } from "../src/web/assets";
+import { throwTimings } from "../src/web/effects/dice";
 
 const NAMES = Object.keys(SYNTHS) as SoundName[];
 let context: AudioContext | null = null;
@@ -26,7 +27,7 @@ function playSynth(name: SoundName, params: Params, delay = 0, gain = 1): void {
 }
 async function playFile(take: string): Promise<void> {
 	const { context, output } = audio();
-	const data = await (await fetch(`/audio/${take}.mp3`)).arrayBuffer();
+	const data = await (await fetch(asset(`audio/${take}.mp3`))).arrayBuffer();
 	const source = context.createBufferSource();
 	source.buffer = await context.decodeAudioData(data);
 	// Played at the game's normalized level, so takes compare fairly with each other.
@@ -91,7 +92,7 @@ function Board(): ReactElement {
 	}
 	return <main className="board">
 		<h1>Vielä yhdet soundboard</h1>
-		<p>▶ plays, 🎲 draws a new variant, ≈ a close one to the selected. ✓ keep writes it to <code>apps/web/src/effects/sound-config.json</code> and the game uses it. {status && <strong>{status}</strong>}</p>
+		<p>▶ plays, 🎲 draws a new variant, ≈ a close one to the selected. ✓ keep writes it to <code>games/viela/src/web/effects/sound-config.json</code> and the game uses it. {status && <strong>{status}</strong>}</p>
 		<div className="board__buttons">
 			{[1, 2, 3, 4].map(dice => <button key={dice} onClick={() => playThrow(config, dice)}>▶ whole throw, {dice} dice</button>)}
 			<button onClick={() => playCountdown(config)}>▶ countdown 5 s + start</button>

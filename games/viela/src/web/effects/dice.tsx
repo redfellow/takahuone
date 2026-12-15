@@ -248,7 +248,8 @@ export function flyDice(tray: HTMLElement | null, options: HTMLElement | null): 
 		fragment.append(flyer);
 		return { flyer, from, to, order };
 	});
-	document.body.append(fragment);
+	// Inside the game's own element, where its styles apply.
+	(tray.closest(".viela") ?? document.body).append(fragment);
 	return flyers.map(function ({ flyer, from, to, order }) {
 		const flight = flyer.animate([
 			{ transform: "none" },

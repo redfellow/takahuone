@@ -2,14 +2,14 @@
 
 You are making the graphics and visual style for **Vielä yhdet** ("one more beer"). It is a browser dice game for 2–6 friends, played over a video call. The game is a Tampere pub crawl in the push-your-luck genre of Can't Stop.
 
-The game already works with placeholder styling: [`apps/web/src/style.css`](../apps/web/src/style.css). Your job is the look. Do not change game logic, markup structure or text.
+The game already works with placeholder styling: [`games/viela/src/web/style.css`](../src/web/style.css). Your job is the look. Do not change game logic, markup structure or text.
 
 ## Tone
 
 - **Setting:** a night out in Tampere, in the warm glow of a bar. Worn wooden bar tops, brass taps, beer foam, amber light, condensation on glass, slightly sticky pub carpet. Red-brick Tampere industrial-era pubs fit too.
 - **Mood:** loud, funny and a little shabby. It should feel affectionate, not glossy-corporate. Think a hand-painted pub sign, not a casino.
 - **Not this:** no imitation of Can't Stop's board, colours or mountain climbers. No real pub logos; the pub names are plain text only. No brand beers or alcohol brands, except the three parody beer coasters (Karva, Olot and Laura): each nods to a Finnish beer with a changed name and a redrawn emblem, and carries only its one parody wordmark.
-- **Language:** all text in the UI is Finnish and comes from [`strings.fi.ts`](../apps/web/src/strings.fi.ts). Do not bake any text into images, except the logo wordmark.
+- **Language:** all text in the UI is Finnish and comes from [`strings.fi.ts`](../src/web/strings.fi.ts). Do not bake any text into images, except the logo wordmark.
 
 ## What is on screen
 
@@ -37,15 +37,15 @@ Look at the placeholder screenshots in this folder:
 ## Hard constraints
 
 - **Width:** must work from 360 px phone portrait up to desktop, with no horizontal scrolling. On a phone each pub column is about 30 px wide and a round about 16 px tall. Coasters there are about 12 px, so a coaster must read by colour and silhouette at that size.
-- **Colour plus gentleman:** players are told apart by `--player-colour` (eight colours in `packages/protocol/src/index.ts`, `PLAYER_COLOURS`) and by one of eight gentleman portraits. You may retune the eight colours for the new palette. Keep them distinguishable from each other, and readable for red-green colour-blind players next to their gentlemen.
-- **Gentleman portraits:** every coaster prints the head from the gentleman's card painting in `apps/web/public/coasters/portraits/{harvaaja,kiltti,tilasto,murre,lurkki,viilaaja,nippeli,pamppu}.jpg` (480 × 672, from the Herrasmiespokeri theme), cropped by `HEAD_CROPS` in `apps/web/src/ui.tsx`. Frame them as a coaster: a round or rounded-square cardboard coaster with a printed rim in the player colour. Do not redraw the gentlemen, and do not show their names to players.
+- **Colour plus gentleman:** players are told apart by `--player-colour` (eight colours in `games/viela/src/protocol.ts`, `PLAYER_COLOURS`) and by one of eight gentleman portraits. You may retune the eight colours for the new palette. Keep them distinguishable from each other, and readable for red-green colour-blind players next to their gentlemen.
+- **Gentleman portraits:** every coaster prints the head from the gentleman's card painting in `games/viela/public/coasters/portraits/{harvaaja,kiltti,tilasto,murre,lurkki,viilaaja,nippeli,pamppu}.jpg` (480 × 672, from the Herrasmiespokeri theme), cropped by `HEAD_CROPS` in `apps/web/src/ui.tsx`. Frame them as a coaster: a round or rounded-square cardboard coaster with a printed rim in the player colour. Do not redraw the gentlemen, and do not show their names to players.
 - **Contrast:** text contrast must be at least WCAG AA on its background.
 - **Motion:** respect `prefers-reduced-motion` and `.app--reduced`; animations must have a no-motion fallback.
 - **Code style:** keep the BEM class names. You may add `__element` and `--modifier` classes in CSS, but ask before changing TSX markup. Keep CSS custom properties at `:root`. Tabs for indentation, double quotes.
 
 ## Deliverables
 
-Put the assets under `apps/web/public/art/`. SVG is preferred; use PNG or WebP only for painterly pieces.
+Put the assets under `games/viela/public/art/`. SVG is preferred; use PNG or WebP only for painterly pieces.
 
 | File | Use |
 | --- | --- |
@@ -58,7 +58,7 @@ Put the assets under `apps/web/public/art/`. SVG is preferred; use PNG or WebP o
 | `art/bar-top.webp` | Page or table background texture, tileable, under 150 KB |
 | `art/hero.webp` | Landing hero illustration for `.art-slot--hero`, under 500 KB |
 | `art/outcome-*.svg` | Optional decorations for passed-out, taxi, regular pub and king moments |
-| `apps/web/src/style.css` | Your stylesheet, replacing the placeholder one, with the same class hooks |
+| `games/viela/src/web/style.css` | Your stylesheet, replacing the placeholder one, with the same class hooks |
 
 Optionally, add a webfont through CSS `@font-face` with a licence that allows self-hosting; put its files in `art/fonts/`.
 
@@ -98,6 +98,6 @@ npm run dev           # http://127.0.0.1:5174, create a room, open a second brow
 npm run check         # must stay green
 ```
 
-To force dice while developing, start with `VIELA_TEST_DICE=1 npm run dev` and post to `/api/test/dice` with a body like `{"roomId":"…","dice":[1,1,1,1]}`.
+To force dice while developing, start with `TAKAHUONE_TEST_DICE=1 npm run dev` and post to `/api/test/dice` with a body like `{"roomId":"…","dice":[1,1,1,1]}`.
 
 Deliver on a branch named `codex/visuals`, or in the working tree, as agreed in the relay thread. Claude integrates your work, checks it against the presentation spec at `openspec/specs/visual-presentation/spec.md`, and fine-tunes it.

@@ -1,0 +1,84 @@
+# Takahuone
+
+**Takahuone** ("the back room") is one web app where a group of friends plays browser games together, usually over a video call. One person makes a table and shares its link, and everyone joins with just a name. The interface is in Finnish.
+
+| Game | Players | |
+| --- | --- | --- |
+| [Vielä yhdet](games/viela/README.md) | 2–6 | A push-your-luck dice game: a pub crawl through Tampere |
+
+![Vielä yhdet: eleven Tampere pubs, player coasters on their rounds, and the turn panel](games/viela/docs/screenshots/table-desktop.jpg)
+
+## How it is built
+
+A TypeScript monorepo. Imports go one way, from the apps to the games to the kit, and lint enforces it.
+
+- `packages/kit`: everything the games share. Its server part (Fastify, Socket.IO and SQLite) handles rooms, invite links, reconnects, retried and stale commands, and restoring matches after a restart. Its web part (React) has the room session, the lobby and the dialogs.
+- `games/<id>`: one folder per game, with its rules, its table, its art and sounds, and its tests.
+- `apps/server` and `apps/web`: thin hosts that list the games. The web app also has the front page.
+
+A game plugs into the kit by filling in two contracts: [GameServer](packages/kit/src/server/contract.ts) for its rules and [GameWeb and GameRoom](packages/kit/src/web/contract.ts) for its look. It is then added to `apps/server/src/games.ts` and `apps/web/src/games.ts`.
+
+Requirements are written as [OpenSpec](openspec/) specifications: the approved [specs](openspec/specs/) and the archived [changes](openspec/changes/archive/) that produced them. Most of the code was written by AI coding assistants (Claude Code and Codex) working from those specifications, following [AGENTS.md](AGENTS.md).
+
+## Running it
+
+Use Node.js 24 or newer.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open **http://127.0.0.1:5174**, create a table and share its `/r/...` link. To play as several people on one computer, use separate browser profiles: tabs in one profile share a seat.
+
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the server and Vite, watching for changes |
+| `npm run check` | Typecheck, lint, and run the unit and integration tests |
+| `npm run test:e2e` | Run the Chrome scenarios against the development servers |
+| `npm run build` | Build the browser app for production |
+| `npm start` | Start the server, serving the built app when it exists |
+| `npm run backup -- <file>` | Copy the database to a new file, also while the server runs |
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | Bind address (Docker uses `0.0.0.0`) |
+| `PORT` | `3002` | Server port |
+| `TAKAHUONE_DB` | `data/takahuone.sqlite` | SQLite database path; use an absolute path in deployment |
+| `TAKAHUONE_COUNTDOWN_MS` | `5000` | Lobby countdown before a match starts |
+| `TAKAHUONE_WEB_PORT` | `5174` | Vite development port |
+| `TAKAHUONE_TEST_DICE` | unset | Development and tests only: allows forcing dice; refused when `NODE_ENV=production` |
+
+## Deployment
+
+```sh
+docker compose up -d --build
+```
+
+The app answers on port 18890; set `TAKAHUONE_HTTP_PORT` to change it.
+
+### Moving from the old Vielä yhdet deployment
+
+The Compose project, its volumes, the database file and the environment variables used to be named after Vielä yhdet. Rooms expire after 30 idle minutes, so the simplest move is to start empty: stop the old project when nobody is playing, then start this one.
+
+```sh
+docker compose -p viela-yhdet down
+```
+
+To keep the open rooms, copy the old database into the new volume before the first start:
+
+```sh
+docker compose up --no-start --build
+docker run --rm -v viela-yhdet_game-data:/old:ro -v takahuone_game-data:/new alpine sh -c "cp /old/viela-yhdet.sqlite /new/takahuone.sqlite && chown 1000:1000 /new/takahuone.sqlite"
+docker compose up -d
+```
+
+Rename any variables you set from the old `VIELA_` prefix to `TAKAHUONE_`. The old volumes stay untouched, so going back means starting the old version again.
+
+## Trust model
+
+The app is made for a group of friends. Anyone with a table's link can join, and joining with the exact name of a disconnected player takes over their seat without confirmation. Keep the link within the group.
+
+## Licence
+
+The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). The artwork, character paintings and sounds under `games/*/public/` are not covered by that licence; please do not reuse them. Each game's README names its sources.

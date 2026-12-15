@@ -1,6 +1,7 @@
+import { asset } from "../assets";
 import { FI } from "../strings.fi";
 
-const TURN_ICON = "/art/favicon-turn.svg";
+const TURN_ICON = asset("art/favicon-turn.svg");
 let restore: (() => void) | null = null;
 
 /** Marks the tab title and favicon while it is the viewer's turn and the tab is in the background. */

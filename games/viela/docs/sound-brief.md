@@ -6,7 +6,7 @@ The game code already loads these files and stays silent for any that are missin
 
 ## Files
 
-Put every file in `apps/web/public/audio/`. Where a name ends in `-1`, `-2` and so on, make a separate take for each: the game picks one at random and detunes it slightly, so takes should differ in rhythm or texture, not only pitch.
+Put every file in `games/viela/public/audio/`. Where a name ends in `-1`, `-2` and so on, make a separate take for each: the game picks one at random and detunes it slightly, so takes should differ in rhythm or texture, not only pitch.
 
 | Files | Plays when | Length | Notes |
 | --- | --- | --- | --- |
@@ -19,7 +19,7 @@ Put every file in `apps/web/public/audio/`. Where a name ends in `-1`, `-2` and 
 | `bar-can-1.mp3`, `bar-can-2.mp3` | As above | 0.4–0.8 s | A can being opened across the room: the tab's crack and a short hiss |
 | `bar-pour-1.mp3`, `bar-pour-2.mp3` | As above | 1.0–2.0 s | A bartender pouring a beer from the tap at the bar, farther away and duller than `pour-*` |
 
-The dice rattle and landings, the clinks, the last-call bell, the fanfare and the lobby countdown are synthesized in the browser and need no files; they are tuned on the dev soundboard (`/soundboard.html`).
+The dice rattle and landings, the clinks, the last-call bell, the fanfare and the lobby countdown are synthesized in the browser and need no files; they are tuned on the dev soundboard (`/games/viela/soundboard.html`).
 
 The bar sounds replace the old `ambience.mp3` murmur, which can be deleted. No voices: players found the murmur sounded like someone talking on the call.
 
@@ -34,7 +34,7 @@ The bar sounds replace the old `ambience.mp3` murmur, which can be deleted. No v
 
 - Make the sounds yourself (synthesis or recording), generate them with ElevenLabs Sound Effects (see Torakkapokeri's `docs/elevenlabs-sound-effects.md`), or use CC0 material only. Nothing under attribution, non-commercial or unknown licences.
 - No recognisable music, brands, jingles or voices of real people.
-- Record every file in `apps/web/public/audio/SOURCES.md`: the file name, how it was made or where it came from, and its licence.
+- Record every file in `games/viela/public/audio/SOURCES.md`: the file name, how it was made or where it came from, and its licence.
 
 ## How to check your work
 
@@ -44,4 +44,4 @@ npm run dev
 
 Start a match with two browser profiles. The header's sound toggle must be on, and you must have clicked the page once, because browsers block sound until then. Roll, choose, roll again, take a taxi and pass out. Each event should play its sound once, and the dice landings should sound like four separate dice.
 
-Deliver into the working tree on the current branch. Do not commit, do not switch branches, and touch no files outside `apps/web/public/audio/`.
+Deliver into the working tree on the current branch. Do not commit, do not switch branches, and touch no files outside `games/viela/public/audio/`.

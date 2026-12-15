@@ -3,13 +3,13 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { GENTLEMEN } from "../packages/protocol/src/index";
-import { HEAD_CROPS, HEAD_SIZE, PAINTING_SIZE } from "../apps/web/src/portraits";
+import { GENTLEMEN } from "../src/protocol";
+import { HEAD_CROPS, HEAD_SIZE, PAINTING_SIZE } from "../src/web/portraits";
 
 class PortraitError extends Error {}
 
-const paintings = resolve("apps/web/public/coasters/portraits");
-const heads = resolve("apps/web/public/coasters/heads");
+const paintings = resolve("games/viela/public/coasters/portraits");
+const heads = resolve("games/viela/public/coasters/heads");
 mkdirSync(heads, { recursive: true });
 const scratch = mkdtempSync(join(tmpdir(), "viela-heads-"));
 try {

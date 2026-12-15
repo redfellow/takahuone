@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FLAVOUR_COUNT, PUBS } from "@viela/game";
+import { FLAVOUR_COUNT, PUBS } from "../rules/index";
 import { FI } from "./strings.fi";
 
 describe("Finnish copy", function () {

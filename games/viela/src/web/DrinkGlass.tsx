@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import type { Drink } from "@viela/protocol";
+import type { Drink } from "../protocol";
 import { drinkVariables } from "./drinks";
 
 const GLASSES = {

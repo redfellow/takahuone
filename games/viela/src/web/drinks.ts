@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Drink } from "@viela/protocol";
+import type { Drink } from "../protocol";
 
 interface DrinkColours { readonly light: string; readonly dark: string; readonly foam: string; readonly spirit?: true; readonly lemon?: true }
 

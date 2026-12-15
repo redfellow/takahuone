@@ -1,8 +1,9 @@
 /** Table sounds on the Web Audio API: synthesized or recorded takes, occasional distant bar sounds that duck and muffle, and phone vibration. */
+import { asset } from "../assets";
 import { SYNTHS, type Params, type SynthName } from "./synth";
 import soundConfig from "./sound-config.json";
 
-/** The recorded takes of each effect under `/audio/`, as listed in docs/sound-brief.md. The other effects are synthesized. */
+/** The recorded takes of each effect in `public/audio/`, as listed in docs/sound-brief.md. The other effects are synthesized. */
 export const SOUNDS = {
 	pour: ["pour-1", "pour-2"],
 	taxi: ["taxi-1"],
@@ -86,6 +87,8 @@ class TableAudio {
 		const unlock = (): void => this.unlock();
 		window.addEventListener("pointerdown", unlock, { capture: true });
 		window.addEventListener("keydown", unlock, { capture: true });
+		// The game loads only when its room opens, which can be after the tap that a browser requires before sound.
+		if (navigator.userActivation?.hasBeenActive) { this.unlocked = true; }
 	}
 
 	/** Sound starts only after the person has clicked, tapped or pressed a key in this visit. */
@@ -125,7 +128,7 @@ class TableAudio {
 		if (!context) { return Promise.resolve(null); }
 		let buffer = this.buffers.get(name);
 		if (!buffer) {
-			buffer = fetch(`/audio/${name}.mp3`)
+			buffer = fetch(asset(`audio/${name}.mp3`))
 				.then(response => response.ok ? response.arrayBuffer() : Promise.reject(new Error(String(response.status))))
 				.then(data => context.decodeAudioData(data))
 				.catch(() => null);

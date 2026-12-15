@@ -1,10 +1,10 @@
 import { existsSync, mkdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
-import { Store } from "../apps/server/src/store";
+import { Store } from "@takahuone/kit/server";
 
 class BackupError extends Error {}
 
-const source = resolve(process.env.VIELA_DB ?? "data/viela-yhdet.sqlite");
+const source = resolve(process.env.TAKAHUONE_DB ?? "data/takahuone.sqlite");
 const destination = process.argv[2];
 if (!destination) { throw new BackupError("Usage: npm run backup -- <destination.sqlite>"); }
 if (!existsSync(source)) { throw new BackupError("Source database does not exist."); }

@@ -1,11 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { animate } from "motion";
-import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "@viela/game";
-import { drinkOf, GENTLEMEN, PLAYER_COLOURS, SKIP_AFTER_MS, type PlayerLook, type RoomAction, type RoomView } from "@viela/protocol";
+import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type GameAction, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "../rules/index";
+import { drinkOf, GENTLEMEN, PLAYER_COLOURS, SKIP_AFTER_MS, type LobbyChoice, type LobbyView, type PlayerLook } from "../protocol";
+import type { TableProps } from "@takahuone/kit/web";
 import { DrinkGlass } from "./DrinkGlass";
 import { drinkVariables } from "./drinks";
 import { FI } from "./strings.fi";
-import { Coaster } from "./ui";
+import { asset } from "./assets";
+import { Coaster } from "./Coaster";
 import { grimeStyle } from "./grime";
 import { animatePint, burstCaps, dropShutter, flipDuration, flipPints, FLY_OFF_MS, flyOffCoasters, motionReduced, PINT_HOP_MS, ringBell, SPILL_MS, spillPint, sweepTaxi } from "./effects/motion";
 import { useTableEvents, type RivalCoaster, type TableEvent } from "./effects/events";
@@ -17,10 +19,6 @@ import { Guides } from "./effects/guides";
 import { nightRecap, type Recap, type RecapAward } from "./recap";
 import { placeOutcomeOnPhone, showSectionOnPhone, useBoardFit } from "./effects/layout";
 
-interface TableProps {
-	state: RoomView; command: (action: RoomAction) => Promise<void>; busy: boolean; reduced: boolean; serverOffset: number;
-	askConfirmation: (question: string, accept: () => void) => void;
-}
 const DIE_FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"] as const;
 
 /** Where the pints would stand after choosing `option`, by the same step rule the server applies, Pikakierros jumps included. */
@@ -55,10 +53,10 @@ function turnEndText(entry: TurnLogEntry): string {
 	return FI.table.turnResult(entry.name, verb, claimed);
 }
 
-export function Table({ state, command, busy, reduced, serverOffset, askConfirmation }: TableProps): ReactElement {
-	const game = state.game!;
+export function Table({ room, command, busy, reduced, serverOffset, askConfirmation }: TableProps<Match, LobbyView, GameAction, LobbyChoice>): ReactElement {
+	const game = room.match!;
 	const running = game.endReason === null;
-	const host = state.hostId === state.me;
+	const host = room.hostId === room.me;
 	const turn = game.turn;
 	const [hoveredChoice, setHoveredChoice] = useState<number | null>(null);
 	const [focusedChoice, setFocusedChoice] = useState<number | null>(null);
@@ -104,9 +102,9 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 	}
 	function lookOf(seat: Seat): PlayerLook {
 		const index = game.seats.indexOf(seat);
-		return state.members.find(m => m.id === seat.personId)?.look ?? { colour: index, gentleman: index };
+		return room.lobby.looks[seat.personId] ?? { colour: index, gentleman: index };
 	}
-	function online(seat: Seat): boolean { return state.members.find(m => m.id === seat.personId)?.online ?? false; }
+	function online(seat: Seat): boolean { return room.members.find(m => m.id === seat.personId)?.online ?? false; }
 	const active = game.seats.find(seat => seat.id === turn.seatId)!;
 	// The turn whose player has been idle long enough to skip; one timer per turn instead of a ticking clock.
 	const [idleSince, setIdleSince] = useState<number | null>(null);
@@ -115,7 +113,7 @@ export function Table({ state, command, busy, reduced, serverOffset, askConfirma
 		const timer = window.setTimeout(() => setIdleSince(lastActionAt), Math.max(0, lastActionAt + SKIP_AFTER_MS - (Date.now() + serverOffset)) + 50);
 		return function () { window.clearTimeout(timer); };
 	}, [turn.lastActionAt, serverOffset]);
-	const mySeat = game.seats.find(seat => seat.personId === state.me && !seat.removed);
+	const mySeat = game.seats.find(seat => seat.personId === room.me && !seat.removed);
 	const myTurn = running && mySeat?.id === active.id;
 	// In Tukos the player must roll on while a pint shares a round with a rival's coaster.
 	const blocked = myTurn && turn.phase === "decide" && taxiBlocked(game);
@@ -566,9 +564,9 @@ function TurnSizer({ blocking }: { blocking: boolean }): ReactElement {
 function WinnerBanner({ name, look }: { name: string; look: PlayerLook }): ReactElement {
 	const character = GENTLEMEN[look.gentleman] ?? GENTLEMEN[0];
 	return <section className="outcome--king" aria-labelledby="winner-name">
-		<img className="outcome__portrait" src={`/coasters/portraits/${character}.jpg`} alt="" width="480" height="672" />
+		<img className="outcome__portrait" src={asset(`coasters/portraits/${character}.jpg`)} alt="" width="480" height="672" />
 		<div className="outcome__winner" role="status">
-			<img className="outcome__crown" src="/art/outcome-king.svg" alt="" width="48" height="40" />
+			<img className="outcome__crown" src={asset("art/outcome-king.svg")} alt="" width="48" height="40" />
 			<p>{FI.table.king}</p>
 			<h2 id="winner-name">{name}</h2>
 		</div>

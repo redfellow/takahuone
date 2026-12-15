@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, createMatch, endMatch, FLAVOUR_COUNT, GameError, legalOptions, modeOf, pairingChoices, pairings, passOutChance, previewMove, PUBS, regulars, removeSeat, ROUNDS, roundsRisen, skipTurn, taxiBlocked, type GameMode, type Match, type Random } from "./index";
+import { GameError, type Random } from "@takahuone/kit";
+import { applyAction, createMatch, endMatch, FLAVOUR_COUNT, legalOptions, modeOf, pairingChoices, pairings, passOutChance, previewMove, PUBS, regulars, removeSeat, ROUNDS, roundsRisen, skipTurn, taxiBlocked, type GameMode, type Match } from "./index";
 
 const people = [{ id: "a", name: "Aino" }, { id: "b", name: "Benjamin" }, { id: "c", name: "Ceci" }];
 /** Random source that returns the given values in order, then 0. */

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { io, type Socket } from "socket.io-client";
-import type { Reply, RoomAction, RoomView } from "@viela/protocol";
+import type { Reply, RoomAction, RoomView } from "../protocol";
 import { FI } from "./strings.fi";
 import { forgetRoom, navigate, stored } from "./ui";
 
@@ -30,10 +30,10 @@ export function useRoomSession(roomId: string, name: string): RoomSession {
 	useEffect(function () {
 		const socket = io(); socketRef.current = socket;
 		socket.on("connect", function () {
-			socket.emit("join", { roomId, name, token: stored(`viela:token:${roomId}`) || undefined }, function (reply: Reply) {
+			socket.emit("join", { roomId, name, token: stored(`takahuone:token:${roomId}`) || undefined }, function (reply: Reply) {
 				if (reply.ok) {
-					if (reply.token) { localStorage.setItem(`viela:token:${roomId}`, reply.token); }
-					localStorage.setItem("viela:room", roomId); setConnected(true); setError("");
+					if (reply.token) { localStorage.setItem(`takahuone:token:${roomId}`, reply.token); }
+					localStorage.setItem("takahuone:room", roomId); setConnected(true); setError("");
 				}
 				else { setError(reply.error); }
 			});

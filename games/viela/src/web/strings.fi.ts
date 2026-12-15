@@ -1,4 +1,4 @@
-/** All player-facing Finnish copy. Revise freely; logic only references keys. */
+/** Vielä yhdet's player-facing Finnish copy. Revise freely; logic only references keys. */
 /** "A", "A ja B", "A, B ja C". */
 function listed(items: readonly string[]): string {
 	return items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} ja ${items.at(-1)}`;
@@ -6,19 +6,6 @@ function listed(items: readonly string[]): string {
 
 export const FI = {
 	brand: { first: "VIELÄ", second: "YHDET", label: "Vielä yhdet etusivu", documentTitle: "Vielä yhdet — tamperelainen kapakkakierros" },
-	common: {
-		close: "Sulje",
-		back: "Takaisin",
-		dialogLabel: "Lisätiedot",
-		confirmYes: "Kyllä",
-		confirmCancel: "Peruuta",
-		reducedMotion: "Vähennä animaatioita",
-		sound: "Äänet",
-		soundOn: "Äänet päällä",
-		soundOff: "Äänet pois",
-		volume: "Äänenvoimakkuus",
-		rules: "Miten pelataan?",
-	},
 	/** Tampere pub names by pub number 2–12. Text only, no affiliation. */
 	pubs: {
 		2: "Ohranjyvä", 3: "Pispalan Pulteri", 4: "Salhojankadun Pub", 5: "Vanha Monttu", 6: "Telakka", 7: "Plevna",
@@ -61,70 +48,22 @@ export const FI = {
 		/** The rules dialog's line for the night's mode. */
 		tonight: (name: string): string => `Tämän illan pelimuoto: ${name}.`,
 	},
-	landing: {
+	/** The front page's own words; the rest of that page belongs to the app. */
+	front: {
 		eyebrow: "Tamperelainen kapakkakierros",
 		heading: "Vielä yhdet?",
 		lede: "Heitä noppaa, etene kuppiloissa ja tiedä, milloin on aika tilata taksi. Ahne sammuu, viisas ratsastaa seitinohuita pilkkuun asti.",
-		createRoom: "Kokoa porukka",
-		creatingRoom: "Katetaan pöytää…",
-		resumeRoom: "Palaa edelliseen pöytään",
-		openRooms: "Avoimet pöydät",
-		hostRoom: (name: string): string => `Isäntänä ${name}`,
-		roomPlayers: (count: number): string => `${count} pelaajaa`,
-		roomPlaying: "ilta käynnissä",
-		roomLobby: "odottaa porukkaa",
-		joinLabel: "Millä nimellä tilaat?",
-		namePlaceholder: "Nimesi",
-		join: "Liity seuraan",
-		accountNote: "Ei tilejä. Nimi ja kutsulinkki riittävät.",
-		privacyNote: "Pöydät näkyvät oletuksena avoimien pöytien listalla. Isäntä voi tehdä pöydästä yksityisen.",
 		credit: "Pelityyppi kuin Sid Sacksonin Can't Stop. Kuppiloiden nimet kunnianosoituksena Tampereen legendoille.",
 	},
-	session: {
-		searching: "Etsitään pöytää…",
-		replacedTitle: "Jatkoit toisella laitteella",
-		replacedBody: "Paikkasi siirtyi uudelle laitteelle tai välilehdelle.",
-		returnToJoin: "Ota paikka takaisin",
-		roomGone: "Pöytä on suljettu.",
-		openTable: "Avoin pöytä",
-		privateTable: "Yksityinen pöytä",
-		reconnecting: "Yhdistetään…",
-		connectionLost: "Yhteys katkesi. Yritetään uudelleen…",
-		copyInvite: "Kopioi kutsulinkki",
-		linkCopied: "Linkki kopioitu!",
-		batSignalBackground: "Näytä Bat-Signaali",
-		stopGame: "Lopeta peli",
-		confirmEnd: "Lopetetaanko ilta kesken? Kukaan ei voita.",
-	},
 	lobby: {
-		eyebrow: "Aula",
 		heading: "Kuka lähtee kierrokselle?",
 		lede: "Kun kaikki istuvat ovat valmiita, ilta alkaa. Kahdesta kuuteen pelaajaa.",
-		self: " (sinä)",
-		ready: "Valmiina",
-		notReady: "Ei vielä valmis",
-		offline: "Yhteys poikki",
-		readyButton: "Valmis ✓",
-		notReadyButton: "Olen valmis",
-		sit: "Istu pöytään",
+		countdown: "Ilta alkaa…",
 		pickAvatar: "Valitse hahmosi",
 		avatarChoice: (number: number) => `Hahmo ${number}`,
 		pickDrink: "Valitse juomasi",
 		drinks: { lager: "Lager", tumma: "Tumma", punainen: "Punainen", siideri: "Siideri", lonkero: "Lonkero", stout: "Stout", gin: "Gin", vodka: "Vodka", viski: "Viski" },
-		stand: "Nouse katsomoon",
-		leave: "Lähde kotiin",
-		leaveConfirm: "Lähdetkö pöydästä?",
-		closeLobby: "Sulje pöytä",
-		closeConfirm: "Suljetaanko pöytä kaikilta?",
-		removePlayer: (name: string): string => `Poista ${name}`,
-		removeConfirm: (name: string): string => `Poistetaanko ${name} pöydästä?`,
-		countdown: "Ilta alkaa…",
-		spectators: "Katsomo",
-		spectatorsEmpty: "Katsomo on tyhjä.",
-		openRoom: "Näytä pöytä avoimien listalla",
-		invite: "Kutsulinkki",
-		inviteHint: "Kopioi napauttamalla",
-		inviteCopied: "Kopioitu!",
+		batSignalBackground: "Näytä Bat-Signaali",
 	},
 	table: {
 		turnOf: (name: string): string => `Vuorossa: ${name}`,
@@ -203,12 +142,5 @@ export const FI = {
 		rematch: "Uusi ilta",
 		lobby: "Takaisin aulaan",
 		waitingHost: "Odotetaan isännän päätöstä…",
-	},
-	error: {
-		createRoom: "Pöydän luominen epäonnistui.",
-		connection: "Yhteysvirhe. Yritä uudelleen.",
-		serverUnavailable: "Palvelin ei vastaa.",
-		commandTimeout: "Palvelin ei vastannut ajoissa. Yritä uudelleen.",
-		copyLink: (link: string): string => `Kopioi linkki käsin: ${link}`,
 	},
 } as const;

@@ -1,4 +1,4 @@
-import { LOG_LIMIT, PINTS_PER_TURN, regulars, type Match } from "@viela/game";
+import { LOG_LIMIT, PINTS_PER_TURN, regulars, type Match } from "../rules/index";
 
 /** One player's figures for the night, as the "Illan tilastot" recap shows them. */
 export interface RecapRow {

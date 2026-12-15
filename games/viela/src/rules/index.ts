@@ -1,3 +1,5 @@
+import { requireCondition, type Person, type Random } from "@takahuone/kit";
+
 export const PUBS = [2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 export type PubNumber = typeof PUBS[number];
 /** Rounds (column height) of each pub. */
@@ -14,15 +16,6 @@ export const LOG_LIMIT = 200;
 export const GAME_MODES = ["classic", "speed", "blocking"] as const;
 export type GameMode = typeof GAME_MODES[number];
 
-export class GameError extends Error {
-	constructor(message: string) { super(message); this.name = "GameError"; }
-}
-export type Random = () => number;
-export function requireCondition(condition: unknown, message: string): asserts condition {
-	if (!condition) { throw new GameError(message); }
-}
-
-export interface Person { id: string; name: string }
 export interface Seat { id: string; personId: string; name: string; removed: boolean }
 export interface Pub { coasters: Partial<Record<string, number>>; regularOf: string | null }
 export type Pints = Partial<Record<number, number>>;

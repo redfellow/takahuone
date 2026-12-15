@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { passOutChance, ROUNDS, roundsRisen, type Match, type Pints, type TurnLogEntry } from "@viela/game";
+import { passOutChance, ROUNDS, roundsRisen, type Match, type Pints, type TurnLogEntry } from "../../rules/index";
 
 /** A rival's coaster that a claimed pub sweeps off the board. */
 export interface RivalCoaster { seatId: string; round: number }

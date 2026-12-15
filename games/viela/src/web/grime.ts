@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react";
+import { asset } from "./assets";
 
 /** Small seeded generator (mulberry32): the same seed gives the same sequence in every browser. */
 function seeded(seed: number): () => number {
@@ -40,7 +41,7 @@ export function grimeStyle(matchId: string, pub: number, round: number, height: 
 	const x = corner ? (flip ? between(random, 79, 83) : between(random, 17, 21)) : between(random, 34, 66);
 	const y = corner ? between(random, 35, 40) : between(random, 44, 56);
 	return {
-		"--grime-image": `url("/art/round-decals/${kind}-${variant}.webp")`,
+		"--grime-image": `url("${asset(`art/round-decals/${kind}-${variant}.webp`)}")`,
 		"--grime-x": `${x.toFixed(1)}%`,
 		"--grime-y": `${y.toFixed(1)}%`,
 		"--grime-width": `${between(random, corner ? 28 : 43, corner ? 34 : 65).toFixed(1)}%`,

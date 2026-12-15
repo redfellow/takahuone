@@ -1,6 +1,6 @@
 # Sound sources
 
-The dice, clinks, bell, fanfare and countdown are synthesized in the browser (`apps/web/src/effects/synth.ts`) and have no files. Of the clips here, most are original, self-made synthesis for Vielä yhdet; the pours and the cheer were generated with ElevenLabs Sound Effects. No recordings, third-party samples or recognisable melodies were used.
+The dice, clinks, bell, fanfare and countdown are synthesized in the browser (`games/viela/src/web/effects/synth.ts`) and have no files. Of the clips here, most are original, self-made synthesis for Vielä yhdet; the pours and the cheer were generated with ElevenLabs Sound Effects. No recordings, third-party samples or recognisable melodies were used.
 The source and licence status for each clip is listed below.
 
 | File | How it was made | Licence |

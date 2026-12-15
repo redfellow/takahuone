@@ -16,7 +16,7 @@ describe("transactional persistence", function () {
 		finally { store.close(); }
 	});
 	it("restores a consistent online backup including deduplication receipts", async function () {
-		const directory = mkdtempSync(join(tmpdir(), "viela-backup-"));
+		const directory = mkdtempSync(join(tmpdir(), "kit-backup-"));
 		const source = new Store(join(directory, "source.sqlite"));
 		try {
 			source.save("room", JSON.stringify({ phase: "decide", dice: [1, 2, 3, 4] }), { actor: "person", commandId: "roll" });

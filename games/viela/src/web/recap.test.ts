@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LOG_LIMIT, type Match, type TurnLogEntry } from "@viela/game";
+import { LOG_LIMIT, type Match, type TurnLogEntry } from "../rules/index";
 import { nightRecap } from "./recap";
 
 function turn(seatId: string, end: TurnLogEntry["end"], chosen: (number[] | null)[], claimed: number[] = []): TurnLogEntry {

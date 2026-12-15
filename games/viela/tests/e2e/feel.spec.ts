@@ -547,7 +547,7 @@ test("sound starts only after a gesture, the settings are kept, and a hidden tab
 		await expect.poll(() => audioFiles(first)).toContainEqual(expect.stringMatching(/\/audio\/taxi-\d\.mp3$/));
 		await expect(second.locator(".table--my-turn")).toBeVisible();
 		await expect(second).toHaveTitle(/Sinun vuorosi!/);
-		await expect(second.locator("link[rel='icon']")).toHaveAttribute("href", "/art/favicon-turn.svg");
+		await expect(second.locator("link[rel='icon']")).toHaveAttribute("href", "/games/viela/art/favicon-turn.svg");
 		await second.evaluate(function () {
 			Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
 			document.dispatchEvent(new Event("visibilitychange"));

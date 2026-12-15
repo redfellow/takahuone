@@ -5,8 +5,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import Database from "better-sqlite3";
-import type { Reply, RoomAction, RoomView } from "@viela/protocol";
-import { assignLook, createRuntime, type Runtime, type RuntimeOptions } from "./rooms";
+import type { Reply } from "@takahuone/kit/protocol";
+import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
+import type { PlayerLook, RoomAction, RoomView } from "./protocol";
+import { assignLook, viela } from "./server";
 
 interface Client { socket: Socket; state: RoomView | null; token: string; events: string[] }
 const runtimes: Runtime[] = [];
@@ -22,7 +24,7 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 	}
 }
 async function start(path = ":memory:", options: RuntimeOptions = {}): Promise<{ runtime: Runtime; url: string }> {
-	const runtime = await createRuntime(path, { countdownMs: 50, now: clock, testDice: true, ...options }); runtimes.push(runtime);
+	const runtime = await createRuntime(path, [viela], { countdownMs: 50, now: clock, testHooks: true, ...options }); runtimes.push(runtime);
 	const url = await runtime.app.listen({ port: 0, host: "127.0.0.1" });
 	return { runtime, url };
 }
@@ -51,6 +53,7 @@ async function act(client: Client, action: RoomAction, id = randomUUID()): Promi
 	if (reply.ok) { await waitFor(() => client.state!.revision > revision || client.events.includes("lobby-closed")); }
 	return reply;
 }
+function lookOf(client: Client, memberId: string): PlayerLook { return client.state!.lobby.looks[memberId]!; }
 async function synced(group: Client[]): Promise<void> {
 	await waitFor(() => group.every(c => c.state !== null && c.state.revision === group[0]!.state!.revision));
 }
@@ -60,10 +63,10 @@ async function forceDice(runtime: Runtime, roomId: string, dice: number[]): Prom
 }
 async function startGame(group: Client[]): Promise<void> {
 	for (const client of group) { await synced(group); expect(await act(client, { kind: "ready", ready: true })).toMatchObject({ ok: true }); }
-	await waitFor(() => group.every(c => c.state!.game !== null));
+	await waitFor(() => group.every(c => c.state!.match !== null));
 }
 function activeClient(group: Client[]): Client {
-	const game = group[0]!.state!.game!;
+	const game = group[0]!.state!.match!;
 	const personId = game.seats.find(seat => seat.id === game.turn.seatId)!.personId;
 	return group.find(c => c.state!.me === personId)!;
 }
@@ -108,7 +111,7 @@ describe("rooms", function () {
 		const members = group[0]!.state!.members;
 		expect(members.filter(m => m.seated)).toHaveLength(6);
 		expect(members.at(-1)!.seated).toBe(false);
-		const seatedLooks = members.filter(m => m.seated).map(m => m.look);
+		const seatedLooks = members.filter(m => m.seated).map(m => lookOf(group[0]!, m.id));
 		expect(new Set(seatedLooks.map(look => look.colour)).size).toBe(6);
 		expect(new Set(seatedLooks.map(look => look.gentleman)).size).toBe(6);
 	});
@@ -124,8 +127,8 @@ describe("rooms", function () {
 		await synced(group);
 		const seated = group[0]!.state!.members.filter(m => m.seated);
 		expect(seated.map(m => m.name)).toEqual(["P1", "P2", "P3", "P4", "P5", "P6"]);
-		expect(new Set(seated.map(m => m.look.gentleman)).size).toBe(6);
-		expect(new Set(seated.map(m => m.look.colour)).size).toBe(6);
+		expect(new Set(seated.map(m => lookOf(group[0]!, m.id).gentleman)).size).toBe(6);
+		expect(new Set(seated.map(m => lookOf(group[0]!, m.id).colour)).size).toBe(6);
 	});
 	it("starts after the countdown and cancels it on unready", async function () {
 		const { runtime, url } = await start(":memory:", { countdownMs: 60000 });
@@ -146,8 +149,8 @@ describe("rooms", function () {
 		await act(guest, { kind: "ready", ready: true });
 		await waitFor(() => host.state!.countdownAt !== null);
 		offset = 61000;
-		await waitFor(() => host.state!.game !== null);
-		expect(host.state!.game!.seats.map(s => s.name)).toEqual(["A", "B"]);
+		await waitFor(() => host.state!.match !== null);
+		expect(host.state!.match!.seats.map(s => s.name)).toEqual(["A", "B"]);
 		expect(host.state!.notice).toBe("Kippis! Ilta alkaa.");
 	});
 	it("puts late arrivals in as spectators and rejects their game commands", async function () {
@@ -158,7 +161,7 @@ describe("rooms", function () {
 		await startGame([a, b]);
 		const late = await connect(url, roomId, "Myöhäinen");
 		expect(late.state!.members.find(m => m.name === "Myöhäinen")!.seated).toBe(false);
-		expect(late.state!.game!.pubs[7]).toEqual({ coasters: {}, regularOf: null });
+		expect(late.state!.match!.pubs[7]).toEqual({ coasters: {}, regularOf: null });
 		expect(await act(late, { kind: "game", action: { type: "roll" } })).toEqual({ ok: false, error: "Katsoja ei voi pelata." });
 	});
 	it("passes host on leave, rejects self-removal and deletes the room when the last member leaves", async function () {
@@ -187,28 +190,28 @@ describe("rooms", function () {
 		for (const [dice, pubs] of script) {
 			await forceDice(runtime, roomId, dice);
 			expect(await act(winner, { kind: "game", action: { type: "roll" } })).toEqual({ ok: true });
-			const option = winner.state!.game!.turn.options.findIndex(candidate => candidate.pubs.join() === pubs.join());
-			expect(option, JSON.stringify(winner.state!.game!.turn.options)).toBeGreaterThanOrEqual(0);
+			const option = winner.state!.match!.turn.options.findIndex(candidate => candidate.pubs.join() === pubs.join());
+			expect(option, JSON.stringify(winner.state!.match!.turn.options)).toBeGreaterThanOrEqual(0);
 			expect(await act(winner, { kind: "game", action: { type: "choose", option } })).toEqual({ ok: true });
 		}
 		// The choice that tops the third pub wins at once; there is no taxi left to take.
 		expect(await act(winner, { kind: "game", action: { type: "taxi" } })).toEqual({ ok: false, error: "Peli ei ole käynnissä." });
 		await synced([a, b]);
-		expect(a.state!.game!.endReason).toBe("won");
+		expect(a.state!.match!.endReason).toBe("won");
 		expect(a.state!.notice).toBe(`${winner.state!.members.find(m => m.id === winner.state!.me)!.name} on Kapakkakuningas!`);
 		const host = a.state!.hostId === a.state!.me ? a : b;
 		const guest = host === a ? b : a;
 		expect((await act(guest, { kind: "lobby" })).ok).toBe(false);
 		expect((await act(host, { kind: "rematch" })).ok).toBe(true);
 		await synced([a, b]);
-		expect(a.state!.game!.endReason).toBeNull();
-		expect(a.state!.game!.log).toEqual([]);
+		expect(a.state!.match!.endReason).toBeNull();
+		expect(a.state!.match!.log).toEqual([]);
 		expect((await act(host, { kind: "end" })).ok).toBe(true);
 		await synced([a, b]);
-		expect(a.state!.game!.endReason).toBe("ended-by-host");
+		expect(a.state!.match!.endReason).toBe("ended-by-host");
 		expect((await act(host, { kind: "lobby" })).ok).toBe(true);
 		await synced([a, b]);
-		expect(a.state!.game).toBeNull();
+		expect(a.state!.match).toBeNull();
 		expect(a.state!.members.every(m => !m.ready)).toBe(true);
 	});
 	it("cancels the countdown when a seated person stands and clears their readiness", async function () {
@@ -226,7 +229,7 @@ describe("rooms", function () {
 		expect(group[0]!.state!.countdownAt).toBeNull();
 		offset = 61000;
 		await new Promise(function (done) { setTimeout(done, 400); });
-		expect(group[0]!.state!.game).toBeNull();
+		expect(group[0]!.state!.match).toBeNull();
 	});
 	it("lets the host remove another lobby member and closes their connection", async function () {
 		const { runtime, url } = await start();
@@ -250,8 +253,8 @@ describe("rooms", function () {
 		await forceDice(runtime, roomId, [3, 4, 1, 5]);
 		expect(await act(active, { kind: "game", action: { type: "roll" } })).toEqual({ ok: true });
 		await synced([a, b, watcher]);
-		expect(watcher.state!.game!.turn.options.length).toBeGreaterThan(0);
-		for (const client of [a, b, watcher]) { expect(client.state!.game!.turn).toEqual(active.state!.game!.turn); }
+		expect(watcher.state!.match!.turn.options.length).toBeGreaterThan(0);
+		for (const client of [a, b, watcher]) { expect(client.state!.match!.turn).toEqual(active.state!.match!.turn); }
 	});
 	it("seats a newcomer who joins on the end screen and keeps every look through the rematch", async function () {
 		const { runtime, url } = await start();
@@ -264,13 +267,13 @@ describe("rooms", function () {
 		const late = await connect(url, roomId, "Myöhäinen");
 		await synced([a, b, late]);
 		expect(late.state!.members.find(m => m.name === "Myöhäinen")!.seated).toBe(true);
-		const looks = Object.fromEntries(a.state!.members.map(m => [m.name, m.look]));
+		const looks = Object.fromEntries(a.state!.members.map(m => [m.name, lookOf(a, m.id)]));
 		expect((await act(host, { kind: "rematch" })).ok).toBe(true);
 		await synced([a, b, late]);
-		expect(a.state!.game!.seats.map(seat => seat.name)).toEqual(["A", "B", "Myöhäinen"]);
-		expect(a.state!.game!.endReason).toBeNull();
-		expect(Object.values(a.state!.game!.pubs).every(pub => Object.keys(pub.coasters).length === 0 && pub.regularOf === null)).toBe(true);
-		expect(Object.fromEntries(a.state!.members.map(m => [m.name, m.look]))).toEqual(looks);
+		expect(a.state!.match!.seats.map(seat => seat.name)).toEqual(["A", "B", "Myöhäinen"]);
+		expect(a.state!.match!.endReason).toBeNull();
+		expect(Object.values(a.state!.match!.pubs).every(pub => Object.keys(pub.coasters).length === 0 && pub.regularOf === null)).toBe(true);
+		expect(Object.fromEntries(a.state!.members.map(m => [m.name, lookOf(a, m.id)]))).toEqual(looks);
 	});
 });
 
@@ -283,7 +286,7 @@ describe("player identity", function () {
 		await synced([reiska, other]);
 		expect((await tryConnect(url, roomId, "reiska")).reply).toEqual({ ok: false, error: "Nimi on jo käytössä." });
 		const me = reiska.state!.me;
-		const look = reiska.state!.members.find(m => m.id === me)!.look;
+		const look = lookOf(reiska, me);
 		const refreshed = await connect(url, roomId, "Reiska", reiska.token);
 		expect(refreshed.state!.me).toBe(me);
 		expect(refreshed.state!.hostId).toBe(me);
@@ -293,7 +296,7 @@ describe("player identity", function () {
 		await waitFor(() => other.state!.members.find(m => m.id === me)!.online === false);
 		const phone = await connect(url, roomId, " reiska ");
 		expect(phone.state!.me).toBe(me);
-		expect(phone.state!.members.find(m => m.id === me)!.look).toEqual(look);
+		expect(lookOf(phone, me)).toEqual(look);
 		expect(phone.state!.notice).toBe("Reiska palasi pöytään.");
 	});
 	it("reserves a lobby portrait for one player and releases it when they leave their seat", async function () {
@@ -304,29 +307,29 @@ describe("player identity", function () {
 		await synced([first, second]);
 
 		const avatar = 7;
-		for (const player of [first, second]) { expect(player.state!.avatarChoices).toContain(avatar); }
-		const replies = await Promise.all([first, second].map(player => act(player, { kind: "set-avatar", gentleman: avatar })));
+		for (const player of [first, second]) { expect(player.state!.lobby.avatarChoices).toContain(avatar); }
+		const replies = await Promise.all([first, second].map(player => act(player, { kind: "choice", choice: { kind: "set-avatar", gentleman: avatar } })));
 		expect(replies.filter(reply => reply.ok)).toHaveLength(1);
 		const winner = replies[0]!.ok ? first : second;
 		const other = winner === first ? second : first;
 		await synced([winner, other]);
 		const winnerId = winner.state!.me;
-		const look = winner.state!.members.find(member => member.id === winnerId)!.look;
+		const look = lookOf(winner, winnerId);
 		expect(look.gentleman).toBe(avatar);
-		expect(other.state!.avatarChoices).not.toContain(avatar);
-		expect(await act(other, { kind: "set-avatar", gentleman: avatar })).toEqual({ ok: false, error: "Toinen pelaaja valitsi jo tämän hahmon." });
+		expect(other.state!.lobby.avatarChoices).not.toContain(avatar);
+		expect(await act(other, { kind: "choice", choice: { kind: "set-avatar", gentleman: avatar } })).toEqual({ ok: false, error: "Toinen pelaaja valitsi jo tämän hahmon." });
 
 		const name = winner.state!.members.find(member => member.id === winnerId)!.name;
 		const rejoined = await connect(url, roomId, name, winner.token);
-		expect(rejoined.state!.members.find(member => member.id === winnerId)!.look).toEqual(look);
+		expect(lookOf(rejoined, winnerId)).toEqual(look);
 		await synced([rejoined, other]);
 		expect((await act(rejoined, { kind: "stand" })).ok).toBe(true);
 		await synced([rejoined, other]);
-		expect(rejoined.state!.avatarChoices).toEqual([]);
-		expect(other.state!.avatarChoices).toContain(avatar);
-		expect((await act(other, { kind: "set-avatar", gentleman: avatar })).ok).toBe(true);
+		expect(rejoined.state!.lobby.avatarChoices).toEqual([]);
+		expect(other.state!.lobby.avatarChoices).toContain(avatar);
+		expect((await act(other, { kind: "choice", choice: { kind: "set-avatar", gentleman: avatar } })).ok).toBe(true);
 		await synced([rejoined, other]);
-		expect((await act(rejoined, { kind: "set-avatar", gentleman: 6 })).ok).toBe(false);
+		expect((await act(rejoined, { kind: "choice", choice: { kind: "set-avatar", gentleman: 6 } })).ok).toBe(false);
 	});
 	it("lets seated players pick a drink in the lobby, shared or not, and keeps it", async function () {
 		const { runtime, url } = await start();
@@ -334,27 +337,27 @@ describe("player identity", function () {
 		const first = await connect(url, roomId, "Aino");
 		const second = await connect(url, roomId, "Pekka");
 		await synced([first, second]);
-		function drinkOf(client: Client, of: Client): string | undefined { return client.state!.members.find(member => member.id === of.state!.me)!.look.drink; }
+		function drinkOf(client: Client, of: Client): string | undefined { return lookOf(client, of.state!.me).drink; }
 		expect(drinkOf(second, first)).toBe("lager");
-		expect(await act(first, { kind: "set-drink", drink: "siideri" })).toEqual({ ok: true });
+		expect(await act(first, { kind: "choice", choice: { kind: "set-drink", drink: "siideri" } })).toEqual({ ok: true });
 		await synced([first, second]);
-		expect(await act(second, { kind: "set-drink", drink: "siideri" })).toEqual({ ok: true });
+		expect(await act(second, { kind: "choice", choice: { kind: "set-drink", drink: "siideri" } })).toEqual({ ok: true });
 		await synced([first, second]);
 		expect(drinkOf(second, first)).toBe("siideri");
 		expect(drinkOf(first, second)).toBe("siideri");
-		expect((await act(first, { kind: "set-drink", drink: "olut" as "lager" })).ok).toBe(false);
+		expect((await act(first, { kind: "choice", choice: { kind: "set-drink", drink: "olut" as "lager" } })).ok).toBe(false);
 
 		const rejoined = await connect(url, roomId, "Aino", first.token);
 		expect(drinkOf(rejoined, rejoined)).toBe("siideri");
 		await synced([rejoined, second]);
 		expect((await act(rejoined, { kind: "stand" })).ok).toBe(true);
 		await synced([rejoined, second]);
-		expect(await act(rejoined, { kind: "set-drink", drink: "stout" })).toEqual({ ok: false, error: "Valitse juoma istumalla pöytään aulassa." });
+		expect(await act(rejoined, { kind: "choice", choice: { kind: "set-drink", drink: "stout" } })).toEqual({ ok: false, error: "Valitse juoma istumalla pöytään aulassa." });
 		await synced([rejoined, second]);
 		expect((await act(rejoined, { kind: "sit" })).ok).toBe(true);
 		await synced([rejoined, second]);
 		await startGame([rejoined, second]);
-		expect(await act(second, { kind: "set-drink", drink: "stout" })).toEqual({ ok: false, error: "Valitse juoma istumalla pöytään aulassa." });
+		expect(await act(second, { kind: "choice", choice: { kind: "set-drink", drink: "stout" } })).toEqual({ ok: false, error: "Valitse juoma istumalla pöytään aulassa." });
 		expect(drinkOf(rejoined, second)).toBe("siideri");
 	});
 	it("pours lager for a player stored before drinks existed", async function () {
@@ -365,7 +368,7 @@ describe("player identity", function () {
 		const a = await connect(first.url, roomId, "A");
 		const b = await connect(first.url, roomId, "B");
 		await synced([a, b]);
-		expect(await act(a, { kind: "set-drink", drink: "tumma" })).toEqual({ ok: true });
+		expect(await act(a, { kind: "choice", choice: { kind: "set-drink", drink: "tumma" } })).toEqual({ ok: true });
 		await synced([a, b]);
 		await startGame([a, b]);
 		// A room in play outlives its sockets, so it is still stored after the restart.
@@ -374,13 +377,13 @@ describe("player identity", function () {
 		// Strip the drink from the stored room, as a room saved by the earlier version would be.
 		const db = new Database(path);
 		const row = db.prepare("SELECT state FROM rooms WHERE id=?").get(roomId) as { state: string };
-		const state = JSON.parse(row.state) as { members: { look: { drink?: string } }[] };
-		for (const member of state.members) { delete member.look.drink; }
+		const state = JSON.parse(row.state) as { lobbies: { viela: { looks: Record<string, { drink?: string }> } } };
+		for (const look of Object.values(state.lobbies.viela.looks)) { delete look.drink; }
 		db.prepare("UPDATE rooms SET state=? WHERE id=?").run(JSON.stringify(state), roomId);
 		db.close();
 		const second = await start(path);
 		const again = await connect(second.url, roomId, "A", a.token);
-		expect(again.state!.members.find(member => member.id === again.state!.me)!.look.drink).toBe("lager");
+		expect(lookOf(again, again.state!.me).drink).toBe("lager");
 	});
 	it("assigns looks that seated players do not share", function () {
 		const seated = [{ colour: 0, gentleman: 0 }, { colour: 1, gentleman: 1 }];
@@ -403,15 +406,15 @@ describe("player identity", function () {
 		await act(active, { kind: "game", action: { type: "choose", option: 0 } });
 		await act(active, { kind: "game", action: { type: "taxi" } });
 		await synced([a, b]);
-		const seat = active.state!.game!.seats.find(s => s.personId === me)!;
-		const coasters = (view: RoomView): number => Object.values(view.game!.pubs).filter(pub => pub.coasters[seat.id] !== undefined).length;
+		const seat = active.state!.match!.seats.find(s => s.personId === me)!;
+		const coasters = (view: RoomView): number => Object.values(view.match!.pubs).filter(pub => pub.coasters[seat.id] !== undefined).length;
 		expect(coasters(active.state!)).toBeGreaterThan(0);
 		const before = coasters(active.state!);
 		active.socket.disconnect();
 		await waitFor(() => other.state!.members.find(m => m.id === me)!.online === false);
 		const phone = await connect(url, roomId, name.toLowerCase());
 		expect(phone.state!.me).toBe(me);
-		expect(phone.state!.game!.seats.find(s => s.personId === me)!.id).toBe(seat.id);
+		expect(phone.state!.match!.seats.find(s => s.personId === me)!.id).toBe(seat.id);
 		expect(coasters(phone.state!)).toBe(before);
 	});
 });
@@ -424,14 +427,14 @@ describe("departures", function () {
 		const b = await connect(url, roomId, "B");
 		await startGame([a, b]);
 		const host = a.state!.hostId === a.state!.me ? a : b;
-		const activeSeatBefore = a.state!.game!.turn.seatId;
+		const activeSeatBefore = a.state!.match!.turn.seatId;
 		offset = 30000;
 		expect((await act(host, { kind: "skip-turn" })).ok).toBe(false);
 		offset = 61000;
 		expect((await act(host, { kind: "skip-turn" })).ok).toBe(true);
 		await synced([a, b]);
-		expect(a.state!.game!.turn.seatId).not.toBe(activeSeatBefore);
-		expect(a.state!.game!.log.at(-1)!.end).toBe("skipped");
+		expect(a.state!.match!.turn.seatId).not.toBe(activeSeatBefore);
+		expect(a.state!.match!.log.at(-1)!.end).toBe("skipped");
 	});
 	it("lets the host skip an offline player's turn at once", async function () {
 		const { runtime, url } = await start();
@@ -448,9 +451,9 @@ describe("departures", function () {
 		}
 		b.socket.disconnect();
 		await waitFor(() => a.state!.members.find(m => m.name === "B")!.online === false);
-		expect(a.state!.game!.turn.seatId).toBe("s1");
+		expect(a.state!.match!.turn.seatId).toBe("s1");
 		expect((await act(a, { kind: "skip-turn" })).ok).toBe(true);
-		expect(a.state!.game!.turn.seatId).toBe("s0");
+		expect(a.state!.match!.turn.seatId).toBe("s0");
 	});
 	it("removes only offline seats, makes them spectators and ends below two players", async function () {
 		const { runtime, url } = await start();
@@ -464,15 +467,15 @@ describe("departures", function () {
 		await waitFor(() => a.state!.members.find(m => m.name === "C")!.online === false);
 		expect((await act(b, { kind: "remove", seatId: "s2" })).ok).toBe(false);
 		expect((await act(a, { kind: "remove", seatId: "s2" })).ok).toBe(true);
-		expect(a.state!.game!.seats[2]!.removed).toBe(true);
-		expect(a.state!.game!.endReason).toBeNull();
+		expect(a.state!.match!.seats[2]!.removed).toBe(true);
+		expect(a.state!.match!.endReason).toBeNull();
 		const back = await connect(url, roomId, "C");
 		expect(back.state!.members.find(m => m.name === "C")!.seated).toBe(false);
 		expect(await act(back, { kind: "game", action: { type: "roll" } })).toEqual({ ok: false, error: "Katsoja ei voi pelata." });
 		b.socket.disconnect();
 		await waitFor(() => a.state!.members.find(m => m.name === "B")!.online === false);
 		expect((await act(a, { kind: "remove", seatId: "s1" })).ok).toBe(true);
-		expect(a.state!.game!.endReason).toBe("too-few-players");
+		expect(a.state!.match!.endReason).toBe("too-few-players");
 	});
 	it("keeps the dice, options and pints when the active player disconnects after rolling", async function () {
 		const { runtime, url } = await start();
@@ -487,11 +490,11 @@ describe("departures", function () {
 		await act(active, { kind: "game", action: { type: "choose", option: 0 } });
 		await forceDice(runtime, roomId, [2, 3, 4, 5]);
 		await act(active, { kind: "game", action: { type: "roll" } });
-		const before = active.state!.game!.turn;
+		const before = active.state!.match!.turn;
 		expect(before.phase).toBe("choose");
 		active.socket.disconnect();
 		await waitFor(() => other.state!.members.find(m => m.id === active.state!.me)!.online === false);
-		expect(other.state!.game!.turn).toEqual(before);
+		expect(other.state!.match!.turn).toEqual(before);
 	});
 	it("clears a disconnected lobby member's readiness but keeps their seat", async function () {
 		const { runtime, url } = await start();
@@ -521,7 +524,7 @@ describe("persistence", function () {
 		const second = await active.socket.emitWithAck("command", { id, revision, action: { kind: "game", action: { type: "roll" } } }) as Reply;
 		expect(first).toEqual({ ok: true }); expect(second).toEqual({ ok: true });
 		await waitFor(() => active.state!.revision > revision);
-		expect(active.state!.game!.turn.rolls).toHaveLength(1);
+		expect(active.state!.match!.turn.rolls).toHaveLength(1);
 		let states = 0;
 		active.socket.on("state", function () { states++; });
 		const stale = await active.socket.emitWithAck("command", { id: randomUUID(), revision, action: { kind: "game", action: { type: "choose", option: 0 } } }) as Reply;
@@ -537,13 +540,13 @@ describe("persistence", function () {
 		await synced([a, b]);
 		const stale = b.state!.revision;
 		expect(await act(a, { kind: "ready", ready: true })).toEqual({ ok: true });
-		const own = b.state!.members.find(m => m.id === b.state!.me)!.look.gentleman;
-		const free = b.state!.avatarChoices!.find(choice => choice !== own)!;
-		for (const action of [{ kind: "set-drink", drink: "stout" }, { kind: "set-avatar", gentleman: free }, { kind: "ready", ready: true }] as const) {
+		const own = lookOf(b, b.state!.me).gentleman;
+		const free = b.state!.lobby.avatarChoices.find(choice => choice !== own)!;
+		for (const action of [{ kind: "choice", choice: { kind: "set-drink", drink: "stout" } }, { kind: "choice", choice: { kind: "set-avatar", gentleman: free } }, { kind: "ready", ready: true }] as const) {
 			expect(await b.socket.emitWithAck("command", { id: randomUUID(), revision: stale, action }) as Reply).toEqual({ ok: true });
 		}
 		await waitFor(() => a.state!.members.find(m => m.name === "B")!.ready);
-		expect(a.state!.members.find(m => m.name === "B")!.look).toMatchObject({ gentleman: free, drink: "stout" });
+		expect(lookOf(a, b.state!.me)).toMatchObject({ gentleman: free, drink: "stout" });
 		expect(a.state!.countdownAt).not.toBeNull();
 	});
 	it("restores the same dice and options after a restart", async function () {
@@ -558,12 +561,12 @@ describe("persistence", function () {
 		const name = active.state!.members.find(m => m.id === active.state!.me)!.name;
 		await forceDice(first.runtime, roomId, [2, 3, 4, 5]);
 		await act(active, { kind: "game", action: { type: "roll" } });
-		const before = active.state!.game!;
+		const before = active.state!.match!;
 		for (const client of clients.splice(0)) { client.socket.disconnect(); }
 		await runtimes.splice(0)[0]!.close();
 		const second = await start(path);
 		const again = await connect(second.url, roomId, name);
-		expect(again.state!.game!.turn).toEqual(before.turn);
+		expect(again.state!.match!.turn).toEqual(before.turn);
 		expect(again.state!.countdownAt).toBeNull();
 		expect(await act(again, { kind: "game", action: { type: "choose", option: 0 } })).toEqual({ ok: true });
 	});
@@ -577,13 +580,14 @@ describe("persistence", function () {
 		await waitFor(() => a.events.includes("lobby-closed"));
 		expect((await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(404);
 	});
-	it("answers unknown API routes with 404 and other paths with the web app", async function () {
+	it("answers unknown API routes and missing game files with 404 and other paths with the web app", async function () {
 		const webRoot = mkdtempSync(join(tmpdir(), "viela-web-")); paths.push(webRoot);
 		writeFileSync(join(webRoot, "index.html"), "<!doctype html><title>Vielä yhdet</title>");
 		const { runtime } = await start(":memory:", { webRoot });
 		const api = await runtime.app.inject({ method: "POST", url: "/api/ei-ole" });
 		expect(api.statusCode).toBe(404);
 		expect(api.json()).toEqual({ error: "Osoitetta ei löytynyt." });
+		expect((await runtime.app.inject({ method: "GET", url: "/games/viela/art/ei-ole.webp" })).statusCode).toBe(404);
 		const page = await runtime.app.inject({ method: "GET", url: "/r/kuohuva-kulmakapakan-tuoppi" });
 		expect(page.statusCode).toBe(200);
 		expect(page.body).toContain("<title>Vielä yhdet</title>");
@@ -613,7 +617,7 @@ describe("persistence", function () {
 			expect(await act(active, { kind: "game", action: { type: "roll" } })).toEqual({ ok: false, error: "Pyyntö epäonnistui. Tarkista tiedot ja yritä uudelleen." });
 			await new Promise(function (done) { setTimeout(done, 100); });
 			expect(other.state!.revision).toBe(revision);
-			expect(other.state!.game!.turn.rolls).toHaveLength(0);
+			expect(other.state!.match!.turn.rolls).toHaveLength(0);
 			expect(await act(active, { kind: "game", action: { type: "roll" } })).toEqual({ ok: true });
 			// A failed join commit leaves the first device in control.
 			const name = active.state!.members.find(m => m.id === active.state!.me)!.name;
@@ -633,14 +637,14 @@ describe("game modes", function () {
 		const host = await connect(url, roomId, "A");
 		const guest = await connect(url, roomId, "B");
 		await synced([host, guest]);
-		expect(host.state!.mode).toBe("classic");
+		expect(host.state!.lobby.mode).toBe("classic");
 		for (const client of [host, guest]) { await synced([host, guest]); await act(client, { kind: "ready", ready: true }); }
 		await waitFor(() => host.state!.countdownAt !== null);
 		await synced([host, guest]);
-		expect(await act(guest, { kind: "set-mode", mode: "speed" })).toEqual({ ok: false, error: "Vain isäntä voi valita pelimuodon." });
-		expect(await act(host, { kind: "set-mode", mode: "speed" })).toEqual({ ok: true });
+		expect(await act(guest, { kind: "choice", choice: { kind: "set-mode", mode: "speed" } })).toEqual({ ok: false, error: "Vain isäntä voi valita pelimuodon." });
+		expect(await act(host, { kind: "choice", choice: { kind: "set-mode", mode: "speed" } })).toEqual({ ok: true });
 		await synced([host, guest]);
-		expect(guest.state).toMatchObject({ mode: "speed", countdownAt: null });
+		expect(guest.state).toMatchObject({ lobby: { mode: "speed" }, countdownAt: null });
 		expect(guest.state!.members.every(member => !member.ready)).toBe(true);
 	});
 	it("refuses a ready sent for the mode the host has just changed", async function () {
@@ -649,11 +653,11 @@ describe("game modes", function () {
 		const host = await connect(url, roomId, "A");
 		const guest = await connect(url, roomId, "B");
 		await synced([host, guest]);
-		expect(await act(host, { kind: "set-mode", mode: "blocking" })).toEqual({ ok: true });
+		expect(await act(host, { kind: "choice", choice: { kind: "set-mode", mode: "blocking" } })).toEqual({ ok: true });
 		// The guest's tap left while their screen still showed Perinteinen.
-		expect(await act(guest, { kind: "ready", ready: true, mode: "classic" })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen." });
+		expect(await act(guest, { kind: "ready", ready: true, key: "classic" })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen." });
 		await synced([host, guest]);
-		expect(await act(guest, { kind: "ready", ready: true, mode: "blocking" })).toEqual({ ok: true });
+		expect(await act(guest, { kind: "ready", ready: true, key: "blocking" })).toEqual({ ok: true });
 	});
 	it("plays the chosen mode, keeps it through a rematch and refuses a change during the night", async function () {
 		const { runtime, url } = await start();
@@ -661,16 +665,16 @@ describe("game modes", function () {
 		const host = await connect(url, roomId, "A");
 		const guest = await connect(url, roomId, "B");
 		await synced([host, guest]);
-		await act(host, { kind: "set-mode", mode: "blocking" });
+		await act(host, { kind: "choice", choice: { kind: "set-mode", mode: "blocking" } });
 		await startGame([host, guest]);
-		expect(host.state!.game!.mode).toBe("blocking");
-		expect(await act(host, { kind: "set-mode", mode: "classic" })).toEqual({ ok: false, error: "Pelimuodon voi vaihtaa vain aulassa." });
+		expect(host.state!.match!.mode).toBe("blocking");
+		expect(await act(host, { kind: "choice", choice: { kind: "set-mode", mode: "classic" } })).toEqual({ ok: false, error: "Pelimuodon voi vaihtaa vain aulassa." });
 		await act(host, { kind: "end" });
 		// The end screen still holds the match: the mode changes only back in the lobby.
-		expect(await act(host, { kind: "set-mode", mode: "speed" })).toEqual({ ok: false, error: "Pelimuodon voi vaihtaa vain aulassa." });
+		expect(await act(host, { kind: "choice", choice: { kind: "set-mode", mode: "speed" } })).toEqual({ ok: false, error: "Pelimuodon voi vaihtaa vain aulassa." });
 		await act(host, { kind: "rematch" });
 		await synced([host, guest]);
-		expect(guest.state!.game).toMatchObject({ mode: "blocking", endReason: null });
+		expect(guest.state!.match).toMatchObject({ mode: "blocking", endReason: null });
 	});
 	it("plays classic for a room and match saved before modes existed", async function () {
 		const directory = mkdtempSync(join(tmpdir(), "viela-mode-")); paths.push(directory);
@@ -680,19 +684,49 @@ describe("game modes", function () {
 		const a = await connect(first.url, roomId, "A");
 		const b = await connect(first.url, roomId, "B");
 		await synced([a, b]);
-		await act(a, { kind: "set-mode", mode: "speed" });
+		await act(a, { kind: "choice", choice: { kind: "set-mode", mode: "speed" } });
 		await startGame([a, b]);
 		for (const client of clients.splice(0)) { client.socket.disconnect(); }
 		await runtimes.splice(0)[0]!.close();
 		const db = new Database(path);
 		const row = db.prepare("SELECT state FROM rooms WHERE id=?").get(roomId) as { state: string };
-		const state = JSON.parse(row.state) as { mode?: string; game: { mode?: string } };
-		delete state.mode; delete state.game.mode;
+		const state = JSON.parse(row.state) as { lobbies: { viela: { mode?: string } }; match: { mode?: string } };
+		delete state.lobbies.viela.mode; delete state.match.mode;
 		db.prepare("UPDATE rooms SET state=? WHERE id=?").run(JSON.stringify(state), roomId);
 		db.close();
 		const second = await start(path);
 		const again = await connect(second.url, roomId, "A", a.token);
-		expect(again.state!.mode).toBe("classic");
-		expect(again.state!.game!.mode).toBeUndefined();
+		expect(again.state!.lobby.mode).toBe("classic");
+		expect(again.state!.match!.mode).toBeUndefined();
+	});
+	it("restores a room saved before rooms recorded their game, with its match, mode, background and looks", async function () {
+		const directory = mkdtempSync(join(tmpdir(), "viela-old-")); paths.push(directory);
+		const path = join(directory, "db.sqlite");
+		const first = await start(path);
+		const roomId = await createRoom(first.runtime);
+		const a = await connect(first.url, roomId, "A");
+		const b = await connect(first.url, roomId, "B");
+		await synced([a, b]);
+		await act(a, { kind: "choice", choice: { kind: "set-mode", mode: "speed" } });
+		await synced([a, b]);
+		await act(a, { kind: "choice", choice: { kind: "set-background", batSignal: true } });
+		await synced([a, b]);
+		await act(b, { kind: "choice", choice: { kind: "set-drink", drink: "stout" } });
+		await startGame([a, b]);
+		const before = a.state!;
+		for (const client of clients.splice(0)) { client.socket.disconnect(); }
+		await runtimes.splice(0)[0]!.close();
+		// Write the room back in the form the last release before Takahuone stored it.
+		const db = new Database(path);
+		const row = db.prepare("SELECT state FROM rooms WHERE id=?").get(roomId) as { state: string };
+		const { gameId, match, lobbies, members, ...rest } = JSON.parse(row.state) as { gameId: string; match: unknown; lobbies: { viela: { mode: string; batSignalBackground: boolean; looks: Record<string, PlayerLook> } }; members: { id: string }[] };
+		expect(gameId).toBe("viela");
+		const { looks, ...settings } = lobbies.viela;
+		const old = { ...rest, ...settings, game: match, members: members.map(member => ({ ...member, look: looks[member.id] })) };
+		db.prepare("UPDATE rooms SET state=? WHERE id=?").run(JSON.stringify(old), roomId);
+		db.close();
+		const second = await start(path);
+		const again = await connect(second.url, roomId, "A", a.token);
+		expect(again.state).toMatchObject({ gameId: "viela", hostId: before.hostId, match: before.match, lobby: { mode: "speed", batSignalBackground: true, looks: before.lobby.looks } });
 	});
 });

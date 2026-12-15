@@ -1,0 +1,47 @@
+import { z } from "zod";
+
+const id = z.string().min(1).max(200);
+/** Counts characters (code points) after NFC normalization, so an emoji or a decomposed "ä" counts as one. */
+function characters(text: string): number { return [...text].length; }
+export const nameSchema = z.string().trim().transform(s => s.normalize("NFC"))
+	.refine(s => characters(s) >= 1, "Anna nimi.")
+	.refine(s => characters(s) <= 24, "Nimi saa olla enintään 24 merkkiä.");
+/** The envelope shared by all games. `game` carries a move in the match and `choice` a lobby choice; the room's own game checks what is inside them. */
+export const commandSchema = z.object({
+	id, revision: z.number().int().nonnegative(), action: z.discriminatedUnion("kind", [
+		z.object({ kind: z.literal("game"), action: z.unknown() }),
+		z.object({ kind: z.literal("choice"), choice: z.unknown() }),
+		// `key` is the ready key the player saw when tapping ready; a stale one is refused, so nobody readies for a game the host has since changed.
+		z.object({ kind: z.literal("ready"), ready: z.boolean(), key: z.string().max(200).optional() }),
+		z.object({ kind: z.literal("sit") }),
+		z.object({ kind: z.literal("stand") }),
+		z.object({ kind: z.literal("leave-table") }),
+		z.object({ kind: z.literal("set-open"), open: z.boolean() }),
+		z.object({ kind: z.literal("rematch") }),
+		z.object({ kind: z.literal("lobby") }),
+		z.object({ kind: z.literal("end") }),
+		z.object({ kind: z.literal("close-lobby") }),
+		z.object({ kind: z.literal("remove"), seatId: id }),
+		z.object({ kind: z.literal("skip-turn") })
+	])
+});
+export type Command = z.infer<typeof commandSchema>;
+/** Everything a member can ask of a room, with the room's game filling in its own moves and lobby choices. */
+export type RoomAction<Action = unknown, Choice = unknown> =
+	| Exclude<Command["action"], { kind: "game" | "choice" }>
+	| { kind: "game"; action: Action }
+	| { kind: "choice"; choice: Choice };
+export const joinSchema = z.object({ roomId: id, name: nameSchema, token: z.string().max(200).optional() });
+export const createRoomSchema = z.object({ gameId: id.optional() });
+
+export interface MemberView { id: string; name: string; online: boolean; seated: boolean; ready: boolean }
+export interface SeatLimits { readonly min: number; readonly max: number }
+/** One person's view of a room. `match` and `lobby` hold what the room's game has prepared for that person; `running` is false once the match has ended. */
+export interface RoomView<MatchView = unknown, LobbyView = unknown> {
+	id: string; gameId: string; revision: number; me: string; hostId: string; members: MemberView[]; seats: SeatLimits;
+	countdownAt: number | null; match: MatchView | null; running: boolean; lobby: LobbyView; readyKey: string; open: boolean; notice: string; serverTime: number;
+}
+export interface OpenRoomView { id: string; hostName: string; seatedCount: number; spectatorCount: number; playing: boolean }
+export type Reply = { ok: true; token?: string } | { ok: false; error: string };
+/** Milliseconds of inactivity after which the host may skip an online player's turn. */
+export const SKIP_AFTER_MS = 60000;
