@@ -5,6 +5,7 @@ import { canResume, InternalLink, navigate, rememberName, RoomPage, roomName, us
 import { GAMES, GAMES_BY_ID } from "./games";
 import { Landing } from "./Landing";
 import { FI } from "./strings.fi";
+import "@fontsource/alfa-slab-one/400.css";
 import "./style.css";
 
 type Lookup = { info: RoomInfo } | { error: string };

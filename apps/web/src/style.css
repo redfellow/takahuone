@@ -13,7 +13,7 @@ body { margin: 0; }
 	--front-muted: #becac3;
 	--front-brass: #e5b97f;
 	--front-focus: #ffe2a6;
-	--front-serif: Georgia, serif;
+	--front-display: "Alfa Slab One", Georgia, serif;
 	min-block-size: 100svh;
 	background: radial-gradient(ellipse at 68% 0, #263734, transparent 40rem), var(--front-page);
 	color: var(--front-ink);
@@ -23,7 +23,25 @@ body { margin: 0; }
 .front {
 	--front-width: 72rem;
 	--front-gutter: clamp(1rem, 4vw, 2.5rem);
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	background: var(--front-page);
 	overflow-wrap: anywhere;
+}
+
+.front::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0 0 auto;
+	block-size: max(100svh, 46rem);
+	max-block-size: 100%;
+	background:
+		linear-gradient(to bottom, #141d1d66, transparent 16%, transparent 64%, var(--front-page)),
+		linear-gradient(90deg, #141d1d80, #141d1d33 45%, transparent 70%),
+		url("/art/takahuone-backdrop.webp") right center / cover no-repeat;
 }
 
 .front :where(a, button, input):focus-visible,
@@ -58,15 +76,9 @@ body { margin: 0; }
 	display: inline-flex;
 	min-block-size: 44px;
 	align-items: center;
-	gap: .5rem;
 	color: var(--front-ink);
-	font: bold 1.2rem/1 var(--front-serif);
+	font: 1.2rem/1 var(--front-display);
 	text-decoration: none;
-}
-
-.front .front__wordmark > span {
-	color: var(--front-brass);
-	font-size: .75rem;
 }
 
 .front .front__nav {
@@ -87,18 +99,14 @@ body { margin: 0; }
 	text-underline-offset: .2em;
 }
 
-.front .front__hero {
-	display: grid;
-	grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-	align-items: center;
-	gap: clamp(1.25rem, 4vw, 3.5rem);
-	padding-block: clamp(1.5rem, 4.5vw, 3.75rem);
+.front .front__intro {
+	padding-block: clamp(2.5rem, 9vw, 7rem) clamp(2rem, 6vw, 4.75rem);
 }
 
 .front .front__intro h1 {
 	margin: 0;
-	font: bold clamp(2.5rem, 6.6vw, 5.25rem)/1 var(--front-serif);
-	letter-spacing: -.045em;
+	font: clamp(2.25rem, 6.2vw, 4.75rem)/1.08 var(--front-display);
+	letter-spacing: -.025em;
 }
 
 .front .front__intro p {
@@ -117,20 +125,6 @@ body { margin: 0; }
 	text-transform: uppercase;
 }
 
-.front .front__illustration {
-	box-sizing: border-box;
-	display: block;
-	width: 100%;
-	height: auto;
-	aspect-ratio: 2 / 1;
-	object-fit: cover;
-	object-position: 50% 49%;
-	border: 1px solid #7d6a53;
-	border-radius: .65rem;
-	background: #233633;
-	box-shadow: 0 .7rem 2rem #0d14134d;
-}
-
 .front .front__layout {
 	display: grid;
 	gap: 1rem;
@@ -139,17 +133,23 @@ body { margin: 0; }
 .front .front__panel {
 	min-inline-size: 0;
 	margin: 0;
+	scroll-margin-block-start: 1rem;
 	padding: clamp(1rem, 2.6vw, 1.65rem);
 	border: 1px solid var(--front-border);
 	border-radius: .75rem;
-	background: var(--front-panel);
+	background: color-mix(in srgb, var(--front-panel) 82%, transparent);
+	box-shadow: 0 .5rem 1.5rem #10191759;
+}
+
+.front .front__panel:target {
+	border-color: var(--front-brass);
 }
 
 .front .front__panel > h2,
 .front .front__choices legend {
 	margin: 0 0 .85rem;
 	padding: 0;
-	font: bold clamp(1.35rem, 2vw, 1.65rem)/1.15 var(--front-serif);
+	font: clamp(1.25rem, 1.9vw, 1.55rem)/1.2 var(--front-display);
 }
 
 .front .front__choices {
@@ -348,7 +348,7 @@ body { margin: 0; }
 
 .front-status h1 {
 	margin: 0;
-	font: bold clamp(1.65rem, 5vw, 2.75rem)/1.15 var(--front-serif);
+	font: clamp(1.65rem, 5vw, 2.75rem)/1.15 var(--front-display);
 }
 
 @media (min-width: 42rem) {
@@ -365,18 +365,20 @@ body { margin: 0; }
 }
 
 @media (max-width: 41.99rem) {
-	.front .front__hero {
-		grid-template-columns: minmax(0, 1fr);
-		gap: .85rem;
-		padding-block: 1.25rem;
+	.front::before {
+		block-size: 40rem;
+		background:
+			linear-gradient(to bottom, #141d1da6, transparent 32%, #141d1d4d 55%, var(--front-page)),
+			linear-gradient(90deg, #141d1de0, #141d1d66 57%, transparent),
+			url("/art/takahuone-backdrop.webp") 77% top / cover no-repeat;
+	}
+
+	.front .front__intro {
+		padding-block: 1.5rem 2.5rem;
 	}
 
 	.front .front__intro p {
 		margin-block-start: .55rem;
-	}
-
-	.front .front__illustration {
-		height: clamp(6.25rem, 26vw, 8.5rem);
 	}
 
 	.front .front__button {

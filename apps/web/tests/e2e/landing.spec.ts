@@ -26,6 +26,13 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 	const picker = gamePicker(page);
 	await expect(picker).toBeVisible();
 
+	const sections = page.getByRole("navigation", { name: "Etusivun osiot" });
+	await tabTo(page, sections.getByRole("link", { name: "Pelit", exact: true }));
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/#pelit$/);
+	await expect(page.getByRole("form", { name: "Valitse peli" })).toBeFocused();
+	await page.goto("/");
+
 	// Enter a name, choose a game with the native radio keys, and create without a pointer.
 	await tabTo(page, playerName(page));
 	await page.keyboard.type("Aino Takahuone");
@@ -96,6 +103,12 @@ test.describe("Takahuone on a phone", function () {
 	test("the picker and create controls are reachable without horizontal scrolling", async function ({ page }, testInfo) {
 		await page.goto("/");
 		await expect(page.getByRole("heading", { level: 1, name: "Takahuone" })).toBeVisible();
+		await page.getByRole("navigation", { name: "Etusivun osiot" }).getByRole("link", { name: "Avoimet pöydät" }).tap();
+		await expect(page).toHaveURL(/#avoimet$/);
+		const rooms = page.getByRole("region", { name: "Avoimet pöydät" });
+		await expect(rooms).toBeFocused();
+		await expect(rooms).toBeInViewport({ ratio: 1 });
+		await page.goto("/");
 		const picker = gamePicker(page);
 		await picker.getByText("Vielä yhdet", { exact: true }).tap();
 		await expect(picker.getByRole("radio", { name: "Vielä yhdet", exact: true })).toBeChecked();

@@ -76,18 +76,15 @@ export function Landing({ onCreated }: { onCreated: (roomId: string, name: strin
 	const rooms = openRooms.filter(room => GAMES_BY_ID.has(room.gameId));
 	return <div className="front">
 		<header className="front__header">
-			<InternalLink className="front__wordmark" href="/"><span aria-hidden="true">◆</span> {FI.brand.name}</InternalLink>
+			<InternalLink className="front__wordmark" href="/">{FI.brand.name}</InternalLink>
 			<nav className="front__nav" aria-label={FI.landing.navigation}><a href="#pelit">{FI.landing.gamesLink}</a><a href="#avoimet">{FI.landing.openRooms}</a></nav>
 		</header>
 		<main className="front__main">
-			<div className="front__hero">
-				<div className="front__intro"><p className="front__eyebrow">{FI.landing.eyebrow}</p><h1>{FI.brand.name}</h1><p>{FI.landing.lede}</p></div>
-				<img className="front__illustration" src="/art/takahuone.svg" alt="" width={640} height={384} />
-			</div>
+			<div className="front__intro"><p className="front__eyebrow">{FI.landing.eyebrow}</p><h1>{FI.brand.name}</h1><p>{FI.landing.lede}</p></div>
 			<div className="front__layout">
-				<form className="front__panel" id="pelit" onSubmit={createRoom}>
+				<form className="front__panel" id="pelit" tabIndex={-1} aria-labelledby="game-picker-heading" onSubmit={createRoom}>
 					<fieldset className="front__choices" disabled={creating}>
-						<legend>{FI.landing.chooseGame}</legend>
+						<legend id="game-picker-heading">{FI.landing.chooseGame}</legend>
 						<div className="front__cards">{GAMES.map(function ({ id, card }) {
 							return <label className="front-card" key={id}>
 								<input type="radio" name="game" value={id} required checked={id === selected} onChange={() => select(id)} aria-labelledby={`game-${id}`} aria-describedby={`game-${id}-about game-${id}-seats`} />
@@ -103,7 +100,7 @@ export function Landing({ onCreated }: { onCreated: (roomId: string, name: strin
 					{error && <p className="front__error" role="alert">{error}</p>}
 					<p className="front__note">{FI.landing.privacyNote}</p>
 				</form>
-				<section className="front__panel" id="avoimet" aria-labelledby="open-rooms-heading">
+				<section className="front__panel" id="avoimet" tabIndex={-1} aria-labelledby="open-rooms-heading">
 					<h2 id="open-rooms-heading">{FI.landing.openRooms}</h2>
 					{rooms.length ? <div className="open-rooms__list">{rooms.map(function (room) {
 						return <InternalLink className="open-room" href={`/r/${room.id}`} key={room.id}>
