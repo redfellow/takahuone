@@ -66,8 +66,8 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 		await new Promise(function (done) { setTimeout(done, 10); });
 	}
 }
-async function start(games: readonly [GameServer, ...GameServer[]], path = ":memory:"): Promise<{ runtime: Runtime; url: string }> {
-	const runtime = await createRuntime(path, games, { countdownMs: 20 }); runtimes.push(runtime);
+async function start(games: readonly [GameServer, ...GameServer[]], path = ":memory:", countdownMs = 20): Promise<{ runtime: Runtime; url: string }> {
+	const runtime = await createRuntime(path, games, { countdownMs }); runtimes.push(runtime);
 	return { runtime, url: await runtime.app.listen({ port: 0, host: "127.0.0.1" }) };
 }
 async function createRoom(runtime: Runtime, gameId: string): Promise<string> {
@@ -126,7 +126,7 @@ describe("games in rooms", function () {
 		const guest = await connect(url, cardRoom, "Pekka");
 		await waitFor(() => host.state!.members.length === 2);
 		expect(await act(host, { kind: "choice", choice: { kind: "set-stake", stake: 5 } })).toEqual({ ok: true });
-		await waitFor(() => guest.state!.readyKey === "5");
+		await waitFor(() => guest.state!.readyKey === "cards:5");
 		await startGame([host, guest]);
 
 		const response = await runtime.app.inject({ method: "GET", url: `/api/rooms/${cardRoom}` });
@@ -195,9 +195,9 @@ describe("games in rooms", function () {
 		await waitFor(() => a.state!.members.length === 2);
 		const seen = b.state!.readyKey;
 		expect(await act(a, { kind: "choice", choice: { kind: "set-stake", stake: 5 } })).toEqual({ ok: true });
-		await waitFor(() => b.state!.readyKey === "5");
-		expect((await act(b, { kind: "ready", ready: true, key: seen })).ok).toBe(false);
-		expect((await act(b, { kind: "ready", ready: true, key: "5" })).ok).toBe(true);
+		await waitFor(() => b.state!.readyKey === "cards:5");
+		expect(await act(b, { kind: "ready", ready: true, key: seen })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen." });
+		expect((await act(b, { kind: "ready", ready: true, key: "cards:5" })).ok).toBe(true);
 	});
 	it("refuses to add a computer to a game without computer players", async function () {
 		const { runtime, url } = await start([cards]);
@@ -339,5 +339,217 @@ describe("games in rooms", function () {
 			expect((await connect(second.url, kept, "A")).state!.match).toMatchObject({ hand: "salainen käsi A" });
 		}
 		finally { warn.mockRestore(); }
+	});
+});
+
+interface PortraitLobby { mode: string; looks: Record<string, number>; drinks: Record<string, string> }
+/** A game for up to six whose players each wear a portrait that no other seated player has, and pick a drink of their own. */
+const portraits: GameServer<CardMatch, PortraitLobby, { type: "pass" }, { kind: "set-mode"; mode: string } | { kind: "set-drink"; drink: string }> = {
+	...(cards as unknown as GameServer<CardMatch, PortraitLobby, { type: "pass" }, { kind: "set-mode"; mode: string } | { kind: "set-drink"; drink: string }>),
+	id: "portraits",
+	seats: { min: 2, max: 6 },
+	choiceSchema: z.discriminatedUnion("kind", [z.object({ kind: z.literal("set-mode"), mode: z.string() }), z.object({ kind: z.literal("set-drink"), drink: z.string() })]),
+	ownChoices: new Set(["set-drink"]),
+	newLobby: () => ({ mode: "classic", looks: {}, drinks: {} }),
+	restoreLobby: stored => ({ ...stored, drinks: stored.drinks ?? {} }),
+	welcome: function (lobby, personId, _members, seated) {
+		const taken = seated.map(id => lobby.looks[id]);
+		let look = 0;
+		while (taken.includes(look)) { look++; }
+		lobby.looks[personId] = look;
+	},
+	seat: function (lobby, personId, _members, seated) {
+		const taken = seated.filter(id => id !== personId).map(id => lobby.looks[id]);
+		let look = lobby.looks[personId] ?? 0;
+		while (taken.includes(look)) { look++; }
+		lobby.looks[personId] = look;
+	},
+	leave: function (lobby, personId) { delete lobby.looks[personId]; delete lobby.drinks[personId]; },
+	choose: function (lobby, choice, context) {
+		if (choice.kind === "set-drink") { lobby.drinks[context.personId] = choice.drink; return {}; }
+		requireCondition(context.host, "Vain isäntä voi valita muodon.");
+		lobby.mode = choice.mode;
+		return { unready: true };
+	},
+	readyKey: lobby => lobby.mode
+};
+/** A game for up to four with computer players and a record of each match. */
+const robots: GameServer<CardMatch, CardLobby> = {
+	...(cards as unknown as GameServer<CardMatch, CardLobby>),
+	id: "robots",
+	seats: { min: 2, max: 4 },
+	computers: { names: ["🤖 Yksi", "🤖 Kaksi", "🤖 Kolme"], fallbackName: index => `🤖 ${index}`, action: () => ({ type: "pass" }) },
+	history: {
+		record: function (lobby, match) { lobby.history.push(match.seats.map(seat => seat.name).join()); },
+		hasEntries: lobby => lobby.history.length > 0
+	}
+};
+async function stale(client: Client, revision: number, action: RoomAction): Promise<Reply> {
+	return await client.socket.emitWithAck("command", { id: randomUUID(), revision, action }) as Reply;
+}
+async function table(url: string, roomId: string, names: readonly string[]): Promise<Client[]> {
+	const group: Client[] = [];
+	for (const name of names) { group.push(await connect(url, roomId, name)); }
+	await waitFor(() => group.every(client => client.state!.members.length === names.length));
+	return group;
+}
+async function changeGame(host: Client, group: readonly Client[], gameId: string): Promise<void> {
+	expect(await act(host, { kind: "set-game", gameId })).toEqual({ ok: true });
+	await waitFor(() => group.every(client => client.state!.gameId === gameId && client.state!.revision === host.state!.revision));
+}
+
+describe("changing the game", function () {
+	it("moves everyone to the new game with the same link, members, host and visibility", async function () {
+		const { runtime, url } = await start([portraits, robots]);
+		const roomId = await createRoom(runtime, portraits.id);
+		const [host, guest] = await table(url, roomId, ["Aino", "Pekka"]);
+		expect(await act(host!, { kind: "set-open", open: false })).toEqual({ ok: true });
+		await changeGame(host!, [host!, guest!], robots.id);
+
+		expect(guest!.state).toMatchObject({ id: roomId, gameId: robots.id, hostId: host!.state!.me, open: false, seats: { min: 2, max: 4 }, readyKey: "robots:1" });
+		expect(guest!.state!.members.map(member => [member.name, member.seated])).toEqual([["Aino", true], ["Pekka", true]]);
+		expect(guest!.state!.notice).toBe("Isäntä vaihtoi peliä. Ilmoittaudu uudelleen valmiiksi.");
+		expect((await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).json()).toEqual({ id: roomId, gameId: robots.id });
+		expect(await act(host!, { kind: "set-open", open: true })).toEqual({ ok: true });
+		expect((await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json()).toEqual([expect.objectContaining({ id: roomId, gameId: robots.id })]);
+	});
+	it("tells the host which games exist and which of them have computer players", async function () {
+		const { runtime, url } = await start([portraits, robots]);
+		const host = await connect(url, await createRoom(runtime, portraits.id), "Aino");
+		expect(host.state!.games).toEqual([
+			{ id: "portraits", seats: { min: 2, max: 6 }, computers: false },
+			{ id: "robots", seats: { min: 2, max: 4 }, computers: true }
+		]);
+	});
+	it("refuses a change from anyone but the host, during or after a match, to an unknown game or to the same game", async function () {
+		const { runtime, url } = await start([portraits, robots]);
+		const roomId = await createRoom(runtime, portraits.id);
+		const [host, guest] = await table(url, roomId, ["Aino", "Pekka"]);
+		expect(await act(guest!, { kind: "set-game", gameId: robots.id })).toEqual({ ok: false, error: "Vain isäntä voi vaihtaa peliä." });
+		expect(await act(host!, { kind: "set-game", gameId: "shakki" })).toEqual({ ok: false, error: "Tätä peliä ei ole tarjolla." });
+		expect(await act(host!, { kind: "set-game", gameId: portraits.id })).toEqual({ ok: false, error: "Tämä peli on jo valittu." });
+
+		await startGame([host!, guest!]);
+		expect(await act(host!, { kind: "set-game", gameId: robots.id })).toEqual({ ok: false, error: "Peliä voi vaihtaa vain aulassa. Palaa ensin aulaan." });
+		expect(host!.state).toMatchObject({ gameId: portraits.id, running: true });
+		expect(await act(host!, { kind: "end" })).toEqual({ ok: true });
+		const ended = host!.state!.match;
+		expect(await act(host!, { kind: "set-game", gameId: robots.id })).toEqual({ ok: false, error: "Peliä voi vaihtaa vain aulassa. Palaa ensin aulaan." });
+		expect(host!.state).toMatchObject({ gameId: portraits.id, running: false, match: ended });
+	});
+	it("stops the countdown and clears every ready mark", async function () {
+		const { runtime, url } = await start([portraits, robots], ":memory:", 60000);
+		const roomId = await createRoom(runtime, portraits.id);
+		const [host, guest] = await table(url, roomId, ["Aino", "Pekka"]);
+		for (const client of [host!, guest!]) { expect(await act(client, { kind: "ready", ready: true, key: client.state!.readyKey })).toEqual({ ok: true }); }
+		await waitFor(() => host!.state!.countdownAt !== null);
+		await changeGame(host!, [host!, guest!], robots.id);
+		expect(host!.state!.countdownAt).toBeNull();
+		expect(host!.state!.members.every(member => !member.ready)).toBe(true);
+	});
+	it("sends computer players home when the new game has none, and the people keep their seats", async function () {
+		const { runtime, url } = await start([robots, portraits]);
+		const roomId = await createRoom(runtime, robots.id);
+		const [host, guest] = await table(url, roomId, ["Aino", "Pekka"]);
+		expect(await act(host!, { kind: "stand" })).toEqual({ ok: true });
+		expect(await act(host!, { kind: "add-computer" })).toEqual({ ok: true });
+		expect(await act(host!, { kind: "add-computer" })).toEqual({ ok: true });
+		expect(await act(host!, { kind: "sit" })).toEqual({ ok: true });
+		const computers = host!.state!.members.filter(member => member.computer).map(member => member.name);
+		expect(computers).toHaveLength(2);
+		await changeGame(host!, [host!, guest!], portraits.id);
+
+		expect(guest!.state!.members.map(member => [member.name, member.seated])).toEqual([["Aino", true], ["Pekka", true]]);
+		expect(guest!.state!.notice).toBe(`Isäntä vaihtoi peliä. Ilmoittaudu uudelleen valmiiksi. Tietokonepelaajat ${computers[0]} ja ${computers[1]} lähtivät, koska tässä pelissä ei ole tietokonepelaajia.`);
+		expect(guest!.state!.lobby).toEqual({ mode: "classic", looks: { [host!.state!.me]: 0, [guest!.state!.me]: 1 }, drinks: {} });
+	});
+	it("moves those who sat down last to the spectators when the new game seats fewer", async function () {
+		const { runtime, url } = await start([portraits, robots]);
+		const roomId = await createRoom(runtime, portraits.id);
+		const group = await table(url, roomId, ["A", "B", "C", "D", "E", "F"]);
+		expect(group[0]!.state!.members.every(member => member.seated)).toBe(true);
+		await changeGame(group[0]!, group, robots.id);
+
+		expect(group[5]!.state!.members.map(member => [member.name, member.seated])).toEqual([["A", true], ["B", true], ["C", true], ["D", true], ["E", false], ["F", false]]);
+		expect(group[5]!.state!.notice).toBe("Isäntä vaihtoi peliä. Ilmoittaudu uudelleen valmiiksi. E ja F siirtyivät katsomoon, koska pöytään mahtuu neljä.");
+	});
+	it("brings back each game's choices and looks, gives newcomers a look and forgets those who left, across a restart", async function () {
+		const directory = mkdtempSync(join(tmpdir(), "kit-switch-")); paths.push(directory);
+		const path = join(directory, "db.sqlite");
+		const first = await start([portraits, robots], path);
+		const roomId = await createRoom(first.runtime, portraits.id);
+		const [host, guest, leaver] = await table(first.url, roomId, ["Aino", "Pekka", "Ville"]);
+		expect(await act(host!, { kind: "choice", choice: { kind: "set-mode", mode: "speed" } })).toEqual({ ok: true });
+		await waitFor(() => guest!.state!.revision === host!.state!.revision);
+		expect(await act(guest!, { kind: "choice", choice: { kind: "set-drink", drink: "olut" } })).toEqual({ ok: true });
+		await waitFor(() => host!.state!.revision === guest!.state!.revision);
+		const before = host!.state!.lobby as PortraitLobby;
+		expect(before.looks).toEqual({ [host!.state!.me]: 0, [guest!.state!.me]: 1, [leaver!.state!.me]: 2 });
+
+		await changeGame(host!, [host!, guest!, leaver!], robots.id);
+		// A recap keeps the room through the restart, when nobody is connected.
+		await startGame([host!, guest!, leaver!]);
+		expect(await act(host!, { kind: "lobby", endRunning: true })).toEqual({ ok: true });
+		await waitFor(() => leaver!.state!.revision === host!.state!.revision);
+		expect(await stale(leaver!, leaver!.state!.revision, { kind: "leave-table" })).toEqual({ ok: true });
+		const newcomer = await connect(first.url, roomId, "Kaisa");
+		for (const client of clients.splice(0)) { client.socket.disconnect(); }
+		await first.runtime.close();
+		runtimes.splice(runtimes.indexOf(first.runtime), 1);
+
+		const second = await start([portraits, robots], path);
+		const [returning, back, again] = [await connect(second.url, roomId, "Aino"), await connect(second.url, roomId, "Pekka"), await connect(second.url, roomId, "Kaisa")];
+		expect(again!.state!.me).toBe(newcomer.state!.me);
+		await waitFor(() => returning.state!.members.every(member => member.online));
+		await changeGame(returning, [returning, back, again], portraits.id);
+		expect(returning.state!.lobby).toEqual({ mode: "speed", looks: { [returning.state!.me]: 0, [back.state!.me]: 1, [again.state!.me]: 2 }, drinks: { [back.state!.me]: "olut" } });
+		expect(returning.state!.readyKey).toBe("portraits:speed");
+	});
+	it("refuses a ready mark and an own choice made for the game the room just left", async function () {
+		const { runtime, url } = await start([portraits, robots]);
+		const roomId = await createRoom(runtime, portraits.id);
+		const [host, guest] = await table(url, roomId, ["Aino", "Pekka"]);
+		const seen = { revision: guest!.state!.revision, key: guest!.state!.readyKey };
+		expect(seen.key).toBe("portraits:classic");
+		await changeGame(host!, [host!, guest!], robots.id);
+
+		expect(await stale(guest!, seen.revision, { kind: "ready", ready: true, key: seen.key })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri peliä. Katso uusi peli ja ilmoittaudu uudelleen." });
+		expect(await stale(guest!, seen.revision, { kind: "choice", choice: { kind: "set-drink", drink: "olut" }, game: portraits.id })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri peliä. Tee valintasi uudelleen." });
+		await changeGame(host!, [host!, guest!], portraits.id);
+		expect(guest!.state!.members.every(member => !member.ready)).toBe(true);
+		expect(guest!.state!.lobby).toMatchObject({ drinks: {} });
+		expect(await stale(guest!, seen.revision, { kind: "choice", choice: { kind: "set-drink", drink: "olut" }, game: portraits.id })).toEqual({ ok: true });
+	});
+	it("keeps a room whose earlier game holds a recap when everyone disconnects from the lobby", async function () {
+		const { runtime, url } = await start([robots, portraits]);
+		const roomId = await createRoom(runtime, robots.id);
+		const [host, guest] = await table(url, roomId, ["Aino", "Pekka"]);
+		await startGame([host!, guest!]);
+		expect(await act(host!, { kind: "lobby", endRunning: true })).toEqual({ ok: true });
+		await waitFor(() => guest!.state!.revision === host!.state!.revision);
+		await changeGame(host!, [host!, guest!], portraits.id);
+
+		for (const client of [host!, guest!]) {
+			const serverSocket = runtime.io.sockets.sockets.get(client.socket.id!)!;
+			const disconnected = once(serverSocket, "disconnect");
+			client.socket.disconnect();
+			await disconnected;
+		}
+		expect((await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(200);
+		const returning = await connect(url, roomId, "Aino");
+		expect(returning.state!.gameId).toBe(portraits.id);
+		await changeGame(returning, [returning], robots.id);
+		expect((returning.state!.lobby as CardLobby).history).toHaveLength(1);
+	});
+	it("deletes a lobby without any recap when everyone disconnects after a change", async function () {
+		const { runtime, url } = await start([robots, portraits]);
+		const roomId = await createRoom(runtime, robots.id);
+		const [host] = await table(url, roomId, ["Aino"]);
+		await changeGame(host!, [host!], portraits.id);
+		const serverSocket = runtime.io.sockets.sockets.get(host!.socket.id!)!;
+		const disconnected = once(serverSocket, "disconnect");
+		host!.socket.disconnect();
+		await disconnected;
+		expect((await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(404);
 	});
 });

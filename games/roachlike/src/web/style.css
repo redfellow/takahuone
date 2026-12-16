@@ -546,6 +546,182 @@
 		font-size: 9px;
 	}
 
+	/* The host's two room buttons sit together as a matched pair of small chips. */
+	.lobby__host-actions {
+		flex: 0 0 auto;
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 8px;
+	}
+
+	.lobby__host-actions .button {
+		padding: 7px 10px;
+		font-size: 9px;
+		letter-spacing: .08em;
+		text-transform: uppercase;
+	}
+
+	@media (any-pointer: coarse) {
+		.lobby__host-actions .button {
+			min-height: 44px;
+		}
+	}
+
+	.game-switch__open.button--quiet {
+		border-color: color-mix(in srgb, var(--lime) 45%, transparent);
+		color: var(--lime);
+	}
+
+	.game-switch__open.button--quiet:hover:not(:disabled) {
+		border-color: var(--lime);
+		background: color-mix(in srgb, var(--lime) 12%, transparent);
+	}
+
+	/* The picker: each game is a card laid on the table. */
+	.game-switch {
+		max-width: 520px;
+		margin: auto;
+		gap: 16px;
+	}
+
+	.game-switch__title {
+		font-family: "Barlow Condensed", Impact, sans-serif;
+		font-size: 34px;
+		font-weight: 900;
+		line-height: 1;
+		text-transform: uppercase;
+	}
+
+	.game-switch__lede {
+		color: var(--muted);
+		font-size: 14px;
+		line-height: 1.6;
+	}
+
+	.game-switch__list {
+		gap: 12px;
+	}
+
+	.game-switch__game {
+		grid-template-columns: 72px minmax(0, 1fr);
+		gap: 16px;
+		padding: 12px 16px 12px 12px;
+		border: 1px solid color-mix(in srgb, var(--lime) 25%, var(--line));
+		border-radius: 5px;
+		background: var(--lobby-surface);
+		transition: border-color .15s, background .15s, transform .15s;
+	}
+
+	.game-switch__game:is(:hover, :focus-visible):enabled {
+		border-color: var(--lime);
+		background: color-mix(in srgb, var(--lime) 8%, var(--lobby-surface));
+		transform: translateY(-1px);
+	}
+
+	.game-switch__game:focus-visible {
+		outline: 2px solid var(--lime);
+		outline-offset: 2px;
+	}
+
+	.game-switch__game:disabled {
+		opacity: .55;
+	}
+
+	.game-switch__image {
+		width: 72px;
+		height: 72px;
+		padding: 10px;
+		border-radius: 8px;
+		background: var(--cream);
+		box-shadow: 0 4px 12px #0007;
+		transform: rotate(-4deg);
+	}
+
+	.game-switch__name {
+		font-family: "Barlow Condensed", Impact, sans-serif;
+		font-size: 22px;
+		font-weight: 800;
+		line-height: 1.05;
+		text-transform: uppercase;
+	}
+
+	.game-switch__description {
+		font-size: 13px;
+		line-height: 1.5;
+	}
+
+	.game-switch__seats {
+		color: var(--lime);
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: .08em;
+		text-transform: uppercase;
+	}
+
+	.game-switch__status {
+		margin: 12px 4.5% 0;
+		padding: 10px 18px;
+		border: 1px solid color-mix(in srgb, var(--lime) 35%, var(--line));
+		border-radius: 5px;
+		background: var(--lobby-surface);
+		color: var(--lime);
+		font-family: "Barlow Condensed", Impact, sans-serif;
+		font-size: 16px;
+		font-weight: 700;
+		letter-spacing: .06em;
+		text-transform: uppercase;
+	}
+
+	.game-switch__status--failed {
+		margin: 12px 4.5% 0;
+		border-color: #a75238;
+		background: #603a2c;
+		color: #ffd0bc;
+		font-family: "DM Sans", sans-serif;
+		font-size: 13px;
+		font-weight: 600;
+		letter-spacing: 0;
+		text-transform: none;
+	}
+
+	.game-switch__status--failed .button {
+		border: 1px solid #cf886e;
+		background: transparent;
+		color: #ffd0bc;
+	}
+
+	.game-switch__status--failed .button:hover:not(:disabled) {
+		background: #ffffff12;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.game-switch__game {
+			transition: none;
+		}
+
+		.game-switch__game:is(:hover, :focus-visible):enabled {
+			transform: none;
+		}
+	}
+
+	@media (max-width: 600px) {
+		.lobby__heading {
+			flex-wrap: wrap;
+		}
+
+		.game-switch__game {
+			grid-template-columns: 52px minmax(0, 1fr);
+			gap: 12px;
+		}
+
+		.game-switch__image {
+			width: 52px;
+			height: 52px;
+			padding: 7px;
+		}
+	}
+
 	.lobby__players {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));

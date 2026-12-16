@@ -21,6 +21,17 @@ A TypeScript monorepo. Imports go one way, from the apps to the games to the kit
 
 A game plugs into the kit by filling in two contracts: [GameServer](packages/kit/src/server/contract.ts) for its rules and [GameWeb and GameRoom](packages/kit/src/web/contract.ts) for its look. It is then added to `apps/server/src/games.ts` and `apps/web/src/games.ts`.
 
+### Adding a game
+
+1. Make a folder `games/<id>` with a `package.json` named `@takahuone/<id>` that exports `./server` (`src/server.ts`) and `./web` (`src/web/index.tsx`). Run `npm install` once so the workspace links the new package.
+2. In `src/server.ts`, export a `GameServer`: seat limits, the schemas of moves and lobby choices, the lobby state with each player's look, and the match itself. Computer players, match history and seat replacement are optional parts of the contract.
+3. In `src/web/index.tsx`, export the result of `gameWeb(...)`: the card on the front page, the invite page, the logo and the rules. Its `loadRoom` imports `./room`, which exports the result of `gameRoom(...)` with the lobby choices and the table. The room code loads only when a table of that game opens.
+4. Draw everything inside the game's `rootClass`, nest its stylesheet under that class, and prefix its `@keyframes` with the game's name. Put player-facing text in `src/web/strings.fi.ts` and static files in `public/`, which is served under `/games/<id>/`.
+5. Add the game to both `apps/server/src/games.ts` and `apps/web/src/games.ts`, in the same place in each list.
+6. Put unit tests beside the source and browser tests in `tests/e2e`; `npm run check` and `npm run test:e2e` find them without further setup. Write the game's requirements as an OpenSpec change whose specs go under `openspec/specs/<id>`.
+
+The new game then appears on the front page, and a host can change an existing table to it in the lobby. To remove a game, take it out of both lists and delete its folder, then run `npm install`. On the next start the server discards rooms that are playing it; a room that only played it earlier keeps its other games.
+
 Requirements are written as [OpenSpec](openspec/) specifications: the approved [specs](openspec/specs/) and the archived [changes](openspec/changes/archive/) that produced them. Most of the code was written by AI coding assistants (Claude Code and Codex) working from those specifications, following [AGENTS.md](AGENTS.md).
 
 ## Running it

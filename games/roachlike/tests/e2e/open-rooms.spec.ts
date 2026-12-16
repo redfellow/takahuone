@@ -18,7 +18,7 @@ test("an open lobby links to its themed invite until made private", async functi
 		const visitor = await visitorContext.newPage();
 		await visitor.goto("/");
 		const room = visitor.locator(`.open-room[href="/r/${id}"]`);
-		await expect(room).toHaveAccessibleName(/(?=.*Roachlike)(?=.*Avo-Reiska)/);
+		await expect(room).toHaveAccessibleName(/(?=.*Örkkipokka)(?=.*Avo-Reiska)/);
 		await expect(room.locator(".open-room__details")).toContainText(/\b1\b/);
 		await room.click();
 		await expect(visitor.locator(".landing")).toHaveClass(/theme--herrasmiespokeri/);

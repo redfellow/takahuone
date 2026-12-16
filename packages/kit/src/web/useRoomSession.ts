@@ -53,7 +53,9 @@ export function useRoomSession(roomId: string, name: string): RoomSession {
 		if (!state || !connected || pending) { return; }
 		setPending(action.kind); setError("");
 		try {
-			const reply = await socketRef.current!.timeout(5000).emitWithAck("command", { id: crypto.randomUUID(), revision: state.revision, action }) as Reply;
+			// A lobby choice names its game, so one made just before the host changes the game is refused rather than applied to the new one.
+			const sent = action.kind === "choice" ? { ...action, game: state.gameId } : action;
+			const reply = await socketRef.current!.timeout(5000).emitWithAck("command", { id: crypto.randomUUID(), revision: state.revision, action: sent }) as Reply;
 			if (!reply.ok) { setError(reply.error); }
 		}
 		catch { setError(FI.error.commandTimeout); }

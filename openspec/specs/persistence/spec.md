@@ -44,7 +44,7 @@ On startup, stored rooms SHALL be restored with their game, its lobby choices an
 - **THEN** it is restored as a Vielä yhdet room with the same match, mode, background and player looks
 
 ### Requirement: Room expiry
-A room SHALL be deleted after 30 minutes without activity. A lobby without a match SHALL also be deleted when its last online member disconnects, unless its game keeps match history and the room holds some. On startup, rooms with no members SHALL be discarded.
+A room SHALL be deleted after 30 minutes without activity. A lobby without a match SHALL also be deleted when its last online member disconnects, unless the room holds match history from any game it has played. On startup, rooms with no members SHALL be discarded.
 
 #### Scenario: Inactive room
 - **WHEN** 30 minutes pass without activity in a room
@@ -52,6 +52,10 @@ A room SHALL be deleted after 30 minutes without activity. A lobby without a mat
 
 #### Scenario: Lobby with history
 - **WHEN** everyone disconnects from a roachlike lobby that holds the recap of an earlier match
+- **THEN** the room and its recaps remain until 30 minutes pass without activity
+
+#### Scenario: History from the previous game
+- **WHEN** a room holds roachlike recaps, the host has changed it to Vielä yhdet, and everyone disconnects from the lobby
 - **THEN** the room and its recaps remain until 30 minutes pass without activity
 
 ### Requirement: Optional match history
