@@ -187,3 +187,50 @@
 .sound-volume--compact input {
 	width: clamp(4rem, 8vw, 5.25rem);
 }
+
+.header-brand {
+	display: flex;
+	align-items: center;
+	gap: clamp(.55rem, 1.4vw, 1rem);
+	max-inline-size: 100%;
+}
+
+.takahuone-brand {
+	display: inline-flex;
+	min-block-size: 44px;
+	align-items: center;
+	flex: none;
+	gap: .4rem;
+	text-decoration: none;
+	font: .95rem/1 "Alfa Slab One", Georgia, serif;
+}
+
+.takahuone-brand > span {
+	color: #f5cf94;
+}
+
+.header-brand__game {
+	display: flex;
+	align-items: center;
+	padding-inline-start: clamp(.55rem, 1.4vw, 1rem);
+	border-inline-start: 1px solid var(--line);
+}
+
+.header-brand__lobby {
+	display: inline-flex;
+	align-items: center;
+	min-block-size: 44px;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+}
+
+.header-brand__lobby:hover:not(:disabled),
+.takahuone-brand:hover {
+	filter: brightness(1.2);
+}
+
+@media (max-width: 420px) {
+	.header-brand .takahuone-brand { font-size: .75rem; }
+}

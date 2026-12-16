@@ -10,7 +10,7 @@ export const FI = {
 		confirmCancel: "Peruuta",
 	},
 	brand: {
-		logoLabel: "Örkkipokka etusivu",
+		logoLabel: "Örkkipokka",
 		first: "ÖRKKI",
 		second: "POKKA",
 	},
@@ -26,7 +26,7 @@ export const FI = {
 		orkkipokka: { name: "Örkkipokka", description: "Örkkejä, ötököitä ja huonoja ystäviä." },
 		herrasmiespokeri: {
 			name: "Herrasmiespokeri", description: "Herrasmiehiä, promilleja ja klubin häpeää.",
-			brand: { first: "HERRASMIES", second: "POKERI", label: "Herrasmiespokeri etusivu", documentTitle: "Herrasmiespokeri — klubin häpeällisin ilta" },
+			brand: { first: "HERRASMIES", second: "POKERI", label: "Herrasmiespokeri", documentTitle: "Herrasmiespokeri — klubin häpeällisin ilta" },
 			labels: { torakka: "Härvääjä", lepakko: "Kiltti", karpanen: "Tilasto", sammakko: "Murre", rotta: "Lurkki", skorpioni: "Viilaaja", hamahakki: "Nippeli", lude: "Pamppu" },
 			cardBack: "HMP", threshold: (count: number) => `${count} promillea = taju lähti`, matchingLoss: (count: number) => `${count} promillea. Taju lähti.`,
 			startHint: "Valitse omista korteista herrasmies, sitten kohde ja väite. Vain Lähetä paljastaa väitteen muille.",

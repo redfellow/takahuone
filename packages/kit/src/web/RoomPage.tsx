@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactElement } from "react";
 import type { RoomInfo, RoomView } from "../protocol";
 import type { GameRoom, GameWeb } from "./contract";
+import { HeaderBrand } from "./HeaderBrand";
 import { InviteCopy } from "./InviteCopy";
 import { Lobby } from "./Lobby";
 import { FI } from "./strings.fi";
-import { InternalLink, Modal, SoundSettings, SoundVolume, useConfirmation, useNumberPreference, usePreference } from "./ui";
+import { InternalLink, Modal, navigate, SoundSettings, SoundVolume, useConfirmation, useNumberPreference, usePreference } from "./ui";
 import { useRoomSession, type RoomSession } from "./useRoomSession";
 
 /** Opens a room with its own game. Public appearance gives visitors the right logo even before join is acknowledged. */
@@ -28,9 +29,9 @@ export function RoomPage({ games, roomId, name, info, returnToJoin }: { games: r
 	}, [known]);
 	const game = loaded && loaded.id === state?.gameId ? loaded.game : null;
 	const problem = error || (loadFailed || (state && !known) ? FI.error.gameUnavailable : "");
-	if (session.replaced) { return <div className={web.rootClass}><main className="status-page"><web.Logo room={state ?? undefined} appearance={info?.appearance} /><h1>{FI.session.replacedTitle}</h1><p>{FI.session.replacedBody}</p><button className="button" onClick={returnToJoin}>{FI.session.returnToJoin}</button></main></div>; }
-	if (session.closed) { return <div className={web.rootClass}><main className="status-page"><web.Logo room={state ?? undefined} appearance={info?.appearance} /><h1>{FI.session.roomGone}</h1><InternalLink className="button" href="/">{FI.common.back}</InternalLink></main></div>; }
-	if (!state || !game) { return <div className={web.rootClass}><main className="status-page"><web.Logo room={state ?? undefined} appearance={info?.appearance} /><h1>{problem || FI.session.searching}</h1>{problem ? <button className="button" onClick={returnToJoin}>{FI.common.back}</button> : <InternalLink className="button" href="/">{FI.common.back}</InternalLink>}</main></div>; }
+	if (session.replaced) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{FI.session.replacedTitle}</h1><p>{FI.session.replacedBody}</p><button className="button" onClick={returnToJoin}>{FI.session.returnToJoin}</button></main></div>; }
+	if (session.closed) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{FI.session.roomGone}</h1><InternalLink className="button" href="/">{FI.common.back}</InternalLink></main></div>; }
+	if (!state || !game) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{problem || FI.session.searching}</h1>{problem ? <button className="button" onClick={returnToJoin}>{FI.common.back}</button> : <InternalLink className="button" href="/">{FI.common.back}</InternalLink>}</main></div>; }
 	return <div className={web.rootClass}><OpenRoom key={web.id} web={web} game={game} room={state} session={session} /></div>;
 }
 
@@ -45,7 +46,8 @@ function OpenRoom({ web, game, room, session }: { web: GameWeb; game: GameRoom; 
 	const [sound, setSound] = usePreference(`${web.id}:sound`, true);
 	const [volume, setVolume] = useNumberPreference(`${web.id}:volume`, game.sound.defaultVolume ?? 0.6);
 	useEffect(function () { game.sound.setVolume(volume); game.sound.setEnabled(sound); }, [game, sound, volume]);
-	const soundSettings = { sound, setSound, volume, setVolume };
+	const previewVolume = sound ? game.sound.previewVolume : undefined;
+	const soundSettings = { sound, setSound, volume, setVolume, previewVolume };
 	const volumeOnly = game.sound.volumeOnly;
 	// Only the lobby countdown ticks. The deadline check also covers the first display after a long-idle lobby.
 	const countdownAt = room.match === null ? room.countdownAt : null;
@@ -79,15 +81,31 @@ function OpenRoom({ web, game, room, session }: { web: GameWeb; game: GameRoom; 
 		wasCounting.current = countdownAt !== null;
 	}, [game, started, countdownAt]);
 	const host = room.hostId === room.me;
+	function goHome(event: MouseEvent<HTMLAnchorElement>): void {
+		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) { return; }
+		const company = room.members.some(member => member.id !== room.me && !member.computer && member.online);
+		if (room.running || company) {
+			event.preventDefault();
+			askConfirmation(FI.session.confirmGoHome, () => navigate("/"));
+		}
+	}
+	function returnToLobby(): void {
+		if (room.running) {
+			askConfirmation(FI.session.confirmReturnToLobby, () => void command({ kind: "lobby", endRunning: true }));
+		}
+		else {
+			void command({ kind: "lobby" });
+		}
+	}
 	const roomClass = game.useRoomClass(room);
 	const status = connected ? room.open ? FI.session.openTable : FI.session.privateTable : FI.session.reconnecting;
 	return <div className={`app${room.match !== null ? " app--game" : ""}${changingRoomSetting ? " app--changing-room-setting" : ""}${reduced ? " app--reduced" : ""}${roomClass && ` ${roomClass}`}`}>
-		<header className="topbar room-topbar"><web.Logo room={room} /><nav className="topbar__tools">
+		<header className="topbar room-topbar"><HeaderBrand onHome={goHome} onLobby={host && started ? returnToLobby : undefined} busy={busy}><web.Logo room={room} /></HeaderBrand><nav className="topbar__tools">
 			<span className="topbar__status"><i className={`dot${connected ? "" : " dot--offline"}`} />{status}</span>
 			<game.TopbarItems {...controls} />
 			{!volumeOnly && <button type="button" className={`button button--quiet button--compact topbar__sound${sound ? "" : " topbar__sound--off"}`} aria-pressed={sound} title={sound ? FI.common.soundOn : FI.common.soundOff}
 				onClick={() => setSound(!sound)}><span aria-hidden="true">{sound ? "🔊" : "🔇"}</span> {FI.common.sound}</button>}
-			<SoundVolume volume={volume} setVolume={setVolume} compact showLabel={volumeOnly} disabled={!volumeOnly && !sound} />
+			<SoundVolume volume={volume} setVolume={setVolume} previewVolume={previewVolume} compact showLabel={volumeOnly} disabled={!volumeOnly && !sound} />
 			<InviteCopy roomId={room.id} onError={setError} compact />
 			<button className="button button--quiet button--compact" onClick={() => setRules(true)}>{FI.common.rules}</button>
 			{host && room.running && <button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.session.confirmEnd, function () { void command({ kind: "end" }); }); }}>{FI.session.stopGame}</button>}

@@ -87,7 +87,7 @@ class TableAudio {
 		const unlock = (): void => this.unlock();
 		window.addEventListener("pointerdown", unlock, { capture: true });
 		window.addEventListener("keydown", unlock, { capture: true });
-		// The game loads only when its room opens, which can be after the tap that a browser requires before sound.
+		// Audio may load after the gesture that a browser requires before sound.
 		if (navigator.userActivation?.hasBeenActive) { this.unlocked = true; }
 	}
 
@@ -148,6 +148,14 @@ class TableAudio {
 		this.syncAmbience();
 	}
 	isOn(): boolean { return this.enabled && this.volume > 0; }
+
+	previewVolume(volume: number): void {
+		this.setVolume(volume);
+		this.unlock();
+		const context = this.ensureContext();
+		if (context?.state === "suspended") { void context.resume().catch(() => undefined); }
+		this.play("land");
+	}
 
 	/** Plays one take of `sound` after `delay` ms, slightly detuned. */
 	play(sound: SoundName, delay = 0, gain = 1): void {
@@ -250,6 +258,11 @@ class TableAudio {
 
 /** The page's one audio engine; settings come from the session. */
 export const tableAudio = new TableAudio();
+
+export function previewVolume(volume: number): void {
+	if (volume <= 0 || localStorage.getItem("viela:sound") === "false") { return; }
+	tableAudio.previewVolume(volume);
+}
 /** Vibration patterns: a short buzz when the dice land, a long stagger when passing out. */
 export const VIBRATE_LAND = 35;
 export const VIBRATE_PASS_OUT = [90, 60, 90, 60, 260];

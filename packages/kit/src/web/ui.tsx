@@ -51,22 +51,34 @@ export function useNumberPreference(key: string, fallback: number): [number, (va
 	return [value, update];
 }
 
-export interface SoundSettingsProps { sound: boolean; setSound: (value: boolean) => void; volume: number; setVolume: (value: number) => void }
-export function SoundVolume({ volume, setVolume, compact = false, showLabel = true, disabled = false }: Pick<SoundSettingsProps, "volume" | "setVolume"> & { compact?: boolean; showLabel?: boolean; disabled?: boolean }): ReactElement {
+export interface SoundSettingsProps { sound: boolean; setSound: (value: boolean) => void; volume: number; setVolume: (value: number) => void; previewVolume?: (value: number) => void }
+export function SoundVolume({ volume, setVolume, previewVolume, compact = false, showLabel = true, disabled = false }: Pick<SoundSettingsProps, "volume" | "setVolume" | "previewVolume"> & { compact?: boolean; showLabel?: boolean; disabled?: boolean }): ReactElement {
+	const slider = useRef<HTMLInputElement>(null);
+	useEffect(function () {
+		const input = slider.current;
+		if (!input || !previewVolume || disabled) { return; }
+		const preview = function (): void {
+			const next = input.valueAsNumber / 100;
+			if (next > 0) { previewVolume(next); }
+		};
+		// Native change waits for a drag to finish. React's onChange keeps the value live during the drag.
+		input.addEventListener("change", preview);
+		return () => input.removeEventListener("change", preview);
+	}, [disabled, previewVolume]);
 	const level = Math.round(Math.max(0, Math.min(1, volume)) * 100);
 	const label = compact ? FI.common.sound : FI.common.volume;
 	return <label className={`sound-volume${compact ? " sound-volume--compact" : ""}`}>
 		{showLabel && <span>{label}</span>}
-		<input type="range" min={0} max={100} step={5} value={level} disabled={disabled} aria-label={label} onChange={event => setVolume(Number(event.target.value) / 100)} />
+		<input ref={slider} type="range" min={0} max={100} step={5} value={level} disabled={disabled} aria-label={label} onChange={event => setVolume(Number(event.target.value) / 100)} />
 		<output aria-hidden="true">{level}%</output>
 	</label>;
 }
 
 /** The player's own sound settings, shown wherever the reduced-motion setting is. */
-export function SoundSettings({ sound, setSound, volume, setVolume }: SoundSettingsProps): ReactElement {
+export function SoundSettings({ sound, setSound, volume, setVolume, previewVolume }: SoundSettingsProps): ReactElement {
 	return <div className="sound-settings">
 		<label className="check"><input type="checkbox" checked={sound} onChange={e => setSound(e.target.checked)} /> {FI.common.sound}</label>
-		<SoundVolume volume={volume} setVolume={setVolume} disabled={!sound} />
+		<SoundVolume volume={volume} setVolume={setVolume} previewVolume={previewVolume} disabled={!sound} />
 	</div>;
 }
 

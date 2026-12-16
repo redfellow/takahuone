@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { nameSchema, type OpenRoomView } from "@takahuone/kit/protocol";
-import { forgetRoom, InternalLink, roomName, stored } from "@takahuone/kit/web";
+import { forgetRoom, InternalLink, roomName, stored, TakahuoneBrand } from "@takahuone/kit/web";
 import { GAMES, GAMES_BY_ID } from "./games";
 import { FI } from "./strings.fi";
 
@@ -76,7 +76,7 @@ export function Landing({ onCreated }: { onCreated: (roomId: string, name: strin
 	const rooms = openRooms.filter(room => GAMES_BY_ID.has(room.gameId));
 	return <div className="front">
 		<header className="front__header">
-			<InternalLink className="front__wordmark" href="/">{FI.brand.name}</InternalLink>
+			<TakahuoneBrand />
 			<nav className="front__nav" aria-label={FI.landing.navigation}>
 				<a href="#pelit">{FI.landing.gamesLink}</a>
 				<a href="#avoimet">{FI.landing.openRooms}</a>

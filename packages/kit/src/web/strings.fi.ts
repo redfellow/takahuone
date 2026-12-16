@@ -1,5 +1,6 @@
 /** The player-facing Finnish copy that every game shares. Revise freely; logic only references keys. */
 export const FI = {
+	brand: { name: "Takahuone" },
 	common: {
 		close: "Sulje",
 		back: "Takaisin",
@@ -25,6 +26,9 @@ export const FI = {
 		connectionLost: "Yhteys katkesi. Yritetään uudelleen…",
 		copyInvite: "Kopioi kutsulinkki",
 		linkCopied: "Linkki kopioitu!",
+		backToLobby: "Takaisin pelin aulaan",
+		confirmReturnToLobby: "Lopetetaanko peli kesken ja palataanko kaikkien kanssa aulaan?",
+		confirmGoHome: "Poistutaanko pöydästä Takahuoneen etusivulle?",
 		stopGame: "Lopeta peli",
 		confirmEnd: "Lopetetaanko ilta kesken? Kukaan ei voita.",
 	},

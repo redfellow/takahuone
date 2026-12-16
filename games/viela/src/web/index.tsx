@@ -1,9 +1,10 @@
 // Vielä yhdet's game card and invite. The lobby and the table load from ./room.
 import { useEffect, useState, type ReactElement } from "react";
-import { gameWeb, InternalLink, Modal, SoundVolume, useNumberPreference, type JoinPageProps } from "@takahuone/kit/web";
+import { gameWeb, HeaderBrand, Modal, SoundVolume, useNumberPreference, type JoinPageProps } from "@takahuone/kit/web";
 import type { RoomView } from "../protocol";
 import { MAX_SEATS, MIN_SEATS, modeOf } from "../rules/index";
 import { asset } from "./assets";
+import { previewVolume } from "./effects/audio";
 import { FI } from "./strings.fi";
 import "@fontsource/alfa-slab-one/400.css";
 import "@fontsource/caveat/500.css";
@@ -11,7 +12,7 @@ import "@fontsource/caveat/700.css";
 import "./style.css";
 
 function Logo(): ReactElement {
-	return <InternalLink className="logo" href="/" aria-label={FI.brand.label}><span className="logo__mark" aria-hidden="true">🍺</span>{FI.brand.first} <span className="logo__light">{FI.brand.second}</span></InternalLink>;
+	return <span className="logo" role="img" aria-label={FI.brand.label}><span className="logo__mark" aria-hidden="true">🍺</span>{FI.brand.first} <span className="logo__light">{FI.brand.second}</span></span>;
 }
 
 /** The rules, and inside a room the mode its night plays. */
@@ -30,7 +31,7 @@ function JoinPage({ name, setName, join, error }: JoinPageProps): ReactElement {
 	const [volume, setVolume] = useNumberPreference("viela:volume", 0.6);
 	useEffect(function () { document.title = FI.brand.documentTitle; }, []);
 	return <div className={inviteClass}>
-		<header className="topbar room-topbar"><Logo /><nav className="topbar__tools"><SoundVolume volume={volume} setVolume={setVolume} compact /><button className="button button--quiet" onClick={() => setRules(true)}>{FI.join.rules}</button></nav></header>
+		<header className="topbar room-topbar"><HeaderBrand><Logo /></HeaderBrand><nav className="topbar__tools"><SoundVolume volume={volume} setVolume={setVolume} previewVolume={previewVolume} compact /><button className="button button--quiet" onClick={() => setRules(true)}>{FI.join.rules}</button></nav></header>
 		<main className="landing__main">
 			<div className="landing__copy">
 				<p className="eyebrow">{FI.join.eyebrow}</p><h1 className="landing__heading">{FI.join.heading}</h1><p className="lede">{FI.join.lede}</p>

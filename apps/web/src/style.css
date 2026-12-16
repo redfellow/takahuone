@@ -72,15 +72,6 @@ body { margin: 0; }
 	border-block-end: 1px solid var(--front-border);
 }
 
-.front .front__wordmark {
-	display: inline-flex;
-	min-block-size: 44px;
-	align-items: center;
-	color: var(--front-ink);
-	font: 1.2rem/1 var(--front-display);
-	text-decoration: none;
-}
-
 .front .front__nav {
 	display: flex;
 	align-items: center;

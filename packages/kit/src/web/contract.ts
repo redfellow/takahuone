@@ -48,6 +48,7 @@ export interface GameRoom<Match = unknown, Lobby = unknown, Action = unknown, Ch
 		readonly countdownOnShow?: boolean;
 		setEnabled(enabled: boolean): void;
 		setVolume(volume: number): void;
+		previewVolume(volume: number): void;
 		countdown(reduced: boolean): void;
 		start?(): void;
 	};
