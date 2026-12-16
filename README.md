@@ -9,6 +9,8 @@
 
 ![Vielä yhdet: eleven Tampere pubs, player coasters on their rounds, and the turn panel](games/viela/docs/screenshots/table-desktop.jpg)
 
+![Örkkipokka in its Herrasmiespokeri theme: four players around the table, a face-down card with its claim, and your own hand](games/roachlike/docs/screenshots/table-desktop.jpg)
+
 ## How it is built
 
 A TypeScript monorepo. Imports go one way, from the apps to the games to the kit, and lint enforces it.
