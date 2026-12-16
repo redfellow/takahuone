@@ -41,15 +41,17 @@ function JoinPage({ name, setName, join, error, appearance }: { name: string; se
 	</div>;
 }
 
+const orkkipokkaIcon = asset("favicon.svg");
+
 export const roachlike = gameWeb({
 	id: "roachlike",
 	rootClass: "roachlike",
 	documentTitle: themeFor(undefined).brand.documentTitle,
-	favicon: asset("favicon.svg"),
+	favicon: orkkipokkaIcon,
 	Logo,
 	JoinPage,
 	RulesHelp,
-	card: { ...FI.picker, seats: ROACHLIKE_SEATS, image: asset("themes/herrasmiespokeri/card-icons/harvaaja.png") },
+	card: { ...FI.picker, seats: ROACHLIKE_SEATS, image: orkkipokkaIcon },
 	// The match UI is only loaded when a person opens a Roachlike room.
 	loadRoom: async () => (await import("./room")).room
 });
