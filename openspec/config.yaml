@@ -11,6 +11,7 @@ context: |
   for stack, conventions (AGENTS.md: tabs, Stroustrup braces, double quotes, BEM CSS, no `any`)
   and the room/lobby/identity/persistence layer; reuse or adapt it rather than reinventing.
   Target: small friend groups, single-host deployment, desktop and phone browsers.
+skillsScope: project
 
 # Project context (optional)
 # Add only constraints that should guide OpenSpec artifacts and workflows.
