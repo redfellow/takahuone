@@ -1,3 +1,5 @@
+import type { Creature } from "../rules/index";
+
 export const FI = {
 	picker: { name: "Örkkipokka", description: "Tarjoa kortti ja bluffaa kaverit satimeen." },
 	common: {
@@ -34,7 +36,9 @@ export const FI = {
 			rulesFirst: "Valitse kortti, uhri ja herrasmies, jota väität kortin esittävän. Totuus on vapaaehtoinen.",
 			rulesLoss: "Neljä promillea vei tajun. Kaksinpelissä raja on viisi. Samoin käy, jos sinun pitäisi aloittaa, mutta kätesi on tyhjä.",
 			landingLede: "Herrasmies vai täyttä paskaa? Lue pöytäseurueen ilmeitä, siirrä lasku eteenpäin ja säilytä arvokkuutesi.",
-			cardSerial: "01 / 08 — EPÄILYTTÄVÄ HERRASMIES", cleanTable: "Ei vielä herrasmiehiä pöydässä.",
+			cardSerial: (serial: string, creature: Creature) => `${serial} — ${creature === "sammakko" ? "EPÄILYTTÄVÄ KARVAKORVA" : "EPÄILYTTÄVÄ HERRASMIES"}`,
+			murreStamp: "NAKIN PERÄÄN",
+			cleanTable: "Ei vielä herrasmiehiä pöydässä.",
 			rulesVisibility: "Muiden kädet ovat salaisia. Pöydän herrasmiehet, käsien koot ja kortin kulkureitti näkyvät kaikille. Sivusta voit arvioida puheen todenperäisyyttä: oikea arvio tuo lisäpisteen.",
 			achievementCopy: {
 				bluffs: { title: "Klubin puheenjohtaja", copy: "Puhui paskaa arvokkaasti ja sai pöytäseurueen nyökkäilemään." },
@@ -109,7 +113,7 @@ export const FI = {
 		roomLobby: "Aulassa · liity pelaamaan",
 		portraitComing: "HAHMO TULOSSA",
 		frontCard: "LUOTA MINUUN.",
-		cardSerial: "01 / 08 — EPÄILYTTÄVÄ ÖRKKI",
+		cardSerial: (serial: string) => `${serial} — EPÄILYTTÄVÄ ÖRKKI`,
 		stampFirst: "100%",
 		stampSecond: "EPÄLUOTETTAVA",
 		footerLeft: "POKKA PITÄÄ. YSTÄVYYS EI.",
