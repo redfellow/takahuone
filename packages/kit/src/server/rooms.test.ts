@@ -294,8 +294,10 @@ describe("games in rooms", function () {
 		expect(await act(a, { kind: "rematch" })).toEqual({ ok: true });
 		expect(a.state).toMatchObject({ running: true, lobby: { history: ["A"] } });
 		expect(await act(a, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
-		expect(await act(a, { kind: "end" })).toEqual({ ok: true });
-		expect(await act(a, { kind: "lobby" })).toEqual({ ok: true });
+		expect(await act(a, { kind: "lobby" })).toMatchObject({ ok: false });
+		await waitFor(() => b.state!.revision === a.state!.revision);
+		expect(await act(b, { kind: "lobby", endRunning: true })).toMatchObject({ ok: false, error: "Vain isäntä voi palata aulaan." });
+		expect(await act(a, { kind: "lobby", endRunning: true })).toEqual({ ok: true });
 		expect(a.state).toMatchObject({ match: null, lobby: { history: ["A", "B"] } });
 
 		a.socket.disconnect();

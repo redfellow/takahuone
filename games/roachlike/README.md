@@ -4,7 +4,7 @@
 
 ## Run and maintain it
 
-Follow the [Takahuone setup](../../README.md#running-it) from the repository root, then select Örkkipokka on the landing page. Use separate browser profiles to try multiple seats locally. The [Takahuone release and deployment guide](docs/releasing.md) covers the shared container; the [deployment switch](../../README.md#moving-from-standalone-roachlike) covers moving away from the old standalone service.
+Follow the [Takahuone setup](../../README.md#running-it) from the repository root, then select Örkkipokka on the landing page. Use separate browser profiles to try multiple seats locally. The [Takahuone release and deployment guide](docs/releasing.md) covers the shared container.
 
 | Area | Source |
 | --- | --- |

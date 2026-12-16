@@ -7,7 +7,7 @@ import { asset } from "./assets";
 import { Coaster } from "./Coaster";
 import { DrinkGlass } from "./DrinkGlass";
 import { drinkVariables } from "./drinks";
-import { tableAudio } from "./effects/audio";
+import { previewVolume, tableAudio } from "./effects/audio";
 import { FI } from "./strings.fi";
 import { Table } from "./Table";
 
@@ -105,6 +105,7 @@ export const room = gameRoom({
 	sound: {
 		setEnabled: enabled => tableAudio.setEnabled(enabled),
 		setVolume: volume => tableAudio.setVolume(volume),
+		previewVolume,
 		countdown: () => tableAudio.play("tick"),
 		start: () => tableAudio.play("start")
 	}

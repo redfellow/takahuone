@@ -378,8 +378,9 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			return;
 		}
 		if (action.kind === "lobby") {
-			requireCondition(match !== null && !running(room), "Peli on vielä kesken.");
-			requireCondition(isHost, "Vain isäntä voi palata aulaan pelin päätyttyä.");
+			requireCondition(match !== null && (action.endRunning || !running(room)), "Peli on vielä kesken.");
+			requireCondition(isHost, "Vain isäntä voi palata aulaan.");
+			if (running(room)) { advance(room, game.end(match, now())); }
 			room.match = null; room.ready = []; room.countdownAt = null; room.promptAt = null;
 			room.notice = game.notices.lobby;
 			return;

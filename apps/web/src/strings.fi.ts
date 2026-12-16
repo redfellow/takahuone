@@ -6,6 +6,7 @@ export const FI = {
 		lede: "Ovi on auki. Valitse peli, kata pöytä ja kutsu kaverit mukaan.",
 		navigation: "Etusivun osiot",
 		gamesLink: "Pelit",
+		github: "GitHub",
 		chooseGame: "Valitse peli",
 		createRoom: "Kokoa porukka",
 		creatingRoom: "Katetaan pöytää…",
