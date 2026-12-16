@@ -44,6 +44,17 @@ body { margin: 0; }
 		url("/art/takahuone-backdrop.webp") right center / cover no-repeat;
 }
 
+@media (min-width: 90rem) {
+	.front::after {
+		content: "";
+		position: absolute;
+		z-index: -1;
+		inset: 0;
+		pointer-events: none;
+		background: linear-gradient(90deg, #0d1111ed, transparent calc((100% - var(--front-width)) / 2 + 7rem));
+	}
+}
+
 .front :where(a, button, input):focus-visible,
 .front-status a:focus-visible {
 	outline: 2px solid var(--front-focus);
