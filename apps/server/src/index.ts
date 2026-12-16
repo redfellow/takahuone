@@ -9,6 +9,7 @@ const testHooks = process.env.TAKAHUONE_TEST_DICE === "1";
 if (testHooks && process.env.NODE_ENV === "production") { console.warn("takahuone: TAKAHUONE_TEST_DICE is ignored in production"); }
 const runtime = await createRuntime(process.env.TAKAHUONE_DB ?? resolve(root, "data/takahuone.sqlite"), GAMES, {
 	countdownMs: Number(process.env.TAKAHUONE_COUNTDOWN_MS ?? "5000"),
+	computerDelayMs: Number(process.env.TAKAHUONE_COMPUTER_DELAY_MS ?? "4300"),
 	testHooks,
 	webRoot: resolve(root, "apps/web/dist")
 });

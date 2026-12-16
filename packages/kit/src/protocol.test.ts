@@ -3,12 +3,12 @@ import { commandSchema, joinSchema } from "./protocol";
 
 describe("command schema", function () {
 	it("accepts the room's own commands and leaves moves and lobby choices to the game", function () {
-		for (const action of [{ kind: "skip-turn" }, { kind: "ready", ready: true, key: "classic" }, { kind: "game", action: { type: "anything" } }, { kind: "choice", choice: { kind: "anything" } }]) {
+		for (const action of [{ kind: "skip-turn" }, { kind: "ready", ready: true, key: "classic" }, { kind: "add-computer" }, { kind: "game", action: { type: "anything" } }, { kind: "choice", choice: { kind: "anything" } }]) {
 			expect(commandSchema.safeParse({ id: "c", revision: 0, action }).success).toBe(true);
 		}
 	});
 	it("rejects unknown commands", function () {
-		expect(commandSchema.safeParse({ id: "c", revision: 0, action: { kind: "add-computer" } }).success).toBe(false);
+		expect(commandSchema.safeParse({ id: "c", revision: 0, action: { kind: "set-theme", themeId: "orkkipokka" } }).success).toBe(false);
 	});
 });
 

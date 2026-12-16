@@ -14,17 +14,17 @@ Status: the MVP computer-player slice is implemented and verified. Strength prof
 
 ## Implemented Direction
 
-Requirements: see [computer-players spec](../openspec/changes/spec-the-computer-players/specs/computer-players/spec.md) (pending review).
+Requirements: see [computer-players spec](../../../openspec/specs/roachlike/computer-players/spec.md).
 
 Computer-only room creation, difficulty profiles, pause/step controls, scripted scenarios, and private-state inspection are deferred beyond MVP.
 
 ## Approved First-Slice Decisions
 
-Requirements: see [computer-players spec](../openspec/changes/spec-the-computer-players/specs/computer-players/spec.md) (pending review).
+Requirements: see [computer-players spec](../../../openspec/specs/roachlike/computer-players/spec.md).
 
 ## Acceptance Criteria for Slice 1
 
-Requirements: see [computer-players spec](../openspec/changes/spec-the-computer-players/specs/computer-players/spec.md) (pending review).
+Requirements: see [computer-players spec](../../../openspec/specs/roachlike/computer-players/spec.md).
 
 ## Proposed Work Slices
 

@@ -1,0 +1,121 @@
+import { expect, test, type Locator, type Page } from "@playwright/test";
+
+async function tabTo(page: Page, control: Locator): Promise<void> {
+	const focused = control.and(page.locator(":focus"));
+	for (let step = 0; step < 12 && !(await focused.count()); step += 1) {
+		await page.keyboard.press("Tab");
+	}
+	await expect(focused).toHaveCount(1);
+}
+
+function gamePicker(page: Page): Locator {
+	return page.getByRole("group", { name: "Valitse peli" });
+}
+
+function playerName(page: Page): Locator {
+	return page.getByRole("textbox", { name: "Millä nimellä pelaat?" });
+}
+
+function createButton(page: Page): Locator {
+	return page.getByRole("button", { name: "Kokoa porukka" });
+}
+
+test("Takahuone creates and lists both games, and each invite keeps its own look", async function ({ page, context, browser }, testInfo) {
+	await page.goto("/");
+	await expect(page.getByRole("heading", { level: 1, name: "Takahuone" })).toBeVisible();
+	const picker = gamePicker(page);
+	await expect(picker).toBeVisible();
+
+	// Enter a name, choose a game with the native radio keys, and create without a pointer.
+	await tabTo(page, playerName(page));
+	await page.keyboard.type("Aino Takahuone");
+	await expect(createButton(page)).toBeDisabled();
+	await tabTo(page, picker.getByRole("radio"));
+	await page.keyboard.press("ArrowRight");
+	await expect(picker.getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
+	await page.keyboard.press("ArrowLeft");
+	await expect(picker.getByRole("radio", { name: "Vielä yhdet", exact: true })).toBeChecked();
+	await tabTo(page, createButton(page));
+	await page.keyboard.press("Enter");
+	await expect(page).toHaveURL(/\/r\/[^/]+$/);
+	await expect(page.getByRole("heading", { name: "Kuka lähtee kierrokselle?" })).toBeVisible();
+	await expect(page.locator(".lobby")).toContainText("Aino Takahuone");
+	const vielaInvite = new URL(page.url()).pathname;
+
+	// Keep the other host in a separate profile while both lobbies are open.
+	const roachContext = await browser.newContext();
+	try {
+		const roachHost = await roachContext.newPage();
+		await roachHost.goto("/");
+		await gamePicker(roachHost).getByText("Örkkipokka", { exact: true }).click();
+		await expect(createButton(roachHost)).toBeDisabled();
+		await playerName(roachHost).fill("Reiska Takahuone");
+		await createButton(roachHost).click();
+		await expect(roachHost).toHaveURL(/\/r\/[^/]+$/);
+		await expect(roachHost.getByRole("heading", { name: "Pöytä on katettu." })).toBeVisible();
+		await expect(roachHost.locator(".lobby")).toContainText("Reiska Takahuone");
+		await roachHost.getByRole("button", { name: /Herrasmiespokeri/ }).click();
+		await expect(roachHost.locator(".app")).toHaveClass(/theme--herrasmiespokeri/);
+		const roachInvite = new URL(roachHost.url()).pathname;
+
+		const roachGuest = await context.newPage();
+		await roachGuest.goto("/");
+		await expect(roachGuest.getByRole("heading", { name: "Avoimet pöydät" })).toBeVisible();
+		await expect(roachGuest.locator(`.open-room[href="${vielaInvite}"]`)).toHaveAccessibleName(/(?=.*Vielä yhdet)(?=.*Aino Takahuone)/);
+		const roachLink = roachGuest.locator(`.open-room[href="${roachInvite}"]`);
+		await expect(roachLink).toHaveAccessibleName(/(?=.*Örkkipokka)(?=.*Reiska Takahuone)/);
+		await roachGuest.screenshot({ path: testInfo.outputPath("takahuone-desktop.png"), fullPage: true, animations: "disabled" });
+
+		await roachLink.click();
+		await expect(roachGuest).toHaveURL(roachInvite);
+		await roachGuest.reload();
+		await expect(roachGuest.locator(".landing.theme--herrasmiespokeri")).toBeVisible();
+		await expect(roachGuest.getByRole("link", { name: "Herrasmiespokeri etusivu" })).toBeVisible();
+		await expect(roachGuest.getByRole("textbox", { name: "Millä nimellä sinua kirotaan?" })).toHaveValue("Aino Takahuone");
+		await expect(roachGuest.getByRole("button", { name: /^Liity pöytään/ })).toBeEnabled();
+		await expect(gamePicker(roachGuest)).toHaveCount(0);
+
+		const vielaGuest = await roachContext.newPage();
+		await vielaGuest.goto("/");
+		await expect(gamePicker(vielaGuest).getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
+		await expect(playerName(vielaGuest)).toHaveValue("Reiska Takahuone");
+		await vielaGuest.locator(`.open-room[href="${vielaInvite}"]`).click();
+		await expect(vielaGuest).toHaveURL(vielaInvite);
+		await vielaGuest.reload();
+		await expect(vielaGuest.getByRole("link", { name: "Vielä yhdet etusivu" })).toBeVisible();
+		await expect(vielaGuest.getByRole("textbox", { name: "Millä nimellä tilaat?" })).toHaveValue("Reiska Takahuone");
+		await expect(vielaGuest.getByRole("button", { name: "Liity seuraan", exact: true })).toBeEnabled();
+		await expect(gamePicker(vielaGuest)).toHaveCount(0);
+	}
+	finally { await roachContext.close(); }
+});
+
+test.describe("Takahuone on a phone", function () {
+	test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+
+	test("the picker and create controls are reachable without horizontal scrolling", async function ({ page }, testInfo) {
+		await page.goto("/");
+		await expect(page.getByRole("heading", { level: 1, name: "Takahuone" })).toBeVisible();
+		const picker = gamePicker(page);
+		await picker.getByText("Vielä yhdet", { exact: true }).tap();
+		await expect(picker.getByRole("radio", { name: "Vielä yhdet", exact: true })).toBeChecked();
+		await picker.getByText("Örkkipokka", { exact: true }).tap();
+		await expect(picker.getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
+		await page.reload();
+		await expect(picker.getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();
+		const name = playerName(page);
+		await name.tap();
+		await name.fill("Kännykkä-Kaisa");
+		const create = createButton(page);
+		await create.scrollIntoViewIfNeeded();
+		await expect(create).toBeInViewport({ ratio: 1 });
+		const pageWidth = await page.evaluate(async function () {
+			await document.fonts.ready;
+			return Math.max(document.documentElement.scrollWidth, document.body.scrollWidth);
+		});
+		expect(pageWidth).toBe(390);
+		await page.screenshot({ path: testInfo.outputPath("takahuone-mobile-reduced-motion.png"), fullPage: true });
+		await create.tap();
+		await expect(page.getByRole("heading", { name: "Pöytä on katettu." })).toBeVisible();
+	});
+});

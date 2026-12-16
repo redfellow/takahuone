@@ -24,7 +24,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/card-send-01.mp3"
+		"productionFile": "public/audio/card-send-01.mp3"
 	},
 	{
 		"id": "card-send-03",
@@ -38,7 +38,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/card-send-02.mp3"
+		"productionFile": "public/audio/card-send-02.mp3"
 	},
 	{
 		"id": "card-pass-01",
@@ -52,7 +52,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/card-pass-01.mp3"
+		"productionFile": "public/audio/card-pass-01.mp3"
 	},
 	{
 		"id": "card-pass-02",
@@ -118,7 +118,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/believe-01.mp3"
+		"productionFile": "public/audio/believe-01.mp3"
 	},
 	{
 		"id": "disbelieve-01",
@@ -158,7 +158,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/disbelieve-01.mp3"
+		"productionFile": "public/audio/disbelieve-01.mp3"
 	},
 	{
 		"id": "challenge-reveal-01",
@@ -185,7 +185,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/challenge-resolve-fast-01.mp3"
+		"productionFile": "public/audio/challenge-resolve-fast-01.mp3"
 	},
 	{
 		"id": "challenge-reveal-03",
@@ -199,7 +199,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/challenge-resolve-fast-02.mp3"
+		"productionFile": "public/audio/challenge-resolve-fast-02.mp3"
 	},
 	{
 		"id": "penalty-transfer-01",
@@ -213,7 +213,7 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/penalty-transfer-01.mp3"
+		"productionFile": "public/audio/penalty-transfer-01.mp3"
 	},
 	{
 		"id": "penalty-transfer-02",
@@ -240,6 +240,6 @@
 		"promptInfluence": 0.55,
 		"generatedAt": "2026-10-09",
 		"approved": true,
-		"productionFile": "apps/web/public/audio/penalty-transfer-02.mp3"
+		"productionFile": "public/audio/penalty-transfer-02.mp3"
 	}
 ]

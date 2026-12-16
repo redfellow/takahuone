@@ -1,3 +1,408 @@
 /* Only what the page around the games needs: each game styles everything inside its own element. */
 html { color-scheme: dark; background: #211613; }
 body { margin: 0; }
+
+.front,
+.front-status {
+	--front-page: #141d1d;
+	--front-panel: #202c2b;
+	--front-field: #162120;
+	--front-border: #41504b;
+	--front-control-border: #788780;
+	--front-ink: #f8eddb;
+	--front-muted: #becac3;
+	--front-brass: #e5b97f;
+	--front-focus: #ffe2a6;
+	--front-serif: Georgia, serif;
+	min-block-size: 100svh;
+	background: radial-gradient(ellipse at 68% 0, #263734, transparent 40rem), var(--front-page);
+	color: var(--front-ink);
+	font: 1rem/1.5 system-ui, sans-serif;
+}
+
+.front {
+	--front-width: 72rem;
+	--front-gutter: clamp(1rem, 4vw, 2.5rem);
+	overflow-wrap: anywhere;
+}
+
+.front :where(a, button, input):focus-visible,
+.front-status a:focus-visible {
+	outline: 2px solid var(--front-focus);
+	outline-offset: 3px;
+}
+
+.front .front__header,
+.front .front__main,
+.front .front__footer {
+	width: min(var(--front-width), calc(100% - 2 * var(--front-gutter)));
+	margin-inline: auto;
+}
+
+.front .front__header,
+.front .front__footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	column-gap: 1.25rem;
+	row-gap: .25rem;
+	flex-wrap: wrap;
+	padding-block: .5rem;
+}
+
+.front .front__header {
+	border-block-end: 1px solid var(--front-border);
+}
+
+.front .front__wordmark {
+	display: inline-flex;
+	min-block-size: 44px;
+	align-items: center;
+	gap: .5rem;
+	color: var(--front-ink);
+	font: bold 1.2rem/1 var(--front-serif);
+	text-decoration: none;
+}
+
+.front .front__wordmark > span {
+	color: var(--front-brass);
+	font-size: .75rem;
+}
+
+.front .front__nav {
+	display: flex;
+	align-items: center;
+	gap: .5rem 1rem;
+	flex-wrap: wrap;
+}
+
+.front .front__nav a,
+.front .front__actions a,
+.front .front__footer a,
+.front-status a {
+	display: inline-flex;
+	min-block-size: 44px;
+	align-items: center;
+	color: var(--front-brass);
+	text-underline-offset: .2em;
+}
+
+.front .front__hero {
+	display: grid;
+	grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
+	align-items: center;
+	gap: clamp(1.25rem, 4vw, 3.5rem);
+	padding-block: clamp(1.5rem, 4.5vw, 3.75rem);
+}
+
+.front .front__intro h1 {
+	margin: 0;
+	font: bold clamp(2.5rem, 6.6vw, 5.25rem)/1 var(--front-serif);
+	letter-spacing: -.045em;
+}
+
+.front .front__intro p {
+	max-inline-size: 37ch;
+	margin: 1rem 0 0;
+	color: var(--front-muted);
+	font-size: clamp(1rem, 1.5vw, 1.2rem);
+}
+
+.front .front__intro .front__eyebrow {
+	margin: 0 0 .45rem;
+	color: var(--front-brass);
+	font-size: .75rem;
+	font-weight: 750;
+	letter-spacing: .14em;
+	text-transform: uppercase;
+}
+
+.front .front__illustration {
+	box-sizing: border-box;
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 2 / 1;
+	object-fit: cover;
+	object-position: 50% 49%;
+	border: 1px solid #7d6a53;
+	border-radius: .65rem;
+	background: #233633;
+	box-shadow: 0 .7rem 2rem #0d14134d;
+}
+
+.front .front__layout {
+	display: grid;
+	gap: 1rem;
+}
+
+.front .front__panel {
+	min-inline-size: 0;
+	margin: 0;
+	padding: clamp(1rem, 2.6vw, 1.65rem);
+	border: 1px solid var(--front-border);
+	border-radius: .75rem;
+	background: var(--front-panel);
+}
+
+.front .front__panel > h2,
+.front .front__choices legend {
+	margin: 0 0 .85rem;
+	padding: 0;
+	font: bold clamp(1.35rem, 2vw, 1.65rem)/1.15 var(--front-serif);
+}
+
+.front .front__choices {
+	min-inline-size: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+.front .front__cards {
+	display: grid;
+	gap: .65rem;
+}
+
+.front .front-card {
+	display: grid;
+	grid-template-columns: auto auto minmax(0, 1fr);
+	align-items: center;
+	gap: .65rem;
+	box-sizing: border-box;
+	min-block-size: 44px;
+	padding: .7rem;
+	border: 1px solid var(--front-control-border);
+	border-radius: .5rem;
+	background: var(--front-field);
+	cursor: pointer;
+	transition: background-color 140ms, border-color 140ms;
+}
+
+.front .front-card:has(input:checked) {
+	border-color: var(--front-brass);
+	background: #33322a;
+}
+
+.front .front-card:has(input:focus-visible) {
+	outline: 2px solid var(--front-focus);
+	outline-offset: 3px;
+}
+
+.front .front-card input[type="radio"] {
+	inline-size: 1.1rem;
+	block-size: 1.1rem;
+	margin: 0;
+	accent-color: var(--front-brass);
+	cursor: inherit;
+}
+
+.front .front-card img {
+	display: block;
+	inline-size: 2.25rem;
+	block-size: 2.25rem;
+	object-fit: contain;
+}
+
+.front .front-card__copy {
+	display: grid;
+	gap: .15rem;
+}
+
+.front .front-card__copy strong {
+	line-height: 1.25;
+}
+
+.front .front-card__copy :is(span, small) {
+	color: var(--front-muted);
+	font-size: .83rem;
+	line-height: 1.35;
+}
+
+.front .front__name {
+	display: grid;
+	gap: .4rem;
+	margin-block-start: 1rem;
+	font-weight: 650;
+}
+
+.front .front__name input {
+	box-sizing: border-box;
+	width: 100%;
+	min-block-size: 44px;
+	padding: .55rem .7rem;
+	border: 1px solid var(--front-control-border);
+	border-radius: .4rem;
+	background: var(--front-field);
+	color: var(--front-ink);
+	font: 1rem/1.4 system-ui, sans-serif;
+}
+
+.front .front__name input::placeholder {
+	color: var(--front-muted);
+}
+
+.front .front__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .65rem 1rem;
+	margin-block-start: 1rem;
+}
+
+.front .front__button {
+	box-sizing: border-box;
+	min-block-size: 44px;
+	padding: .55rem 1.1rem;
+	border: 1px solid transparent;
+	border-radius: .45rem;
+	background: var(--front-brass);
+	color: #211a13;
+	font: inherit;
+	font-weight: 750;
+	cursor: pointer;
+	transition: background-color 140ms;
+}
+
+.front .front__button:disabled {
+	border-color: var(--front-control-border);
+	background: #394642;
+	color: var(--front-muted);
+	cursor: default;
+}
+
+.front .front__note,
+.front .front__error {
+	margin: .6rem 0 0;
+	font-size: .9rem;
+}
+
+.front .front__note {
+	color: var(--front-muted);
+}
+
+.front .front__error {
+	color: #ffc0ae;
+}
+
+.front .open-rooms__list {
+	display: grid;
+	gap: .6rem;
+}
+
+.front .open-rooms__list > .open-room {
+	box-sizing: border-box;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-rows: auto auto;
+	align-items: center;
+	gap: .1rem .7rem;
+	min-block-size: 44px;
+	padding: .65rem .75rem;
+	border: 1px solid var(--front-border);
+	border-radius: .45rem;
+	background: var(--front-field);
+	color: var(--front-ink);
+	text-decoration: none;
+	transition: background-color 140ms, border-color 140ms;
+}
+
+.front .open-room strong {
+	text-decoration: underline;
+	text-decoration-color: var(--front-control-border);
+	text-underline-offset: .18em;
+}
+
+.front .open-room > span {
+	color: var(--front-muted);
+	font-size: .84rem;
+}
+
+.front .open-room .open-room__game {
+	grid-area: 1 / 2 / span 2;
+	max-inline-size: 9rem;
+	padding: .2rem .55rem;
+	border-radius: .75rem;
+	background: #30433e;
+	color: #e2e8de;
+	text-align: center;
+}
+
+.front .front__footer {
+	margin-block-start: 1.5rem;
+	border-block-start: 1px solid var(--front-border);
+	color: var(--front-muted);
+	font-size: .85rem;
+}
+
+.front-status {
+	box-sizing: border-box;
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	gap: .75rem;
+	padding: 1.5rem;
+	text-align: center;
+	overflow-wrap: anywhere;
+}
+
+.front-status h1 {
+	margin: 0;
+	font: bold clamp(1.65rem, 5vw, 2.75rem)/1.15 var(--front-serif);
+}
+
+@media (min-width: 42rem) {
+	.front .front__cards {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (min-width: 58rem) {
+	.front .front__layout {
+		grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+		align-items: start;
+	}
+}
+
+@media (max-width: 41.99rem) {
+	.front .front__hero {
+		grid-template-columns: minmax(0, 1fr);
+		gap: .85rem;
+		padding-block: 1.25rem;
+	}
+
+	.front .front__intro p {
+		margin-block-start: .55rem;
+	}
+
+	.front .front__illustration {
+		height: clamp(6.25rem, 26vw, 8.5rem);
+	}
+
+	.front .front__button {
+		width: 100%;
+	}
+}
+
+@media (hover: hover) {
+	.front .front-card:hover,
+	.front .open-rooms__list > .open-room:hover {
+		border-color: var(--front-brass);
+	}
+
+	.front .open-rooms__list > .open-room:hover {
+		background: #293a37;
+	}
+
+	.front .front__button:enabled:hover {
+		background: var(--front-focus);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.front .front-card,
+	.front .front__button,
+	.front .open-rooms__list > .open-room {
+		transition: none;
+	}
+}

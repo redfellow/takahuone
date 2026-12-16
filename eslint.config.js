@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import js from "@eslint/js";
 import tseslint from "typescript-eslint";
 import stylistic from "@stylistic/eslint-plugin";
@@ -13,7 +14,7 @@ function importRules(folder, web, pattern) {
 }
 
 export default tseslint.config(
-	{ ignores: ["**/.history/**", "**/dist/**", "node_modules/**", "data/**", "games/roachlike/**", "playwright-report/**", "test-results/**"] },
+	{ ignores: ["**/.history/**", "**/dist/**", "node_modules/**", "data/**", "playwright-report/**", "test-results/**"] },
 	js.configs.recommended,
 	...tseslint.configs.recommended,
 	{
@@ -35,6 +36,6 @@ export default tseslint.config(
 	},
 	// Imports go one way: apps → games → kit. The kit knows no game, games do not know each other, and browser code stays clear of server code.
 	...importRules("packages/*", "src/web", { regex: "^@takahuone/(?!kit(/|$))|/(games|apps)/", message: "The kit must not import a game or an app." }),
-	...importRules("games/viela", "src/web", { regex: "^@takahuone/(?!(kit|viela)(/|$))|/(games|apps|packages)/", message: "A game may import only itself and the kit." }),
+	...readdirSync(new URL("./games", import.meta.url)).flatMap(id => importRules(`games/${id}`, "src/web", { regex: `^@takahuone/(?!(kit|${id})(/|$))|/(games|apps|packages)/`, message: "A game may import only itself and the kit." })),
 	...importRules("apps/web", "src", { regex: "/(games|packages)/", message: "Import a game or the kit by its package name." })
 );

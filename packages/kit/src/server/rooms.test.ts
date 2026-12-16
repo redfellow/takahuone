@@ -2,16 +2,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { io, type Socket } from "socket.io-client";
 import { mkdtempSync, rmSync } from "node:fs";
+import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { requireCondition } from "../index";
-import type { Reply, RoomAction, RoomView } from "../protocol";
+import type { OpenRoomView, Reply, RoomAction, RoomView } from "../protocol";
 import { createRuntime, type GameServer, type MatchSeat, type Runtime } from "./index";
 
 interface CardMatch { seats: MatchSeat[]; hands: Record<string, string>; active: number; ended: boolean }
-interface CardLobby { stake: number }
+interface CardLobby { stake: number; history: string[] }
 /** A two-player card game whose hands are hidden: each person sees only their own. */
 const cards: GameServer<CardMatch, CardLobby, { type: "pass" }, { kind: "set-stake"; stake: number }> = {
 	id: "cards",
@@ -20,7 +21,7 @@ const cards: GameServer<CardMatch, CardLobby, { type: "pass" }, { kind: "set-sta
 	choiceSchema: z.object({ kind: z.literal("set-stake"), stake: z.number().int() }),
 	ownChoices: new Set(),
 	notices: { welcome: "Kortit jakoon.", lobby: "Uusi jako." },
-	newLobby: () => ({ stake: 1 }),
+	newLobby: () => ({ stake: 1, history: [] }),
 	restoreLobby: stored => stored,
 	welcome: () => undefined,
 	seat: () => undefined,
@@ -33,13 +34,22 @@ const cards: GameServer<CardMatch, CardLobby, { type: "pass" }, { kind: "set-sta
 	readyKey: lobby => String(lobby.stake),
 	viewLobby: lobby => lobby,
 	start: (_id, people) => ({ match: { seats: people.map((person, index) => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false })), hands: Object.fromEntries(people.map(person => [person.id, `salainen käsi ${person.name}`])), active: 0, ended: false } }),
-	apply: match => ({ match: { ...match, active: 1 - match.active } }),
+	apply: function (match, seatId) {
+		requireCondition(seatId === match.seats[match.active]!.id, "Ei ole sinun vuorosi.");
+		const next = match.seats.findIndex((seat, index) => index > match.active && !seat.removed);
+		return { match: { ...match, active: next < 0 ? match.seats.findIndex(seat => !seat.removed) : next } };
+	},
 	viewMatch: (match, personId) => ({ seats: match.seats, active: match.active, hand: match.hands[personId] ?? null }),
 	seatsOf: match => match.seats,
 	activeSeat: match => match.seats[match.active]!,
 	isEnded: match => match.ended,
 	lastActionAt: () => 0,
-	removeSeat: match => ({ match: { ...match, ended: true } }),
+	removeSeat: function (match, seatId) {
+		const seats = match.seats.map(seat => seat.id === seatId ? { ...seat, removed: true } : seat);
+		const active = seats[match.active]!.removed ? seats.findIndex(seat => !seat.removed) : match.active;
+		const ended = seats.filter(seat => !seat.removed).length < 2;
+		return { kind: ended ? "ended" : "removed", match: { ...match, seats, active, ended } };
+	},
 	end: match => ({ match: { ...match, ended: true } })
 };
 /** The same table with another name, its own only move and more chairs. */
@@ -60,8 +70,8 @@ async function start(games: readonly [GameServer, ...GameServer[]], path = ":mem
 	const runtime = await createRuntime(path, games, { countdownMs: 20 }); runtimes.push(runtime);
 	return { runtime, url: await runtime.app.listen({ port: 0, host: "127.0.0.1" }) };
 }
-async function createRoom(runtime: Runtime, payload?: { gameId: string }): Promise<string> {
-	const response = await runtime.app.inject({ method: "POST", url: "/api/rooms", payload });
+async function createRoom(runtime: Runtime, gameId: string): Promise<string> {
+	const response = await runtime.app.inject({ method: "POST", url: "/api/rooms", payload: { gameId } });
 	expect(response.statusCode).toBe(200);
 	return response.json<{ id: string }>().id;
 }
@@ -75,11 +85,14 @@ async function connect(url: string, roomId: string, name: string): Promise<Clien
 	return client;
 }
 async function act(client: Client, action: RoomAction): Promise<Reply> {
-	return await client.socket.emitWithAck("command", { id: randomUUID(), revision: client.state!.revision, action }) as Reply;
+	const revision = client.state!.revision;
+	const reply = await client.socket.emitWithAck("command", { id: randomUUID(), revision, action }) as Reply;
+	if (reply.ok) { await waitFor(() => client.state!.revision > revision); }
+	return reply;
 }
 async function startGame(group: Client[]): Promise<void> {
 	for (const client of group) { expect(await act(client, { kind: "ready", ready: true, key: client.state!.readyKey })).toEqual({ ok: true }); }
-	await waitFor(() => clients.every(client => client.state!.match !== null));
+	await waitFor(() => group.every(client => client.state!.match !== null));
 }
 afterEach(async function () {
 	for (const client of clients.splice(0)) { client.socket.disconnect(); }
@@ -88,12 +101,54 @@ afterEach(async function () {
 });
 
 describe("games in rooms", function () {
-	it("creates a room for the named game, or for the first game when none is named", async function () {
+	it("lists open tables from different games with their hosts", async function () {
 		const { runtime, url } = await start([cards, coins]);
-		const named = await connect(url, await createRoom(runtime, { gameId: "coins" }), "A");
-		const unnamed = await connect(url, await createRoom(runtime), "A");
-		expect(named.state!.gameId).toBe("coins");
-		expect(unnamed.state!.gameId).toBe("cards");
+		const cardRoom = await createRoom(runtime, cards.id);
+		const coinRoom = await createRoom(runtime, coins.id);
+		const cardHost = await connect(url, cardRoom, "Aino");
+		const coinHost = await connect(url, coinRoom, "Pekka");
+		expect(cardHost.state!.gameId).toBe(cards.id);
+		expect(coinHost.state!.gameId).toBe(coins.id);
+
+		const response = await runtime.app.inject({ method: "GET", url: "/api/rooms/open" });
+		expect(response.statusCode).toBe(200);
+		expect(response.json<OpenRoomView[]>().sort((a, b) => a.gameId.localeCompare(b.gameId))).toEqual([
+			{ id: cardRoom, gameId: cards.id, hostName: "Aino", seatedCount: 1, spectatorCount: 0, playing: false },
+			{ id: coinRoom, gameId: coins.id, hostName: "Pekka", seatedCount: 1, spectatorCount: 0, playing: false }
+		]);
+	});
+	it("gives invite visitors only the game's public appearance even during a match", async function () {
+		const dressedCards: typeof cards = { ...cards, publicAppearance: lobby => ({ tablecloth: lobby.stake > 1 ? "green" : "blue" }) };
+		const { runtime, url } = await start([dressedCards, coins]);
+		const cardRoom = await createRoom(runtime, cards.id);
+		const coinRoom = await createRoom(runtime, coins.id);
+		const host = await connect(url, cardRoom, "Aino");
+		const guest = await connect(url, cardRoom, "Pekka");
+		await waitFor(() => host.state!.members.length === 2);
+		expect(await act(host, { kind: "choice", choice: { kind: "set-stake", stake: 5 } })).toEqual({ ok: true });
+		await waitFor(() => guest.state!.readyKey === "5");
+		await startGame([host, guest]);
+
+		const response = await runtime.app.inject({ method: "GET", url: `/api/rooms/${cardRoom}` });
+		expect(response.statusCode).toBe(200);
+		expect(response.json()).toEqual({ id: cardRoom, gameId: cards.id, appearance: { tablecloth: "green" } });
+		const withoutAppearance = await runtime.app.inject({ method: "GET", url: `/api/rooms/${coinRoom}` });
+		expect(withoutAppearance.statusCode).toBe(200);
+		expect(withoutAppearance.json()).toEqual({ id: coinRoom, gameId: coins.id });
+	});
+	it.each([
+		{ reason: "no body", request: {} },
+		{ reason: "a missing identifier", request: { payload: {} } },
+		{ reason: "a non-string identifier", request: { payload: { gameId: 42 } } },
+		{ reason: "a blank identifier", request: { payload: { gameId: " " } } },
+		{ reason: "empty JSON", request: { headers: { "content-type": "application/json" }, payload: "" } },
+		{ reason: "invalid JSON", request: { headers: { "content-type": "application/json" }, payload: "{" } }
+	])("asks the caller to choose a game for $reason without creating a room", async function ({ request }) {
+		const { runtime } = await start([cards]);
+		const response = await runtime.app.inject({ method: "POST", url: "/api/rooms", ...request });
+		expect(response.statusCode).toBe(400);
+		expect(response.json()).toEqual({ error: "Valitse peli." });
+		expect(runtime.store.all()).toEqual([]);
 	});
 	it("refuses a game it does not host and creates no room", async function () {
 		const { runtime } = await start([cards]);
@@ -104,7 +159,7 @@ describe("games in rooms", function () {
 	});
 	it("rejects another game's move and lobby choice without changing the room", async function () {
 		const { runtime, url } = await start([cards, coins]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -117,7 +172,7 @@ describe("games in rooms", function () {
 	});
 	it("never sends one person's hidden hand to anyone else", async function () {
 		const { runtime, url } = await start([cards]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "Aino");
 		const b = await connect(url, roomId, "Pekka");
 		const watcher = await connect(url, roomId, "Katsoja");
@@ -134,7 +189,7 @@ describe("games in rooms", function () {
 	});
 	it("refuses a ready made for a choice the host has since changed", async function () {
 		const { runtime, url } = await start([cards]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
@@ -144,21 +199,126 @@ describe("games in rooms", function () {
 		expect((await act(b, { kind: "ready", ready: true, key: seen })).ok).toBe(false);
 		expect((await act(b, { kind: "ready", ready: true, key: "5" })).ok).toBe(true);
 	});
+	it("refuses to add a computer to a game without computer players", async function () {
+		const { runtime, url } = await start([cards]);
+		const host = await connect(url, await createRoom(runtime, cards.id), "A");
+		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: false, error: "Tähän peliin ei voi lisätä tietokonepelaajia." });
+		expect(host.state!.members.map(member => member.name)).toEqual(["A"]);
+	});
 	it("refuses to skip a turn in a game that has no skipping", async function () {
 		const { runtime, url } = await start([cards]);
-		const roomId = await createRoom(runtime);
+		const roomId = await createRoom(runtime, cards.id);
 		const a = await connect(url, roomId, "A");
 		const b = await connect(url, roomId, "B");
 		await waitFor(() => a.state!.members.length === 2);
 		await startGame([a, b]);
 		expect(await act(a, { kind: "skip-turn" })).toEqual({ ok: false, error: "Tässä pelissä vuoroa ei voi ohittaa." });
 	});
+	it("removes an offline seat and keeps playing when the game can continue", async function () {
+		const { runtime, url } = await start([{ ...cards, seats: { min: 2, max: 3 } }]);
+		const roomId = await createRoom(runtime, cards.id);
+		const a = await connect(url, roomId, "A");
+		const b = await connect(url, roomId, "B");
+		const c = await connect(url, roomId, "C");
+		await waitFor(() => a.state!.members.length === 3);
+		await startGame([a, b, c]);
+
+		b.socket.disconnect();
+		await waitFor(() => a.state!.members.some(member => member.id === b.state!.me && !member.online));
+		expect(await act(a, { kind: "remove", seatId: "s1" })).toEqual({ ok: true });
+		expect(a.state).toMatchObject({ running: true, waitingSeatId: null });
+		expect(a.state!.members.find(member => member.id === b.state!.me)).toMatchObject({ seated: false });
+		expect(a.state!.match).toHaveProperty("seats.1", expect.objectContaining({ id: "s1", removed: true }));
+		expect(await act(a, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
+		expect(a.state!.match).toMatchObject({ active: 2 });
+	});
+	it("ends the match when the game ends on seat removal", async function () {
+		const { runtime, url } = await start([cards]);
+		const roomId = await createRoom(runtime, cards.id);
+		const a = await connect(url, roomId, "A");
+		const b = await connect(url, roomId, "B");
+		await waitFor(() => a.state!.members.length === 2);
+		await startGame([a, b]);
+
+		b.socket.disconnect();
+		await waitFor(() => a.state!.members.some(member => member.id === b.state!.me && !member.online));
+		expect(await act(a, { kind: "remove", seatId: "s1" })).toEqual({ ok: true });
+		expect(a.state).toMatchObject({ running: false, waitingSeatId: null });
+		expect(a.state!.members.find(member => member.id === b.state!.me)).toMatchObject({ seated: false });
+		expect(await act(a, { kind: "lobby" })).toEqual({ ok: true });
+		expect(a.state!.match).toBeNull();
+	});
+	it("blocks play while waiting and restores the same seat and hand on return", async function () {
+		const { runtime, url } = await start([{ ...cards, removeSeat: () => ({ kind: "waiting" }) }]);
+		const roomId = await createRoom(runtime, cards.id);
+		const a = await connect(url, roomId, "A");
+		const b = await connect(url, roomId, "B");
+		await waitFor(() => a.state!.members.length === 2);
+		await startGame([a, b]);
+		const before = a.state!.match;
+
+		b.socket.disconnect();
+		await waitFor(() => a.state!.members.some(member => member.id === b.state!.me && !member.online));
+		expect(await act(a, { kind: "remove", seatId: "s1" })).toEqual({ ok: true });
+		expect(a.state).toMatchObject({ running: true, waitingSeatId: "s1", match: before });
+		expect(a.state!.members.find(member => member.id === b.state!.me)).toMatchObject({ seated: true });
+		expect((await act(a, { kind: "game", action: { type: "pass" } })).ok).toBe(false);
+		expect(a.state!.match).toEqual(before);
+
+		const back = await connect(url, roomId, "B");
+		expect(back.state).toMatchObject({ me: b.state!.me, waitingSeatId: null, match: { hand: "salainen käsi B" } });
+		await waitFor(() => a.state!.revision === back.state!.revision);
+		expect(a.state!.match).toEqual(before);
+		expect(await act(a, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
+		expect(a.state!.match).toMatchObject({ active: 1 });
+	});
+	it("keeps one recap per match through a rematch, restart and the last disconnect", async function () {
+		const keepingCards: typeof cards = {
+			...cards,
+			history: {
+				record: function (lobby, match) { lobby.history.push(match.seats[match.active]!.name); },
+				hasEntries: lobby => lobby.history.length > 0
+			}
+		};
+		const directory = mkdtempSync(join(tmpdir(), "kit-history-")); paths.push(directory);
+		const path = join(directory, "db.sqlite");
+		const first = await start([keepingCards], path);
+		const roomId = await createRoom(first.runtime, cards.id);
+		const a = await connect(first.url, roomId, "A");
+		const b = await connect(first.url, roomId, "B");
+		await waitFor(() => a.state!.members.length === 2);
+		await startGame([a, b]);
+
+		expect(await act(a, { kind: "end" })).toEqual({ ok: true });
+		expect(a.state!.lobby).toMatchObject({ history: ["A"] });
+		expect(await act(a, { kind: "rematch" })).toEqual({ ok: true });
+		expect(a.state).toMatchObject({ running: true, lobby: { history: ["A"] } });
+		expect(await act(a, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
+		expect(await act(a, { kind: "end" })).toEqual({ ok: true });
+		expect(await act(a, { kind: "lobby" })).toEqual({ ok: true });
+		expect(a.state).toMatchObject({ match: null, lobby: { history: ["A", "B"] } });
+
+		a.socket.disconnect();
+		b.socket.disconnect();
+		await first.runtime.close();
+		runtimes.splice(runtimes.indexOf(first.runtime), 1);
+		const second = await start([keepingCards], path);
+		const returning = await connect(second.url, roomId, "A");
+		expect(returning.state).toMatchObject({ match: null, lobby: { history: ["A", "B"] } });
+
+		const serverSocket = second.runtime.io.sockets.sockets.get(returning.socket.id!)!;
+		const disconnected = once(serverSocket, "disconnect");
+		returning.socket.disconnect();
+		await disconnected;
+		expect((await second.runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(200);
+		expect((await connect(second.url, roomId, "A")).state!.lobby).toMatchObject({ history: ["A", "B"] });
+	});
 	it("discards the rooms of a game it no longer hosts and restores the rest", async function () {
 		const directory = mkdtempSync(join(tmpdir(), "kit-games-")); paths.push(directory);
 		const path = join(directory, "db.sqlite");
 		const first = await start([cards, coins], path);
-		const kept = await createRoom(first.runtime);
-		const lost = await createRoom(first.runtime, { gameId: "coins" });
+		const kept = await createRoom(first.runtime, cards.id);
+		const lost = await createRoom(first.runtime, coins.id);
 		for (const roomId of [kept, lost]) {
 			const a = await connect(first.url, roomId, "A");
 			const b = await connect(first.url, roomId, "B");

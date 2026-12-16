@@ -29,7 +29,7 @@ async function start(path = ":memory:", options: RuntimeOptions = {}): Promise<{
 	return { runtime, url };
 }
 async function createRoom(runtime: Runtime): Promise<string> {
-	return (await runtime.app.inject({ method: "POST", url: "/api/rooms" })).json<{ id: string }>().id;
+	return (await runtime.app.inject({ method: "POST", url: "/api/rooms", payload: { gameId: viela.id } })).json<{ id: string }>().id;
 }
 async function tryConnect(url: string, roomId: string, name: string, token?: string): Promise<{ client: Client; reply: Reply }> {
 	const socket = io(url, { transports: ["websocket"], reconnection: false });
@@ -91,7 +91,7 @@ describe("rooms", function () {
 		const host = await connect(url, roomId, "Reiska");
 		const guest = await connect(url, roomId, "Kaveri");
 		await synced([host, guest]);
-		expect((await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json()).toEqual([{ id: roomId, hostName: "Reiska", seatedCount: 2, spectatorCount: 0, playing: false }]);
+		expect((await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json()).toEqual([{ id: roomId, gameId: viela.id, hostName: "Reiska", seatedCount: 2, spectatorCount: 0, playing: false }]);
 		expect((await act(guest, { kind: "set-open", open: false })).ok).toBe(false);
 		expect((await act(host, { kind: "set-open", open: false })).ok).toBe(true);
 		expect((await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json()).toEqual([]);
@@ -469,8 +469,11 @@ describe("departures", function () {
 		expect((await act(a, { kind: "remove", seatId: "s2" })).ok).toBe(true);
 		expect(a.state!.match!.seats[2]!.removed).toBe(true);
 		expect(a.state!.match!.endReason).toBeNull();
-		const back = await connect(url, roomId, "C");
-		expect(back.state!.members.find(m => m.name === "C")!.seated).toBe(false);
+		const back = await connect(url, roomId, " c ");
+		expect(back.state!.me).toBe(c.state!.me);
+		expect(back.token).not.toBe(c.token);
+		expect(back.state!.members.find(m => m.id === back.state!.me)).toMatchObject({ name: "C", online: true, seated: false });
+		expect(back.state!.match!.seats[2]).toMatchObject({ id: "s2", personId: c.state!.me, removed: true });
 		expect(await act(back, { kind: "game", action: { type: "roll" } })).toEqual({ ok: false, error: "Katsoja ei voi pelata." });
 		b.socket.disconnect();
 		await waitFor(() => a.state!.members.find(m => m.name === "B")!.online === false);

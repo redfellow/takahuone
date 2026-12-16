@@ -13,15 +13,15 @@ The system SHALL provide a distinct alternate version of the regular hero backgr
 - **WHEN** the Bat-Signal background is selected
 - **THEN** the alternate artwork is shown with the signal visible through the second window from the right
 
-### Requirement: Rare landing-page variation
-The system SHALL show the regular background by default and select the Bat-Signal background on approximately one percent of fresh landing-page loads. The selection SHALL remain stable for the lifetime of that page load.
+### Requirement: Rare invite-page variation
+The Vielä yhdet invite page SHALL show the regular background by default and select the Bat-Signal background on approximately one percent of fresh invite-page loads. The selection SHALL remain stable for the lifetime of that page load.
 
 #### Scenario: Regular background is the usual result
-- **WHEN** a fresh landing-page load does not receive the rare selection
+- **WHEN** a fresh Vielä yhdet invite-page load does not receive the rare selection
 - **THEN** the regular background is shown until the page is reloaded
 
 #### Scenario: Rare background is selected
-- **WHEN** a fresh landing-page load receives the rare selection
+- **WHEN** a fresh Vielä yhdet invite-page load receives the rare selection
 - **THEN** the Bat-Signal background is shown until the page is reloaded
 
 ### Requirement: Host-controlled room background

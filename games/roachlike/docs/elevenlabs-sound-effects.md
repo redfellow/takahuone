@@ -4,7 +4,7 @@
 
 This document describes how to use ElevenLabs to create game-ready sound effects. It is based on the current public ElevenLabs overview and Sound Effects API documentation.
 
-In-game sound behavior is specified in [game-audio](../openspec/specs/game-audio/spec.md) (change `spec-visual-presentation-onboarding-and` archived and synced into specs; review, Git integration and acceptance pending).
+In-game sound behavior is specified in [game-audio](../../../openspec/specs/roachlike/game-audio/spec.md). See the [shipped audio credits](../SOURCES.md#sound-effects-by-elevenlabsio) for the noncommercial terms and attribution.
 
 ## Recommended Approach
 
@@ -191,12 +191,12 @@ For true one-shot effects, avoid a repeating loop. Use the `loop` option only fo
 
 ## Naming and Asset Storage
 
-Store generated audio under `apps/web/public/audio/` or another organized static-assets directory. Do not store secret keys or generated files under `secrets/`.
+Store generated audio under `games/roachlike/public/audio/` or another organized static-assets directory. Do not store secret keys or generated files under `secrets/`.
 
 Suggested naming scheme:
 
 ```text
-apps/web/public/audio/
+games/roachlike/public/audio/
 ├── card-flip-01.mp3
 ├── card-flip-02.mp3
 ├── challenge-resolve-01.mp3

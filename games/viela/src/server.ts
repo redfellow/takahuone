@@ -97,10 +97,13 @@ export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	activeSeat,
 	isEnded,
 	lastActionAt: match => match.turn.lastActionAt,
-	removeSeat: function (match, seatId, now) {
+	removeSeat: function (match, seatId, _random, now) {
 		const next = removeSeat(match, seatId, now);
 		const name = match.seats.find(seat => seat.id === seatId)?.name ?? "";
-		return { match: next, notice: next.endReason === "too-few-players" ? `${name} poistettiin. Pelaajia ei ole enää tarpeeksi.` : `${name} poistettiin pelistä.` };
+		if (next.endReason === "too-few-players") {
+			return { kind: "ended", match: next, notice: `${name} poistettiin. Pelaajia ei ole enää tarpeeksi.` };
+		}
+		return { kind: "removed", match: next, notice: `${name} poistettiin pelistä.` };
 	},
 	end: (match, now) => ({ match: endMatch(match, now), notice: "Isäntä sulki kapakan. Ei kuningasta tänä iltana." }),
 	skipTurn: (match, now) => ({ match: skipTurn(match, now), notice: "Vuoro ohitettiin." }),

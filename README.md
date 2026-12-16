@@ -5,6 +5,7 @@
 | Game | Players | |
 | --- | --- | --- |
 | [Vielä yhdet](games/viela/README.md) | 2–6 | A push-your-luck dice game: a pub crawl through Tampere |
+| [Örkkipokka](games/roachlike/README.md) | 2–6 | A bluffing card game based on Cockroach Poker |
 
 ![Vielä yhdet: eleven Tampere pubs, player coasters on their rounds, and the turn panel](games/viela/docs/screenshots/table-desktop.jpg)
 
@@ -47,7 +48,11 @@ Open **http://127.0.0.1:5174**, create a table and share its `/r/...` link. To p
 | `TAKAHUONE_DB` | `data/takahuone.sqlite` | SQLite database path; use an absolute path in deployment |
 | `TAKAHUONE_COUNTDOWN_MS` | `5000` | Lobby countdown before a match starts |
 | `TAKAHUONE_WEB_PORT` | `5174` | Vite development port |
-| `TAKAHUONE_TEST_DICE` | unset | Development and tests only: allows forcing dice; refused when `NODE_ENV=production` |
+| `TAKAHUONE_COMPUTER_DELAY_MS` | `4300` | Delay before an Örkkipokka computer player acts |
+| `TAKAHUONE_TEST_DICE` | unset | Set to `1` to enable Vielä test dice outside production |
+| `TAKAHUONE_HTTP_PORT` | `18890` | Host port exposed by Docker Compose |
+| `TAKAHUONE_RELEASE` | `dev` | Local Compose image tag (`takahuone:<tag>`) |
+| `TAKAHUONE_IMAGE` | chosen by the deploy command | Full tag or digest for the registry Compose override; set it explicitly when using the override directly |
 
 ## Deployment
 
@@ -55,25 +60,22 @@ Open **http://127.0.0.1:5174**, create a table and share its `/r/...` link. To p
 docker compose up -d --build
 ```
 
-The app answers on port 18890; set `TAKAHUONE_HTTP_PORT` to change it.
+The app answers on port 18890. For published images, see the [Takahuone release and deployment guide](games/roachlike/docs/releasing.md).
+
+### Moving from standalone Roachlike
+
+1. Leave standalone Roachlike running on port 18889. Start Takahuone separately on port 18890 with its own database volume.
+2. On Takahuone, verify the landing page, create and join a new Örkkipokka table, and check that your reverse proxy forwards both HTTP and Socket.IO traffic. See the [Nginx example](ops/nginx.conf.example).
+3. When no one is playing on the old service, switch its public route or reverse-proxy upstream from port 18889 to 18890. Share fresh Takahuone table links: old Roachlike matches, room links and history are not migrated.
+4. Keep the old deployment and database intact until the switch is accepted. To roll back, ensure the old service is running and point the route back to port 18889. It resumes against its unchanged database; Takahuone matches do not move back with the route.
+
+Takahuone deployments with the current Örkkipokka audio are noncommercial only. See [sound effects by elevenlabs.io](games/roachlike/SOURCES.md#sound-effects-by-elevenlabsio) for attribution and terms.
 
 ### Moving from the old Vielä yhdet deployment
 
-The Compose project, its volumes, the database file and the environment variables used to be named after Vielä yhdet. Rooms expire after 30 idle minutes, so the simplest move is to start empty: stop the old project when nobody is playing, then start this one.
+The previous Vielä yhdet deployment used its own Compose project, SQLite filename and `VIELA_` variables. Rooms expire after 30 idle minutes, so the simplest move is to start Takahuone empty after the old tables finish. Use the `TAKAHUONE_` settings above in the new deployment.
 
-```sh
-docker compose -p viela-yhdet down
-```
-
-To keep the open rooms, copy the old database into the new volume before the first start:
-
-```sh
-docker compose up --no-start --build
-docker run --rm -v viela-yhdet_game-data:/old:ro -v takahuone_game-data:/new alpine sh -c "cp /old/viela-yhdet.sqlite /new/takahuone.sqlite && chown 1000:1000 /new/takahuone.sqlite"
-docker compose up -d
-```
-
-Rename any variables you set from the old `VIELA_` prefix to `TAKAHUONE_`. The old volumes stay untouched, so going back means starting the old version again.
+Unlike the standalone Roachlike database, the old Vielä yhdet database is compatible. To carry over rooms, stop the old service, take a SQLite backup, and restore it as `/data/takahuone.sqlite` in the **new** volume before first start. Confirm the destination is empty and the restored file is writable by container UID 1000. Do not copy a live SQLite main file or overwrite an existing Takahuone database. Keep the old volume untouched so you can restart the old service if needed.
 
 ## Trust model
 
@@ -81,4 +83,4 @@ The app is made for a group of friends. Anyone with a table's link can join, and
 
 ## Licence
 
-The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). Game artwork and audio are not covered by that licence. Please do not reuse Vielä yhdet's assets; its [README](games/viela/README.md) names their sources. See [Roachlike asset credits — sound effects by elevenlabs.io](games/roachlike/SOURCES.md) for Roachlike's sources and terms.
+The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). Game artwork and audio are not covered by that licence. Please do not reuse Vielä yhdet's assets; its [README](games/viela/README.md) names their sources. See [Örkkipokka asset credits — sound effects by elevenlabs.io](games/roachlike/SOURCES.md) for sources and terms.

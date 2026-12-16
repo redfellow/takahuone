@@ -1,8 +1,9 @@
-// The part of Vielä yhdet that the app always loads: its name, its front page and its look. The lobby and the table are in ./room.
-import type { ReactElement } from "react";
-import { gameWeb, InternalLink } from "@takahuone/kit/web";
+// Vielä yhdet's game card and invite. The lobby and the table load from ./room.
+import { useEffect, useState, type ReactElement } from "react";
+import { gameWeb, InternalLink, Modal, type JoinPageProps } from "@takahuone/kit/web";
 import type { RoomView } from "../protocol";
-import { modeOf } from "../rules/index";
+import { MAX_SEATS, MIN_SEATS, modeOf } from "../rules/index";
+import { asset } from "./assets";
 import { FI } from "./strings.fi";
 import "@fontsource/alfa-slab-one/400.css";
 import "@fontsource/caveat/500.css";
@@ -21,13 +22,39 @@ function RulesHelp({ room }: { room?: RoomView }): ReactElement {
 		<p className="fineprint">{FI.rules.videoCall}</p></div>;
 }
 
+// One visit in a hundred finds the Bat-Signal over the pub.
+const inviteClass = Math.random() < 0.01 ? "landing landing--bat-signal" : "landing";
+
+function JoinPage({ name, setName, join, error }: JoinPageProps): ReactElement {
+	const [rules, setRules] = useState(false);
+	useEffect(function () { document.title = FI.brand.documentTitle; }, []);
+	return <div className={inviteClass}>
+		<header className="topbar"><Logo /><nav className="topbar__tools"><button className="button button--quiet" onClick={() => setRules(true)}>{FI.join.rules}</button></nav></header>
+		<main className="landing__main">
+			<div className="landing__copy">
+				<p className="eyebrow">{FI.join.eyebrow}</p><h1 className="landing__heading">{FI.join.heading}</h1><p className="lede">{FI.join.lede}</p>
+				<form className="join-form" onSubmit={function (event) { event.preventDefault(); join(); }}>
+					<label htmlFor="name">{FI.join.label}</label>
+					<div className="join-form__row"><input id="name" autoComplete="nickname" autoFocus required value={name} onChange={event => setName(event.target.value)} placeholder={FI.join.placeholder} /><button className="button button--primary" disabled={!name.trim()}>{FI.join.button}</button></div>
+					<p className="fineprint">{FI.join.accountNote}</p>
+				</form>
+				{error && <p role="alert" className="error">{error}</p>}
+			</div>
+			<div className="landing__art art-slot art-slot--hero" aria-hidden="true" />
+		</main>
+		<footer className="landing__footer"><span>{FI.join.credit}</span></footer>
+		{rules && <Modal close={() => setRules(false)}><RulesHelp /></Modal>}
+	</div>;
+}
+
 export const viela = gameWeb({
 	id: "viela",
 	rootClass: "viela",
 	documentTitle: FI.brand.documentTitle,
+	favicon: asset("art/favicon.svg"),
 	Logo,
 	RulesHelp,
-	// One visit in a hundred finds the Bat-Signal over the pub.
-	front: { ...FI.front, className: Math.random() < 0.01 ? "landing--bat-signal" : "" },
+	JoinPage,
+	card: { ...FI.picker, seats: { min: MIN_SEATS, max: MAX_SEATS }, image: asset("art/pint.svg") },
 	loadRoom: async () => (await import("./room")).room
 });

@@ -1,23 +1,33 @@
-/** The front page's Finnish copy. Each game brings its own name and introduction. */
+/** Takahuone's own Finnish copy. Each game supplies its card and invite page. */
 export const FI = {
+	brand: { name: "Takahuone" },
 	landing: {
+		eyebrow: "KAVEREIDEN PELIPÖYTÄ",
+		lede: "Ovi on auki. Valitse peli, kata pöytä ja kutsu kaverit mukaan.",
+		navigation: "Etusivun osiot",
+		gamesLink: "Pelit",
+		chooseGame: "Valitse peli",
 		createRoom: "Kokoa porukka",
 		creatingRoom: "Katetaan pöytää…",
 		resumeRoom: "Palaa edelliseen pöytään",
 		openRooms: "Avoimet pöydät",
+		noRooms: "Vielä ei ole avoimia pöytiä. Kokoa oma porukka.",
 		hostRoom: (name: string): string => `Isäntänä ${name}`,
-		roomPlayers: (count: number): string => `${count} pelaajaa`,
-		roomPlaying: "ilta käynnissä",
+		gamePlayers: (min: number, max: number): string => `${min}–${max} pelaajaa`,
+		roomPlayers: (count: number): string => count === 1 ? "1 pelaaja" : `${count} pelaajaa`,
+		roomPlaying: "peli käynnissä",
 		roomLobby: "odottaa porukkaa",
-		joinLabel: "Millä nimellä tilaat?",
+		nameLabel: "Millä nimellä pelaat?",
 		namePlaceholder: "Nimesi",
-		join: "Liity seuraan",
-		accountNote: "Ei tilejä. Nimi ja kutsulinkki riittävät.",
-		privacyNote: "Pöydät näkyvät oletuksena avoimien pöytien listalla. Isäntä voi tehdä pöydästä yksityisen.",
-		rules: "Miten pelataan?",
+		privacyNote: "Pöytä näkyy oletuksena avoimissa pöydissä. Voit tehdä siitä yksityisen aulassa.",
+		searchingRoom: "Etsitään pöytää…",
+		back: "Takaisin",
+		footer: "Kavereille, ilman käyttäjätilejä."
 	},
 	error: {
 		createRoom: "Pöydän luominen epäonnistui.",
 		connection: "Yhteysvirhe. Yritä uudelleen.",
-	},
+		roomMissing: "Pöytää ei löytynyt. Tarkista kutsulinkki.",
+		gameUnavailable: "Peliä ei voitu avata."
+	}
 } as const;

@@ -9,7 +9,7 @@
 	},
 	"workspaces": [
 		"apps/*",
-		"games/viela",
+		"games/*",
 		"packages/*"
 	],
 	"scripts": {
@@ -23,6 +23,9 @@
 		"build": "npm run build -w @takahuone/web",
 		"start": "npm run start -w @takahuone/server",
 		"backup": "tsx ops/backup.ts",
+		"deploy:dev": "sh ops/deploy-image.sh dev",
+		"deploy:version": "sh ops/deploy-image.sh version",
+		"deploy:image": "sh ops/deploy-image.sh image",
 		"portraits": "tsx games/viela/ops/portrait-heads.ts"
 	},
 	"dependencies": {

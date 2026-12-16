@@ -283,15 +283,18 @@ test("the phone layout has no horizontal scroll and keeps the controls reachable
 	finally { await phone.context.close(); await desktop.context.close(); }
 });
 
-test("the rules help opens from the landing page and an unknown room says so", async function ({ page }) {
-	await page.goto("/");
+test("the rules help opens from a Vielä yhdet invite and an unknown room says so", async function ({ page, request }) {
+	const roomId = await createRoom(request);
+	await page.goto(`/r/${roomId}`);
 	await page.getByRole("button", { name: "Miten pelataan?" }).click();
-	await expect(page.getByRole("dialog")).toContainText("Kapakkakierroksen säännöt");
+	const rules = page.getByRole("dialog");
+	await expect(rules).toContainText("Kapakkakierroksen säännöt");
 	await page.keyboard.press("Escape");
+	await expect(rules).toBeHidden();
 	await page.goto("/r/ei-ole-tallaista");
-	await page.getByLabel("Millä nimellä tilaat?").fill("Eksynyt");
-	await page.getByRole("button", { name: "Liity seuraan" }).click();
 	await expect(page.getByRole("heading", { name: "Pöytää ei löytynyt. Tarkista kutsulinkki." })).toBeVisible();
+	await page.getByRole("link", { name: "Takaisin" }).click();
+	await expect(page.getByRole("button", { name: "Kokoa porukka" })).toBeVisible();
 });
 
 test("the host copies the invite link and ends a match early, and reduced motion follows the system setting", async function ({ browser, request }) {

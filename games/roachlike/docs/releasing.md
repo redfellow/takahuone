@@ -1,84 +1,37 @@
-# Release Guide
+# Takahuone Release Guide
 
-Publishing and deployment are separate steps. GitHub builds the image; the deployment machine explicitly chooses when to start it.
+This guide applies to the shared Takahuone image, which hosts both Vielä yhdet and Roachlike. Publishing an image does not change a running deployment. Work from the repository root.
 
-## Development Release
+The image is `ghcr.io/redfellow/takahuone`. The [Container image workflow](../../../.github/workflows/container.yml) builds, smoke-tests and publishes it. The [deployment helper](../../../ops/deploy-image.sh) uses [the registry Compose override](../../../compose.registry.yaml) (Compose 2.24.4 or newer) to pull the selected image, recreate the container and wait for it to be healthy. If GHCR access requires authentication, configure Docker credentials on the deployment machine first; run the helper in an interactive terminal if the `pass` credential store needs a GPG passphrase. Use `--dry-run` after npm's `--` to render the selected Compose configuration without deploying.
 
-Use this for a test build without a Git tag or GitHub Release.
+## Development image
 
-### Publish
+Updates to `development` publish `:dev` and a commit-specific `:dev-<commit-sha>` tag. For a merged revision on `main`, select **Actions → Container image → Run workflow**, choose `main`, and enable **publish** to publish those development tags. Leaving it off builds and smoke-tests without publishing.
 
-1. Commit and push the intended code to `main`.
-2. Open **GitHub → Actions → Publish container**.
-3. Select **Run workflow**, choose `main`, and run it.
-4. Wait for the workflow to finish successfully.
-
-The workflow publishes the newest development image as `:dev`.
-
-### Deploy
-
-In an interactive terminal on the deployment machine:
+To deploy the current development image:
 
 ```sh
 npm run deploy:dev
 ```
 
-If the private GHCR login is protected by the Docker `pass` credential store, the helper pauses for the GPG passphrase before pulling. It then recreates the game container, waits for it to become healthy, and prints the running image.
+## Versioned image
 
-## Versioned Release
-
-Use this for a named release such as `0.9.0`.
-
-### Prepare
-
-Start from a clean, current `main` branch:
+Update the root `package.json` version and matching `package-lock.json` through a pull request. After it lands on `main`, publish a non-prerelease GitHub Release with a matching `vMAJOR.MINOR.PATCH` tag on that commit. Wait for the **Container image** workflow to publish the version tag and update `:stable`. For example, to deploy a published `v0.1.0`:
 
 ```sh
-npm run release:prepare -- 0.9.0
-npm run check
-git add package.json package-lock.json
-git commit -m "[CHORE] Prepare v0.9.0 release"
-git push origin main
+npm run deploy:version -- 0.1.0
 ```
 
-### Publish
-
-1. Open **GitHub → Releases → Draft a new release**.
-2. Create the tag `v0.9.0` from `main`.
-3. Use `v0.9.0` as the release title.
-4. Publish the release.
-5. Wait for the automatically started **Publish container** workflow to finish successfully.
-
-The package version, Git tag, GitHub Release, and container version should all match.
-
-### Deploy
-
-In an interactive terminal on the deployment machine:
+Use a published tag or digest for repeatable deployments. To deploy an exact development build, substitute the full commit SHA from the workflow run:
 
 ```sh
-npm run deploy:version -- 0.9.0
+npm run deploy:image -- ghcr.io/redfellow/takahuone:dev-COMMIT_SHA
 ```
 
-## Roll Back
+## Verify and roll back
 
-Deploy an earlier version using the same command:
+Back up the Takahuone database before an upgrade. After deploying, check `/api/health`, load the landing page through the public route, and verify that both games can create and join tables. To roll back a Takahuone upgrade, redeploy the previous tag or digest. If the upgrade changed the database schema, stop the running container and restore a compatible backup before deploying the previous version. Writes made after that backup will not be in the restored database.
 
-```sh
-npm run deploy:version -- 0.8.0
-```
+For the first switch from the old standalone Roachlike, follow the [side-by-side cutover and rollback instructions](../../../README.md#moving-from-standalone-roachlike) instead. Do not mount the standalone database in Takahuone.
 
-Restore the matching database backup too if the newer release changed the database schema.
-
-## Advanced: Exact Image
-
-Normal releases do not need this. To deploy a commit-specific tag or digest while diagnosing a problem:
-
-```sh
-npm run deploy:image -- ghcr.io/redfellow/roachlike-poker:dev-COMMIT_SHA
-```
-
-## Important Details
-
-- Pulling an image alone does not restart the game. The deployment commands pull and recreate it together.
-- Plain `docker compose up` uses the local image definition. Use the npm deployment commands for published images.
-- Running **Publish container** manually creates a development build. Publishing a GitHub Release creates the matching versioned build.
+The shipped [sound effects by elevenlabs.io](../SOURCES.md#sound-effects-by-elevenlabsio) are for noncommercial use only; keep that attribution with deployed copies.

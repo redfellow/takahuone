@@ -22,6 +22,9 @@ export const commandSchema = z.object({
 		z.object({ kind: z.literal("end") }),
 		z.object({ kind: z.literal("close-lobby") }),
 		z.object({ kind: z.literal("remove"), seatId: id }),
+		z.object({ kind: z.literal("request-seat"), seatId: id }),
+		z.object({ kind: z.literal("vote"), approve: z.boolean() }),
+		z.object({ kind: z.literal("add-computer") }),
 		z.object({ kind: z.literal("skip-turn") })
 	])
 });
@@ -32,16 +35,19 @@ export type RoomAction<Action = unknown, Choice = unknown> =
 	| { kind: "game"; action: Action }
 	| { kind: "choice"; choice: Choice };
 export const joinSchema = z.object({ roomId: id, name: nameSchema, token: z.string().max(200).optional() });
-export const createRoomSchema = z.object({ gameId: id.optional() });
+export const createRoomSchema = z.object({ gameId: id.refine(value => value.trim().length > 0) });
 
-export interface MemberView { id: string; name: string; online: boolean; seated: boolean; ready: boolean }
+export interface MemberView { id: string; name: string; online: boolean; seated: boolean; ready: boolean; computer: boolean }
+export interface VoteView { seatId: string; requesterId: string; voters: string[]; approvals: string[]; rejected: string[] }
 export interface SeatLimits { readonly min: number; readonly max: number }
 /** One person's view of a room. `match` and `lobby` hold what the room's game has prepared for that person; `running` is false once the match has ended. */
 export interface RoomView<MatchView = unknown, LobbyView = unknown> {
 	id: string; gameId: string; revision: number; me: string; hostId: string; members: MemberView[]; seats: SeatLimits;
 	countdownAt: number | null; match: MatchView | null; running: boolean; lobby: LobbyView; readyKey: string; open: boolean; notice: string; serverTime: number;
+	waitingSeatId: string | null; vote: VoteView | null; promptAt: number | null;
 }
-export interface OpenRoomView { id: string; hostName: string; seatedCount: number; spectatorCount: number; playing: boolean }
+export interface OpenRoomView { id: string; gameId: string; hostName: string; seatedCount: number; spectatorCount: number; playing: boolean }
+export interface RoomInfo { id: string; gameId: string; appearance?: unknown }
 export type Reply = { ok: true; token?: string } | { ok: false; error: string };
 /** Milliseconds of inactivity after which the host may skip an online player's turn. */
 export const SKIP_AFTER_MS = 60000;

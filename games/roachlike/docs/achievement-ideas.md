@@ -2,7 +2,7 @@
 
 Status: keep this set and tone. This is the maximum permitted level of filth; do not intensify it. Match-only; no effect on defeat rules.
 
-Requirements (attribution, ties, leaderboard minimums, award conditions and copy for both themes) are specified in the pending OpenSpec change [match-achievements spec](../openspec/changes/spec-match-achievements-and-predictions/specs/match-achievements/spec.md), which follows the current implementation. After integration they move to `openspec/specs/match-achievements/spec.md`.
+For attribution, ties, leaderboard minimums, award conditions and copy for both themes, see the [match-achievements spec](../../../openspec/specs/roachlike/match-achievements/spec.md).
 
 Naming history: Oraakkeli peräsuolesta replaces Ajatustenlukija (other renames are noted in the table below). Hautausurakoitsija and Tyhjä käsi, kylmä perse were proposed here and now match the spec.
 

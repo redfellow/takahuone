@@ -4,7 +4,7 @@ The Takahuone GPL licence applies to Roachlike's source code, not to the assets 
 
 ## Sound effects by elevenlabs.io
 
-The [October 9, 2026 review takes](conceptart/audio-review-2026-10-09/) were generated on the ElevenLabs free plan with `eleven_text_to_sound_v2`. The [generation record](docs/audio-review-candidates.json) lists the prompts, settings, and the nine copies shipped in `apps/web/public/audio/`:
+The [October 9, 2026 review takes](conceptart/audio-review-2026-10-09/) were generated on the ElevenLabs free plan with `eleven_text_to_sound_v2`. The [generation record](docs/audio-review-candidates.json) lists the prompts, settings, and the nine copies shipped in [`public/audio/`](public/audio/):
 
 | Shipped file | Review take |
 | --- | --- |
