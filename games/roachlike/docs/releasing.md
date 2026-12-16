@@ -32,6 +32,4 @@ npm run deploy:image -- ghcr.io/redfellow/takahuone:dev-COMMIT_SHA
 
 Back up the Takahuone database before an upgrade. After deploying, check `/api/health`, load the landing page through the public route, and verify that both games can create and join tables. To roll back a Takahuone upgrade, redeploy the previous tag or digest. If the upgrade changed the database schema, stop the running container and restore a compatible backup before deploying the previous version. Writes made after that backup will not be in the restored database.
 
-For the first switch from the old standalone Roachlike, follow the [side-by-side cutover and rollback instructions](../../../README.md#moving-from-standalone-roachlike) instead. Do not mount the standalone database in Takahuone.
-
 The shipped [sound effects by elevenlabs.io](../SOURCES.md#sound-effects-by-elevenlabsio) are for noncommercial use only; keep that attribution with deployed copies.

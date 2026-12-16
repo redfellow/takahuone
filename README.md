@@ -64,20 +64,13 @@ docker compose up -d --build
 
 The app answers on port 18890. For published images, see the [Takahuone release and deployment guide](games/roachlike/docs/releasing.md).
 
-### Moving from standalone Roachlike
-
-1. Leave standalone Roachlike running on port 18889. Start Takahuone separately on port 18890 with its own database volume.
-2. On Takahuone, verify the landing page, create and join a new Örkkipokka table, and check that your reverse proxy forwards both HTTP and Socket.IO traffic. See the [Nginx example](ops/nginx.conf.example).
-3. When no one is playing on the old service, switch its public route or reverse-proxy upstream from port 18889 to 18890. Share fresh Takahuone table links: old Roachlike matches, room links and history are not migrated.
-4. Keep the old deployment and database intact until the switch is accepted. To roll back, ensure the old service is running and point the route back to port 18889. It resumes against its unchanged database; Takahuone matches do not move back with the route.
-
 Takahuone deployments with the current Örkkipokka audio are noncommercial only. See [sound effects by elevenlabs.io](games/roachlike/SOURCES.md#sound-effects-by-elevenlabsio) for attribution and terms.
 
 ### Moving from the old Vielä yhdet deployment
 
 The previous Vielä yhdet deployment used its own Compose project, SQLite filename and `VIELA_` variables. Rooms expire after 30 idle minutes, so the simplest move is to start Takahuone empty after the old tables finish. Use the `TAKAHUONE_` settings above in the new deployment.
 
-Unlike the standalone Roachlike database, the old Vielä yhdet database is compatible. To carry over rooms, stop the old service, take a SQLite backup, and restore it as `/data/takahuone.sqlite` in the **new** volume before first start. Confirm the destination is empty and the restored file is writable by container UID 1000. Do not copy a live SQLite main file or overwrite an existing Takahuone database. Keep the old volume untouched so you can restart the old service if needed.
+The old Vielä yhdet database is compatible. To carry over rooms, stop the old service, take a SQLite backup, and restore it as `/data/takahuone.sqlite` in the **new** volume before first start. Confirm the destination is empty and the restored file is writable by container UID 1000. Do not copy a live SQLite main file or overwrite an existing Takahuone database. Keep the old volume untouched so you can restart the old service if needed.
 
 ## Trust model
 
