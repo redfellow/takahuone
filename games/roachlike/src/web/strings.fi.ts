@@ -130,7 +130,6 @@ export const FI = {
 		muted: "Äänet päälle",
 		mute: "Mykistä äänet",
 		mutedShort: "♪ pois",
-		soundLabel: "Äänet",
 		rules: "Säännöt",
 		history: "Historia",
 		privateTable: "YKSITYINEN PÖYTÄ",

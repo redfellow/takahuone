@@ -8,6 +8,11 @@
 	--ink: #fff1d8;
 	--ink-muted: #dec6a7;
 	--accent: #f3bc61;
+	--room-control-accent: var(--accent);
+	--room-control-ink: var(--ink);
+	--room-control-muted: var(--ink-muted);
+	--room-control-radius: var(--radius);
+	--room-control-surface: var(--surface-raised);
 	--accent-ink: #27170e;
 	--danger: #ed977e;
 	--ready: #a7cb9e;
@@ -153,26 +158,14 @@
 	.dot--offline { background: var(--danger); }
 
 	.topbar {
-		display: flex;
-		flex-wrap: wrap;
-		justify-content: space-between;
-		align-items: center;
-		gap: 0.6rem 1rem;
-		padding: 0.7rem clamp(0.75rem, 3vw, 2rem);
-		border-bottom: 1px solid var(--line);
 		background: var(--bar);
 		box-shadow: 0 3px rgb(10 5 4 / 0.22);
 	}
 
-	.topbar__tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
 	.topbar__status { color: var(--ink-muted); font-size: 0.8rem; }
 	.topbar__background { margin: 0 0.25rem; font-size: 0.8rem; }
 	.topbar__mode { padding: 0.15rem 0.55rem; border: 1px solid var(--accent); border-radius: 999px; color: #ffe0a2; font-size: 0.8rem; font-weight: 700; }
 	.topbar__sound--off { color: var(--ink-muted); }
-	.sound-settings { display: grid; gap: 0.25rem; margin: 0.5rem 0; }
-	.sound-settings .check { margin: 0; }
-	.sound-settings__volume { display: grid; gap: 0.2rem; font-size: 0.85rem; }
-	.sound-settings__volume input { width: min(100%, 14rem); accent-color: var(--accent); }
 
 	.logo {
 		display: inline-block;
@@ -488,41 +481,6 @@
 		background: var(--surface);
 		box-shadow: var(--shadow);
 	}
-	.lobby__invite { display: grid; gap: 0.4rem; margin-top: 0; }
-	.lobby__invite > span { color: var(--ink-muted); font-size: 0.8rem; }
-	.lobby__invite > span:first-child { color: var(--ink); font-weight: 750; }
-	.lobby__invite-link {
-		position: relative;
-		min-width: 0;
-		min-height: 44px;
-		padding: 0.55rem 2.2rem 0.55rem 0.65rem;
-		border: 1px solid var(--line);
-		border-radius: var(--radius);
-		background: linear-gradient(160deg, var(--surface-raised), var(--surface));
-		color: var(--ink);
-		font: inherit;
-		text-align: start;
-		user-select: text;
-		cursor: copy;
-	}
-	.lobby__invite-link code { display: flex; line-height: 1.35; white-space: nowrap; }
-	.lobby__invite-start { overflow: hidden; min-width: 3ch; text-overflow: ellipsis; }
-	.lobby__invite-end { display: flex; justify-content: flex-end; overflow: hidden; min-width: 0; }
-	.lobby__invite-link::before, .lobby__invite-link::after {
-		position: absolute;
-		top: 50%;
-		right: 0.7rem;
-		width: 0.55rem;
-		height: 0.65rem;
-		border: 1px solid var(--accent);
-		border-radius: 2px;
-		background: var(--surface-raised);
-		content: "";
-		transform: translateY(calc(-50% + 2px));
-	}
-	.lobby__invite-link::before { transform: translate(-3px, calc(-50% - 2px)); }
-	.lobby__invite-link:is(:hover, :focus-visible) { border-color: var(--accent); }
-	.lobby__invite-state { min-height: 1.2em; }
 	.lobby__spectators { margin-top: 1.75rem; color: var(--ink-muted); }
 	.countdown { display: flex; align-items: baseline; gap: 0.75rem; margin-top: 1rem; }
 	.countdown strong { color: var(--accent); font-family: var(--display); font-size: 3rem; }
@@ -1227,6 +1185,7 @@
 			padding-block: 0.5rem;
 		}
 		.table--ended { grid-template-areas: "king king" "board controls" "players players" "recap recap"; }
+		.board { scroll-margin-block-start: 1px; }
 		.turn-controls {
 			position: sticky;
 			top: 0.5rem;

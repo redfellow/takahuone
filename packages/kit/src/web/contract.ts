@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import type { MemberView, RoomAction, RoomView, SeatLimits } from "../protocol";
-import type { SoundSettingsProps } from "./ui";
 
 /** What a game's lobby controls and top bar get from the room. */
 export interface ControlProps<Match = unknown, Lobby = unknown, Action = unknown, Choice = unknown> {
@@ -42,9 +41,9 @@ export interface GameRoom<Match = unknown, Lobby = unknown, Action = unknown, Ch
 	readonly Table: ComponentType<TableProps<Match, Lobby, Action, Choice>>;
 	/** A hook that returns more class names for the page, or an empty string. */
 	readonly useRoomClass: (room: RoomView<Match, Lobby>) => string;
-	/** Games with a dedicated top-bar sound control can replace the kit's toggle and settings. */
-	readonly SoundControl?: ComponentType<SoundSettingsProps>;
 	readonly sound: {
+		/** A slider with a zero setting is the only audio control for these games. */
+		readonly volumeOnly?: boolean;
 		readonly defaultVolume?: number;
 		readonly countdownOnShow?: boolean;
 		setEnabled(enabled: boolean): void;

@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import type { RoomInfo, RoomView } from "../protocol";
 import type { GameRoom, GameWeb } from "./contract";
+import { InviteCopy } from "./InviteCopy";
 import { Lobby } from "./Lobby";
 import { FI } from "./strings.fi";
-import { InternalLink, Modal, SoundSettings, useConfirmation, useNumberPreference, usePreference } from "./ui";
+import { InternalLink, Modal, SoundSettings, SoundVolume, useConfirmation, useNumberPreference, usePreference } from "./ui";
 import { useRoomSession, type RoomSession } from "./useRoomSession";
 
 /** Opens a room with its own game. Public appearance gives visitors the right logo even before join is acknowledged. */
@@ -39,14 +40,13 @@ function OpenRoom({ web, game, room, session }: { web: GameWeb; game: GameRoom; 
 	const changingRoomSetting = connected && (pending === "choice" || pending === "set-open");
 	const controls = { room, command, busy, changingRoomSetting };
 	const [rules, setRules] = useState(false);
-	const [copied, setCopied] = useState<"header" | "lobby" | null>(null);
 	const [askConfirmation, confirmationDialog] = useConfirmation();
 	const [reduced, setReduced] = usePreference(`${web.id}:reduced`, matchMedia("(prefers-reduced-motion: reduce)").matches);
 	const [sound, setSound] = usePreference(`${web.id}:sound`, true);
 	const [volume, setVolume] = useNumberPreference(`${web.id}:volume`, game.sound.defaultVolume ?? 0.6);
 	useEffect(function () { game.sound.setVolume(volume); game.sound.setEnabled(sound); }, [game, sound, volume]);
 	const soundSettings = { sound, setSound, volume, setVolume };
-	const SoundControl = game.SoundControl;
+	const volumeOnly = game.sound.volumeOnly;
 	// Only the lobby countdown ticks. The deadline check also covers the first display after a long-idle lobby.
 	const countdownAt = room.match === null ? room.countdownAt : null;
 	const [clock, setClock] = useState<{ deadline: number; time: number } | null>(null);
@@ -78,31 +78,26 @@ function OpenRoom({ web, game, room, session }: { web: GameWeb; game: GameRoom; 
 		if (started && wasCounting.current) { game.sound.start?.(); }
 		wasCounting.current = countdownAt !== null;
 	}, [game, started, countdownAt]);
-	async function copyLink(from: "header" | "lobby"): Promise<void> {
-		const link = `${location.origin}/r/${room.id}`;
-		try { await navigator.clipboard.writeText(link); setCopied(from); setTimeout(() => setCopied(null), 2000); }
-		catch { setError(FI.error.copyLink(link)); }
-	}
 	const host = room.hostId === room.me;
 	const roomClass = game.useRoomClass(room);
 	const status = connected ? room.open ? FI.session.openTable : FI.session.privateTable : FI.session.reconnecting;
 	return <div className={`app${room.match !== null ? " app--game" : ""}${changingRoomSetting ? " app--changing-room-setting" : ""}${reduced ? " app--reduced" : ""}${roomClass && ` ${roomClass}`}`}>
-		<header className="topbar"><web.Logo room={room} /><nav className="topbar__tools">
+		<header className="topbar room-topbar"><web.Logo room={room} /><nav className="topbar__tools">
 			<span className="topbar__status"><i className={`dot${connected ? "" : " dot--offline"}`} />{status}</span>
 			<game.TopbarItems {...controls} />
-			{SoundControl ? <SoundControl {...soundSettings} />
-				: <button type="button" className={`button button--quiet button--compact topbar__sound${sound ? "" : " topbar__sound--off"}`} aria-pressed={sound} title={sound ? FI.common.soundOn : FI.common.soundOff}
-					onClick={() => setSound(!sound)}><span aria-hidden="true">{sound ? "🔊" : "🔇"}</span> {FI.common.sound}</button>}
-			<button onClick={() => void copyLink("header")} className="button button--quiet button--compact">{copied === "header" ? FI.session.linkCopied : FI.session.copyInvite}</button>
+			{!volumeOnly && <button type="button" className={`button button--quiet button--compact topbar__sound${sound ? "" : " topbar__sound--off"}`} aria-pressed={sound} title={sound ? FI.common.soundOn : FI.common.soundOff}
+				onClick={() => setSound(!sound)}><span aria-hidden="true">{sound ? "🔊" : "🔇"}</span> {FI.common.sound}</button>}
+			<SoundVolume volume={volume} setVolume={setVolume} compact showLabel={volumeOnly} disabled={!volumeOnly && !sound} />
+			<InviteCopy roomId={room.id} onError={setError} compact />
 			<button className="button button--quiet button--compact" onClick={() => setRules(true)}>{FI.common.rules}</button>
 			{host && room.running && <button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.session.confirmEnd, function () { void command({ kind: "end" }); }); }}>{FI.session.stopGame}</button>}
 		</nav></header>
 		{error && <div role="alert" className="error error--banner">{error}<button aria-label={FI.common.close} onClick={() => setError("")}>✕</button></div>}
 		{!connected && <div className="error error--banner">{FI.session.connectionLost}</div>}
 		{room.match !== null ? <game.Table room={room} command={command} busy={busy} reduced={reduced} serverOffset={session.serverOffset} askConfirmation={askConfirmation} />
-			: <Lobby game={game} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} soundSettings={soundSettings} copied={copied === "lobby"} copyLink={() => void copyLink("lobby")} />}
+			: <Lobby game={game} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} soundSettings={soundSettings} onError={setError} />}
 		<footer className="app__footer"><span aria-live="polite">{room.notice}</span>{game.footerCredit && <small className="app__credit">{game.footerCredit}</small>}</footer>
-		{rules && <Modal close={() => setRules(false)}><web.RulesHelp room={room} /><label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> {FI.common.reducedMotion}</label>{!SoundControl && <SoundSettings {...soundSettings} />}</Modal>}
+		{rules && <Modal close={() => setRules(false)}><web.RulesHelp room={room} /><label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> {FI.common.reducedMotion}</label>{!volumeOnly && <SoundSettings {...soundSettings} />}</Modal>}
 		{confirmationDialog}
 	</div>;
 }

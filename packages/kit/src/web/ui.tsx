@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactElement, type ReactNode } from "react";
 import { FI } from "./strings.fi";
+import "./room-controls.css";
 
 export function stored(key: string, fallback = ""): string { return localStorage.getItem(key) ?? fallback; }
 /** The name this browser used in `roomId`, or else the last name it used anywhere, to prefill a new room. */
@@ -51,13 +52,21 @@ export function useNumberPreference(key: string, fallback: number): [number, (va
 }
 
 export interface SoundSettingsProps { sound: boolean; setSound: (value: boolean) => void; volume: number; setVolume: (value: number) => void }
+export function SoundVolume({ volume, setVolume, compact = false, showLabel = true, disabled = false }: Pick<SoundSettingsProps, "volume" | "setVolume"> & { compact?: boolean; showLabel?: boolean; disabled?: boolean }): ReactElement {
+	const level = Math.round(Math.max(0, Math.min(1, volume)) * 100);
+	const label = compact ? FI.common.sound : FI.common.volume;
+	return <label className={`sound-volume${compact ? " sound-volume--compact" : ""}`}>
+		{showLabel && <span>{label}</span>}
+		<input type="range" min={0} max={100} step={5} value={level} disabled={disabled} aria-label={label} onChange={event => setVolume(Number(event.target.value) / 100)} />
+		<output aria-hidden="true">{level}%</output>
+	</label>;
+}
+
 /** The player's own sound settings, shown wherever the reduced-motion setting is. */
 export function SoundSettings({ sound, setSound, volume, setVolume }: SoundSettingsProps): ReactElement {
 	return <div className="sound-settings">
 		<label className="check"><input type="checkbox" checked={sound} onChange={e => setSound(e.target.checked)} /> {FI.common.sound}</label>
-		<label className="sound-settings__volume">{FI.common.volume}
-			<input type="range" min={0} max={1} step={0.05} value={volume} disabled={!sound} onChange={e => setVolume(Number(e.target.value))} />
-		</label>
+		<SoundVolume volume={volume} setVolume={setVolume} disabled={!sound} />
 	</div>;
 }
 

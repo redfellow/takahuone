@@ -309,12 +309,12 @@ test("the host copies the invite link and ends a match early, and reduced motion
 		// The lobby's own invite link copies too, by keyboard as well as by click.
 		await guest.context.grantPermissions(["clipboard-read", "clipboard-write"]);
 		await guest.page.evaluate(async function () { await navigator.clipboard.writeText(""); });
-		const invite = guest.page.locator(".lobby__invite-link");
+		const invite = guest.page.locator(".invite-copy__button");
 		await invite.focus();
 		await guest.page.keyboard.press("Enter");
-		await expect(guest.page.locator(".lobby__invite")).toContainText("Kopioitu!");
+		await expect(guest.page.locator(".invite-copy")).toContainText("Kopioitu!");
 		expect(await guest.page.evaluate(async function () { return await navigator.clipboard.readText(); })).toMatch(new RegExp(`/r/${roomId}$`));
-		await expect(guest.page.locator(".lobby__invite")).not.toContainText("Kopioitu!", { timeout: 4000 });
+		await expect(guest.page.locator(".invite-copy")).not.toContainText("Kopioitu!", { timeout: 4000 });
 		await guest.page.evaluate(async function () { await navigator.clipboard.writeText(""); });
 		await invite.click();
 		expect(await guest.page.evaluate(async function () { return await navigator.clipboard.readText(); })).toMatch(new RegExp(`/r/${roomId}$`));

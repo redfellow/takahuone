@@ -6,7 +6,6 @@ import { PlayerAvatar } from "./Avatar";
 import { History } from "./History";
 import { LobbyCardPreview, ThemeSelector } from "./LobbyThemes";
 import { playSound, roomSound, SOUNDS } from "./sound";
-import { SoundVolume } from "./SoundVolume";
 import { FI } from "./strings.fi";
 import { Table, type MatchTableProps } from "./Table";
 import { AVAILABLE_THEMES, themeFor, useThemeDocument } from "./themes";
@@ -101,7 +100,6 @@ export const room = gameRoom<GameView, LobbyView, GameAction, LobbyChoice>({
 	TopbarItems,
 	Table: MatchTable,
 	useRoomClass,
-	SoundControl: SoundVolume,
 	sound: roomSound,
 	footerCredit: FI.credit.sound
 });

@@ -27,6 +27,8 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 	await expect(picker).toBeVisible();
 
 	const sections = page.getByRole("navigation", { name: "Etusivun osiot" });
+	await expect(sections.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/redfellow/takahuone");
+	await expect(page.locator(".front__footer")).toContainText("v1.0.0");
 	await tabTo(page, sections.getByRole("link", { name: "Pelit", exact: true }));
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/#pelit$/);
@@ -65,6 +67,29 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 		await expect(roachHost.locator(".app")).toHaveClass(/theme--herrasmiespokeri/);
 		const roachInvite = new URL(roachHost.url()).pathname;
 
+		const vielaHeader = page.locator(".room-topbar");
+		const roachHeader = roachHost.locator(".room-topbar");
+		expect((await roachHeader.boundingBox())!.height).toBe((await vielaHeader.boundingBox())!.height);
+		await roachContext.grantPermissions(["clipboard-read", "clipboard-write"]);
+		const inviteButton = roachHeader.getByRole("button", { name: "Kopioi kutsulinkki" });
+		await inviteButton.click();
+		const copied = roachHeader.getByRole("button", { name: "Linkki kopioitu!" });
+		await expect(copied).toHaveAttribute("data-copied", "true");
+		await expect(copied).toHaveCSS("border-top-color", "rgb(208, 169, 78)");
+		expect(await roachHost.evaluate(() => navigator.clipboard.readText())).toBe(roachHost.url());
+		await roachHost.screenshot({ path: testInfo.outputPath("roachlike-lobby.png"), fullPage: true, animations: "disabled" });
+		await expect(inviteButton).toHaveAttribute("data-copied", "false", { timeout: 4000 });
+		await roachHost.evaluate(function () {
+			Object.defineProperty(navigator.clipboard, "writeText", {
+				configurable: true,
+				value: function () { return Promise.reject(new Error("Clipboard blocked")); }
+			});
+		});
+		await inviteButton.click();
+		await expect(roachHost.getByRole("alert")).toContainText(roachHost.url());
+		await expect(inviteButton).toHaveAttribute("data-copied", "false");
+		await page.screenshot({ path: testInfo.outputPath("viela-lobby.png"), fullPage: true, animations: "disabled" });
+
 		const roachGuest = await context.newPage();
 		await roachGuest.goto("/");
 		await expect(roachGuest.getByRole("heading", { name: "Avoimet pöydät" })).toBeVisible();
@@ -93,6 +118,15 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 		await expect(vielaGuest.getByRole("textbox", { name: "Millä nimellä tilaat?" })).toHaveValue("Reiska Takahuone");
 		await expect(vielaGuest.getByRole("button", { name: "Liity seuraan", exact: true })).toBeEnabled();
 		await expect(gamePicker(vielaGuest)).toHaveCount(0);
+		const volume = vielaGuest.locator(".room-topbar").getByRole("slider", { name: "Äänet" });
+		await expect(volume).toHaveValue("60");
+		await volume.press("ArrowRight");
+		await expect(volume).toHaveValue("65");
+		await vielaGuest.getByRole("button", { name: "Liity seuraan", exact: true }).click();
+		await expect(vielaGuest.getByRole("heading", { name: "Kuka lähtee kierrokselle?" })).toBeVisible();
+		await expect(volume).toHaveValue("65");
+		await vielaGuest.reload();
+		await expect(volume).toHaveValue("65");
 	}
 	finally { await roachContext.close(); }
 });
@@ -130,5 +164,8 @@ test.describe("Takahuone on a phone", function () {
 		await page.screenshot({ path: testInfo.outputPath("takahuone-mobile-reduced-motion.png"), fullPage: true });
 		await create.tap();
 		await expect(page.getByRole("heading", { name: "Pöytä on katettu." })).toBeVisible();
+		await expect(page.locator(".room-topbar").getByRole("slider", { name: "Äänet" })).toBeVisible();
+		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
+		await page.screenshot({ path: testInfo.outputPath("roachlike-lobby-phone.png"), fullPage: true });
 	});
 });
