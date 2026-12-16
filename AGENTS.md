@@ -8,7 +8,7 @@ This is the shared instruction file for every coding agent working here. Codex r
 - Every change goes through a pull request. Branch from an up-to-date `main`, push the branch and open a PR. Never push to `main`.
 - A PR explains its purpose, lists the validation that was run, and includes screenshots for interface changes.
 - Leave other people's branches and PRs alone unless the user asks you to work on them. Contributors may be adding commits to them.
-- Before every commit, propose the commit message and wait for the user's approval. Use an uppercase Conventional Commits type in brackets, such as `[FEAT] Add game setup` or `[FIX] Validate player count`.
+- When the user authorizes committing changes to an existing PR, commit without asking for separate approval of the commit message. For other commits, propose the message and wait for approval. Use an uppercase Conventional Commits type in brackets, such as `[FEAT] Add game setup` or `[FIX] Validate player count`.
 - Commits never carry a `Co-authored-by` line for an assistant, whatever an agent's own defaults say.
 - Only run `npm run build` when the user asks for it.
 - Requirements go into OpenSpec changes, not into README or docs (see Specifications).
