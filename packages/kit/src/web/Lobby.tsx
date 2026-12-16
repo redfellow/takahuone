@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 import type { ControlProps, GameRoom } from "./contract";
+import { InviteCopy } from "./InviteCopy";
 import { FI } from "./strings.fi";
 import { SoundSettings, type SoundSettingsProps } from "./ui";
 
@@ -7,18 +8,16 @@ interface LobbyProps extends ControlProps {
 	game: GameRoom; time: number;
 	askConfirmation: (question: string, accept: () => void) => void; reduced: boolean; setReduced: (value: boolean) => void;
 	soundSettings: SoundSettingsProps;
-	copied: boolean; copyLink: () => void;
+	onError: (message: string) => void;
 }
 /** The lobby every game shares. The game fills in the members' badges, its own choices and its texts. */
-export function Lobby({ game, room, command, busy, changingRoomSetting, time, askConfirmation, reduced, setReduced, soundSettings, copied, copyLink }: LobbyProps): ReactElement {
+export function Lobby({ game, room, command, busy, changingRoomSetting, time, askConfirmation, reduced, setReduced, soundSettings, onError }: LobbyProps): ReactElement {
 	const { Badge, LobbyActions, PlayerChoices, TableChoices, texts } = game;
 	const controls = { room, command, busy, changingRoomSetting };
 	const me = room.members.find(m => m.id === room.me)!;
 	const host = room.hostId === room.me;
 	const seated = room.members.filter(m => m.seated);
 	const spectators = room.members.filter(m => !m.seated);
-	const inviteStart = `${location.origin}/r/`;
-	const inviteUrl = inviteStart + room.id;
 	return <main className="lobby">
 		<section className="lobby__main">
 			<p className="eyebrow">{FI.lobby.eyebrow}</p>
@@ -42,16 +41,11 @@ export function Lobby({ game, room, command, busy, changingRoomSetting, time, as
 			<div className="lobby__spectators"><h2>{FI.lobby.spectators}</h2>{spectators.length ? <div className="lobby__players">{spectators.map(m => <div className="lobby-player lobby-player--spectator" key={m.id}><Badge room={room} member={m} size="small" /><span className="lobby-player__text"><strong>{m.name}{m.id === room.me ? FI.lobby.self : ""}</strong><small>{m.online ? "" : FI.lobby.offline}</small></span>{host && m.id !== room.me && <button type="button" className="lobby-player__remove" aria-label={FI.lobby.removePlayer(m.name)} disabled={busy} onClick={function () { askConfirmation(FI.lobby.removeConfirm(m.name), function () { void command({ kind: "remove", seatId: m.id }); }); }}>✕</button>}</div>)}</div> : <p>{FI.lobby.spectatorsEmpty}</p>}</div>
 		</section>
 		<aside className="lobby__aside">
-			{/* The link copies on click; if the clipboard refuses, its text stays selectable for copying by hand. */}
-			<div className="lobby__invite"><span>{FI.lobby.invite}</span>
-				<button type="button" className="lobby__invite-link" onClick={copyLink} aria-label={inviteUrl} aria-describedby="lobby-invite-state" title={inviteUrl}>
-					<code><span className="lobby__invite-start">{inviteStart}</span><span className="lobby__invite-end">{room.id}</span></code>
-				</button>
-				<span id="lobby-invite-state" className="lobby__invite-state" role="status">{copied ? FI.lobby.inviteCopied : FI.lobby.inviteHint}</span></div>
+			<InviteCopy roomId={room.id} onError={onError} />
 			<TableChoices {...controls} />
 			{host && <label className="check"><input type="checkbox" checked={room.open} disabled={busy && !changingRoomSetting} aria-disabled={changingRoomSetting || undefined} onChange={event => void command({ kind: "set-open", open: event.target.checked })} /> {FI.lobby.openRoom}</label>}
 			<label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> {FI.common.reducedMotion}</label>
-			{!game.SoundControl && <SoundSettings {...soundSettings} />}
+			{!game.sound.volumeOnly && <SoundSettings {...soundSettings} />}
 		</aside>
 	</main>;
 }

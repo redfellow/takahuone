@@ -18,7 +18,7 @@ export const commandSchema = z.object({
 		z.object({ kind: z.literal("leave-table") }),
 		z.object({ kind: z.literal("set-open"), open: z.boolean() }),
 		z.object({ kind: z.literal("rematch") }),
-		z.object({ kind: z.literal("lobby") }),
+		z.object({ kind: z.literal("lobby"), endRunning: z.literal(true).optional() }),
 		z.object({ kind: z.literal("end") }),
 		z.object({ kind: z.literal("close-lobby") }),
 		z.object({ kind: z.literal("remove"), seatId: id }),

@@ -1,15 +1,15 @@
 import { useState, type ReactElement } from "react";
-import { gameWeb, InternalLink, Modal, useNumberPreference } from "@takahuone/kit/web";
+import { gameWeb, HeaderBrand, Modal, SoundVolume, useNumberPreference } from "@takahuone/kit/web";
 import { ROACHLIKE_SEATS, type RoomView } from "../protocol";
 import { asset } from "./assets";
 import { CreatureArt } from "./CreatureArt";
-import { SoundVolume, VOLUME_PREFERENCE } from "./SoundVolume";
+import { previewVolume } from "./sound";
 import { FI } from "./strings.fi";
 import { themeFor, themeFromAppearance, useThemeDocument, type ThemeDefinition } from "./themes";
 import "./style.css";
 
 function Brand({ theme }: { theme: ThemeDefinition }): ReactElement {
-	return <InternalLink className="logo" href="/" aria-label={theme.brand.label}><span className="logo__bug" aria-hidden="true">✳</span> {theme.brand.first}<span className="logo__light">{theme.brand.second}</span></InternalLink>;
+	return <span className="logo" role="img" aria-label={theme.brand.label}><span className="logo__bug" aria-hidden="true">✳</span> {theme.brand.first}<span className="logo__light">{theme.brand.second}</span></span>;
 }
 
 function Logo({ room, appearance }: { room?: RoomView; appearance?: unknown }): ReactElement {
@@ -28,10 +28,10 @@ function RulesHelp({ room }: { room?: RoomView }): ReactElement {
 function JoinPage({ name, setName, join, error, appearance }: { name: string; setName: (name: string) => void; join: () => void; error: string; appearance: unknown }): ReactElement {
 	const theme = themeFromAppearance(appearance);
 	const [rules, setRules] = useState(false);
-	const [volume, setVolume] = useNumberPreference(VOLUME_PREFERENCE, 1);
+	const [volume, setVolume] = useNumberPreference("roachlike:volume", 1);
 	useThemeDocument(theme);
 	return <div className={`landing ${theme.className}`}>
-		<header className="topbar"><Brand theme={theme} /><nav className="topbar__tools"><SoundVolume volume={volume} setVolume={setVolume} /><button className="button button--quiet" onClick={() => setRules(true)}>{FI.landing.rulesButton}</button></nav></header>
+		<header className="topbar room-topbar"><HeaderBrand><Brand theme={theme} /></HeaderBrand><nav className="topbar__tools"><SoundVolume volume={volume} setVolume={setVolume} previewVolume={previewVolume} compact /><button className="button button--quiet" onClick={() => setRules(true)}>{FI.landing.rulesButton}</button></nav></header>
 		<main className="landing__main"><div className="landing__copy"><p className="eyebrow">{FI.landing.eyebrow}</p><h1>{FI.landing.headingFirst}<br /><em>{FI.landing.headingEmphasis}</em><br />{FI.landing.headingLast}</h1><p className="lede">{theme.landingLede}</p>
 			<form className="join-form" onSubmit={function (event) { event.preventDefault(); join(); }}><label htmlFor="name">{FI.landing.joinLabel}</label><div className="join-form__row"><input id="name" autoComplete="nickname" autoFocus required value={name} onChange={event => setName(event.target.value)} placeholder={FI.landing.namePlaceholder} /><button className="button button--primary" disabled={!name.trim()}>{FI.landing.join}</button></div><p className="fineprint">{FI.landing.accountNote}</p></form>
 			{error && <p role="alert" className="error">{error}</p>}

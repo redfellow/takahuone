@@ -5,7 +5,7 @@ function listed(items: readonly string[]): string {
 }
 
 export const FI = {
-	brand: { first: "VIELÄ", second: "YHDET", label: "Vielä yhdet etusivu", documentTitle: "Vielä yhdet — tamperelainen kapakkakierros" },
+	brand: { first: "VIELÄ", second: "YHDET", label: "Vielä yhdet", documentTitle: "Vielä yhdet — tamperelainen kapakkakierros" },
 	/** Tampere pub names by pub number 2–12. Text only, no affiliation. */
 	pubs: {
 		2: "Ohranjyvä", 3: "Pispalan Pulteri", 4: "Salhojankadun Pub", 5: "Vanha Monttu", 6: "Telakka", 7: "Plevna",

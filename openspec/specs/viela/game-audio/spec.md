@@ -36,11 +36,15 @@ While a match is shown and sound is on, the table SHALL occasionally play one sh
 - **THEN** the bar sound is quieter until the moment ends
 
 ### Requirement: Sound settings
-The header SHALL offer a sound on/off toggle, and a volume control SHALL be offered wherever "Vähennä animaatioita" is. Both SHALL be remembered per browser across visits.
+The room header SHALL offer a sound on/off toggle. A volume slider from 0 to 100 SHALL be available in the invite and room headers and wherever “Vähennä animaatioita” is offered in the room. Mute and volume SHALL be remembered per browser across visits. Zero volume SHALL mute game sound.
 
 #### Scenario: Muted player stays muted
 - **WHEN** a player turns sound off and reloads the page
 - **THEN** sound is still off and no effect or ambience plays
+
+#### Scenario: Set volume from the header
+- **WHEN** a player adjusts the volume slider from the invite or room header
+- **THEN** the volume applies when the room plays sound and the selected level survives a reload
 
 ### Requirement: Sound starts only after a gesture
 No sound SHALL play before the person has interacted with the page in that visit, and audio that the browser refuses to start SHALL fail silently, without errors visible to the player.

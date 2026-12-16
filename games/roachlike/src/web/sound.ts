@@ -1,6 +1,5 @@
 import { asset } from "./assets";
 import { playNormalizedAudio, soundVolume } from "./audio";
-import { VOLUME_PREFERENCE } from "./SoundVolume";
 
 function clip(file: string): string { return asset(`audio/${file}.mp3`); }
 
@@ -20,7 +19,7 @@ export const SOUNDS = {
 
 const defaultVolume = 1;
 // The table may announce its first response in a child effect before the shared room applies its audio settings.
-const savedVolume = Number.parseFloat(localStorage.getItem(VOLUME_PREFERENCE) ?? "");
+const savedVolume = Number.parseFloat(localStorage.getItem("roachlike:volume") ?? "");
 let volume = Number.isFinite(savedVolume) ? savedVolume : defaultVolume;
 let enabled = localStorage.getItem("roachlike:sound") !== "false";
 
@@ -28,11 +27,22 @@ export function soundIsOn(): boolean { return enabled && volume > 0; }
 
 export function playSound(source: string, base: number): void {
 	if (!soundIsOn()) { return; }
-	void playNormalizedAudio(source, soundVolume(base, volume * 100)).catch(function () { /* Browser audio may be unavailable until the player interacts. */ });
+	playAtVolume(source, base, volume);
+}
+
+function playAtVolume(source: string, base: number, level: number): void {
+	void playNormalizedAudio(source, soundVolume(base, level * 100)).catch(function () { /* Browser audio may be unavailable until the player interacts. */ });
+}
+
+export function previewVolume(level: number): void {
+	if (!enabled || level <= 0) { return; }
+	playAtVolume(SOUNDS.click, 0.45, level);
 }
 
 export const roomSound = {
+	volumeOnly: true,
 	defaultVolume,
+	previewVolume,
 	countdownOnShow: true,
 	setVolume(next: number): void { volume = next; },
 	setEnabled(next: boolean): void { enabled = next; },
