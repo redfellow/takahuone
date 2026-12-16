@@ -92,6 +92,9 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 		await page.screenshot({ path: testInfo.outputPath("viela-lobby.png"), fullPage: true, animations: "disabled" });
 
 		const roachGuest = await context.newPage();
+		await roachGuest.addInitScript(function () {
+			Math.random = () => Number(localStorage.getItem("test:invite-draw") ?? 0.45);
+		});
 		await roachGuest.goto("/");
 		await expect(roachGuest.getByRole("heading", { name: "Avoimet pöydät" })).toBeVisible();
 		await expect(roachGuest.locator(`.open-room[href="${vielaInvite}"]`)).toHaveAccessibleName(/(?=.*Vielä yhdet)(?=.*Aino Takahuone)/);
@@ -101,12 +104,60 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 
 		await roachLink.click();
 		await expect(roachGuest).toHaveURL(roachInvite);
+		await roachGuest.clock.install({ time: new Date("2026-12-16T12:00:00Z") });
+		await roachGuest.clock.pauseAt(new Date("2026-12-16T12:01:00Z"));
 		await roachGuest.reload();
 		await expect(roachGuest.locator(".landing.theme--herrasmiespokeri")).toBeVisible();
 		await expect(roachGuest.getByRole("img", { name: "Herrasmiespokeri" })).toBeVisible();
 		await expect(roachGuest.getByRole("textbox", { name: "Millä nimellä sinua kirotaan?" })).toHaveValue("Aino Takahuone");
 		await expect(roachGuest.getByRole("button", { name: /^Liity pöytään/ })).toBeEnabled();
 		await expect(gamePicker(roachGuest)).toHaveCount(0);
+		const currentArt = roachGuest.locator(".landing__art-frame:not(.landing__art-frame--outgoing)");
+		const featured = currentArt.locator(".hero-card:not(.hero-card--back)");
+		await expect(featured.locator("strong")).toHaveText("Murre");
+		await expect(featured.locator("img")).toHaveAttribute("src", /\/card-faces\/murre\.png$/);
+		await expect(featured.locator(".hero-card__serial")).toHaveText("04 / 08 — EPÄILYTTÄVÄ KARVAKORVA");
+		const stamp = currentArt.locator(".stamp");
+		await expect(stamp).toContainText("100%");
+		await expect(stamp).toContainText("NAKIN PERÄÄN");
+		await expect(stamp).toHaveCSS("color", "rgb(191, 231, 143)");
+		await roachGuest.evaluate(() => localStorage.setItem("test:invite-draw", "0.01"));
+		await roachGuest.getByRole("textbox", { name: "Millä nimellä sinua kirotaan?" }).fill("Aino");
+		await expect(featured.locator("strong")).toHaveText("Murre");
+		await roachGuest.screenshot({ path: testInfo.outputPath("herrasmiespokeri-invite.png"), fullPage: true, animations: "disabled" });
+		await roachGuest.clock.runFor(5999);
+		await expect(featured.locator("strong")).toHaveText("Murre");
+		await roachGuest.clock.runFor(1);
+		await expect(featured.locator("strong")).toHaveText("Lurkki");
+		const fadingArt = roachGuest.locator(".landing__art-frame--outgoing");
+		await expect(fadingArt).toContainText("Murre");
+		await expect(fadingArt).toHaveCSS("animation-duration", "0.25s");
+		const midpoint = await fadingArt.evaluate(function (frame) {
+			const [animation] = frame.getAnimations();
+			if (!animation) {
+				return null;
+			}
+			animation.pause();
+			animation.currentTime = 125;
+			return { opacity: getComputedStyle(frame).opacity, visibility: getComputedStyle(frame).visibility };
+		});
+		expect(midpoint).toEqual({ opacity: "0.5", visibility: "visible" });
+		await roachGuest.emulateMedia({ reducedMotion: "reduce" });
+		await expect(fadingArt).toHaveCSS("display", "none");
+		await roachGuest.emulateMedia({ reducedMotion: "no-preference" });
+		await expect(featured.locator(".hero-card__serial")).toHaveText("05 / 08 — EPÄILYTTÄVÄ HERRASMIES");
+		await expect(stamp).toContainText("EPÄLUOTETTAVA");
+		await expect(roachGuest.getByRole("textbox", { name: "Millä nimellä sinua kirotaan?" })).toHaveValue("Aino");
+		await roachGuest.clock.runFor(24000);
+		await expect(featured.locator("strong")).toHaveText("Härvääjä");
+		await roachGuest.reload();
+		await expect(featured.locator("strong")).toHaveText("Härvääjä");
+		const portrait = featured.locator("img");
+		await expect(portrait).toHaveAttribute("src", /\/card-faces\/harvaaja\.png$/);
+		await expect.poll(() => portrait.evaluate(image => (image as HTMLImageElement).naturalWidth)).toBe(480);
+		await expect(featured.locator(".hero-card__serial")).toHaveText("01 / 08 — EPÄILYTTÄVÄ HERRASMIES");
+		await expect(stamp).toContainText("EPÄLUOTETTAVA");
+		await expect(stamp).not.toHaveClass(/stamp--murre/);
 
 		const roachVolume = roachGuest.locator(".room-topbar").getByRole("slider", { name: "Äänet" });
 		await Promise.all([

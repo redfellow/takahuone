@@ -21,7 +21,7 @@ export interface ThemeDefinition {
 	rulesFirst: string;
 	rulesLoss: string;
 	landingLede: string;
-	cardSerial: string;
+	cardSerial: (serial: string, creature: Creature) => string;
 	cleanTable: string;
 	rulesVisibility: string;
 	achievementCopy: Readonly<Record<string, { title: string; copy: string }>>;

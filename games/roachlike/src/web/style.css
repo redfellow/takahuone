@@ -316,7 +316,24 @@
 		position: relative;
 		min-height: 500px;
 		display: grid;
+	}
+
+	.landing__art-frame {
+		grid-area: 1 / 1;
+		position: relative;
+		display: grid;
 		place-items: center;
+	}
+
+	.landing__art-frame--outgoing {
+		pointer-events: none;
+		animation: roachlike-invite-fade 250ms linear forwards;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.landing__art-frame--outgoing {
+			display: none;
+		}
 	}
 
 	.hero-card {
@@ -380,11 +397,15 @@
 		display: grid;
 		place-content: center;
 		text-align: center;
-		border: 2px dashed var(--accent);
+		border: 2px dashed currentColor;
 		border-radius: 50%;
 		transform: rotate(-15deg);
 		color: var(--accent);
 		font: 700 18px "Barlow Condensed", sans-serif;
+	}
+
+	.stamp--murre {
+		color: #bfe78f;
 	}
 
 	.landing__footer {
@@ -3808,6 +3829,13 @@
 		animation: roachlike-card-arrive .275s ease-out;
 	}
 
+}
+
+@keyframes roachlike-invite-fade {
+	to {
+		opacity: 0;
+		visibility: hidden;
+	}
 }
 
 @keyframes roachlike-responses-enter {
