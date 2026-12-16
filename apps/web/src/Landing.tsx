@@ -80,10 +80,7 @@ export function Landing({ onCreated }: { onCreated: (roomId: string, name: strin
 			<nav className="front__nav" aria-label={FI.landing.navigation}><a href="#pelit">{FI.landing.gamesLink}</a><a href="#avoimet">{FI.landing.openRooms}</a></nav>
 		</header>
 		<main className="front__main">
-			<div className="front__hero">
-				<div className="front__intro"><p className="front__eyebrow">{FI.landing.eyebrow}</p><h1>{FI.brand.name}</h1><p>{FI.landing.lede}</p></div>
-				<img className="front__illustration" src="/art/takahuone.svg" alt="" width={640} height={384} />
-			</div>
+			<div className="front__intro"><p className="front__eyebrow">{FI.landing.eyebrow}</p><h1>{FI.brand.name}</h1><p>{FI.landing.lede}</p></div>
 			<div className="front__layout">
 				<form className="front__panel" id="pelit" onSubmit={createRoom}>
 					<fieldset className="front__choices" disabled={creating}>

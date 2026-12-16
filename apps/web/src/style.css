@@ -23,7 +23,25 @@ body { margin: 0; }
 .front {
 	--front-width: 72rem;
 	--front-gutter: clamp(1rem, 4vw, 2.5rem);
+	position: relative;
+	isolation: isolate;
+	display: grid;
+	grid-template-rows: auto 1fr auto;
+	background: var(--front-page);
 	overflow-wrap: anywhere;
+}
+
+.front::before {
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: 0 0 auto;
+	block-size: max(100svh, 46rem);
+	max-block-size: 100%;
+	background:
+		linear-gradient(to bottom, #141d1d40, transparent 24%, transparent 62%, var(--front-page)),
+		linear-gradient(90deg, #141d1de6, #141d1d99 35%, transparent 75%),
+		url("/art/takahuone.svg") 64% center / cover no-repeat;
 }
 
 .front :where(a, button, input):focus-visible,
@@ -87,12 +105,8 @@ body { margin: 0; }
 	text-underline-offset: .2em;
 }
 
-.front .front__hero {
-	display: grid;
-	grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
-	align-items: center;
-	gap: clamp(1.25rem, 4vw, 3.5rem);
-	padding-block: clamp(1.5rem, 4.5vw, 3.75rem);
+.front .front__intro {
+	padding-block: clamp(2.5rem, 9vw, 7rem) clamp(2rem, 6vw, 4.75rem);
 }
 
 .front .front__intro h1 {
@@ -117,20 +131,6 @@ body { margin: 0; }
 	text-transform: uppercase;
 }
 
-.front .front__illustration {
-	box-sizing: border-box;
-	display: block;
-	width: 100%;
-	height: auto;
-	aspect-ratio: 2 / 1;
-	object-fit: cover;
-	object-position: 50% 49%;
-	border: 1px solid #7d6a53;
-	border-radius: .65rem;
-	background: #233633;
-	box-shadow: 0 .7rem 2rem #0d14134d;
-}
-
 .front .front__layout {
 	display: grid;
 	gap: 1rem;
@@ -142,7 +142,8 @@ body { margin: 0; }
 	padding: clamp(1rem, 2.6vw, 1.65rem);
 	border: 1px solid var(--front-border);
 	border-radius: .75rem;
-	background: var(--front-panel);
+	background: color-mix(in srgb, var(--front-panel) 94%, transparent);
+	box-shadow: 0 .5rem 1.5rem #10191759;
 }
 
 .front .front__panel > h2,
@@ -365,18 +366,18 @@ body { margin: 0; }
 }
 
 @media (max-width: 41.99rem) {
-	.front .front__hero {
-		grid-template-columns: minmax(0, 1fr);
-		gap: .85rem;
-		padding-block: 1.25rem;
+	.front::before {
+		background:
+			linear-gradient(to bottom, #141d1dcc, #141d1dd9 20%, transparent 39%, #141d1d66 56%, var(--front-page)),
+			url("/art/takahuone.svg") 78% center / cover no-repeat;
+	}
+
+	.front .front__intro {
+		padding-block: 1.5rem 6rem;
 	}
 
 	.front .front__intro p {
 		margin-block-start: .55rem;
-	}
-
-	.front .front__illustration {
-		height: clamp(6.25rem, 26vw, 8.5rem);
 	}
 
 	.front .front__button {
