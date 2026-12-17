@@ -172,3 +172,67 @@ test("the viewer can zoom and drag the landscape and hand the camera back", asyn
 	await follow.click();
 	await expect(follow).toHaveCount(0);
 });
+
+test("a tap on the landscape and a scroll past it leave the camera with the game", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino"), await join(browser, room, "Eero", { viewport: { width: 390, height: 740 }, hasTouch: true })];
+	await startGame(pages);
+	const [desktop, phone] = pages as [Page, Page];
+	const box = (await desktop.locator(".trail__scene").boundingBox())!;
+	await desktop.mouse.move(box.x + 300, box.y + 80);
+	await desktop.mouse.down();
+	await desktop.mouse.move(box.x + 303, box.y + 82);
+	await desktop.mouse.up();
+	await expect(desktop.getByRole("button", { name: "Seuraa kaivajia" })).toHaveCount(0);
+
+	const scene = (await phone.locator(".trail__scene").boundingBox())!;
+	const touch = await phone.context().newCDPSession(phone);
+	await touch.send("Input.synthesizeScrollGesture", { x: 200, y: scene.y + scene.height / 3, yDistance: -150, gestureSourceType: "touch" });
+	expect(await phone.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+	await expect(phone.getByRole("button", { name: "Seuraa kaivajia" })).toHaveCount(0);
+});
+
+test("a player who lost the connection goes straight to the present, and an aborted match is not celebrated", async function ({ browser, request }) {
+	test.setTimeout(90000);
+	const room = await createRoom(request);
+	const host = await join(browser, room, "Aino");
+	const sleeper = await join(browser, room, "Eero", { reducedMotion: "no-preference" });
+	let asleep = false;
+	const sockets: (() => Promise<void>)[] = [];
+	await sleeper.route("**/socket.io/**", route => asleep ? route.abort() : route.continue());
+	await sleeper.routeWebSocket(/socket\.io/, function (socket) {
+		if (asleep) { void socket.close(); return; }
+		const server = socket.connectToServer();
+		sockets.push(async function () { await socket.close(); await server.close(); });
+	});
+	await sleeper.addInitScript(function () {
+		const create = AudioContext.prototype.createOscillator;
+		AudioContext.prototype.createOscillator = function () { document.documentElement.dataset.tones = `${tones() + 1}`; return create.call(this); };
+		function tones(): number { return Number(document.documentElement.dataset.tones ?? 0); }
+	});
+	await sleeper.reload();
+	await startGame([host, sleeper]);
+
+	asleep = true;
+	for (const close of sockets) { await close(); }
+	await expect(host.locator(".digger", { hasText: "Eero" })).toContainText("Yhteys poikki");
+	for (let acted = 0; acted < 12;) {
+		const skip = host.getByRole("button", { name: "Ohita vuoro" });
+		const act = host.locator(".turn--mine .button--primary:enabled").first();
+		await expect(act.or(skip).first()).toBeVisible();
+		if (await act.isVisible()) { await act.click(); acted++; }
+		else { await skip.click(); await host.getByRole("dialog").locator(".button--danger").click(); await expect(act).toBeVisible(); }
+	}
+	asleep = false;
+	await expect(host.locator(".digger", { hasText: "Eero" })).not.toContainText("Yhteys poikki", { timeout: 20000 });
+	await expect(sleeper.locator(".caption")).toHaveText((await host.locator(".caption").textContent())!, { timeout: 1500 });
+	await expect(sleeper.locator(".torches__count")).toHaveText((await host.locator(".torches__count").textContent())!);
+
+	await sleeper.waitForTimeout(500);
+	const tones = await sleeper.locator("html").getAttribute("data-tones");
+	await host.getByRole("button", { name: "Lopeta peli" }).click();
+	await host.getByRole("dialog").locator(".button--danger").click();
+	await expect(sleeper.locator(".standings__title")).toContainText("Retki jäi kesken.");
+	await sleeper.waitForTimeout(300);
+	expect(await sleeper.locator("html").getAttribute("data-tones")).toBe(tones);
+});

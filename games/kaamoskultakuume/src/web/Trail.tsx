@@ -11,6 +11,8 @@ import { FI } from "./strings.fi";
 const LIGHT_SCALE = 0.25;
 const ZOOM_STEP = 1.35;
 const FLICKER_MS = 90;
+/** How many pixels sideways a pointer moves before it drags the view. A tap or a scroll past the landscape leaves the camera alone. */
+const DRAG_SLOP = 8;
 
 function at({ x, y, scale }: Spot): CSSProperties { return { left: x, top: y, "--scale": scale, zIndex: Math.round(y) } as CSSProperties; }
 
@@ -147,6 +149,7 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 	}, []);
 
 	const pointers = useRef(new Map<number, number>());
+	const dragging = useRef(false);
 	useEffect(function () {
 		const element = scene.current!;
 		function wheel(event: WheelEvent): void {
@@ -164,6 +167,8 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 		const before = held.get(event.pointerId);
 		if (before === undefined) { return; }
 		const others = [...held].filter(([id]) => id !== event.pointerId);
+		if (others.length > 0 || Math.abs(event.clientX - before) >= DRAG_SLOP) { dragging.current = true; }
+		if (!dragging.current) { return; }
 		held.set(event.pointerId, event.clientX);
 		const { x, zoom: scale } = current();
 		if (others.length === 0) { take({ x: x - (event.clientX - before) / scale, zoom: scale }); }
@@ -173,10 +178,16 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 			zoom(Math.max(20, Math.abs(event.clientX - still)) / Math.max(20, Math.abs(before - still)), (event.clientX + still) / 2 - left);
 		}
 	}
+	function hold(event: React.PointerEvent): void {
+		if (event.button !== 0) { return; }
+		if (pointers.current.size === 0) { dragging.current = false; }
+		pointers.current.set(event.pointerId, event.clientX);
+		event.currentTarget.setPointerCapture(event.pointerId);
+	}
 	function release(event: React.PointerEvent): void { pointers.current.delete(event.pointerId); }
 
 	return <div className="trail">
-		<div ref={scene} className="trail__scene" onPointerDown={function (event) { if (event.button === 0) { pointers.current.set(event.pointerId, event.clientX); event.currentTarget.setPointerCapture(event.pointerId); } }} onPointerMove={drag} onPointerUp={release} onPointerCancel={release}>
+		<div ref={scene} className="trail__scene" onPointerDown={hold} onPointerMove={drag} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release}>
 			<div className="trail__picture" aria-hidden="true">
 				<i className="trail__sky trail__sky--dusk" /><i className="trail__sky trail__sky--day" /><i className="trail__sky trail__sky--night" />
 				<svg width="0" height="0"><filter id="kaamoskultakuume-daylight" x="0" y="0" width="1" height="1" colorInterpolationFilters="sRGB"><feColorMatrix ref={tint} /></filter></svg>

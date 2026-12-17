@@ -14,7 +14,8 @@ export function LoadPanel({ match, seat, mine }: { match: PublicMatch; seat: Pub
 	const together = match.seats.reduce((sum, other) => sum + (other.removed || other.back ? 0 : other.load.length), 0);
 	const onGold = match.turn.seatId === seat.id && match.turn.phase === "dig" && seat.place !== null && match.trail[seat.place] !== null;
 	const longest = way ? Math.max(way.turns, Math.min(way.rounds, way.turns * 2)) : 1;
-	function cost(next: number): string { return onGold ? `−${weight} → −${next}` : `−${weight}`; }
+	const now = weight ? `−${weight}` : "0";
+	function cost(next: number): string { return onGold ? `${now} → −${next}` : now; }
 	return <section className="load" aria-label={mine ? FI.load.mine : FI.load.of(seat.name)}>
 		<h2 className="load__title">{mine ? FI.load.mine : FI.load.of(seat.name)}</h2>
 		<div className="load__gold">{weight ? seat.load.map((piece, index) => <Nugget key={index} levels={piece} />) : <span className="load__none">{FI.load.none}</span>}</div>

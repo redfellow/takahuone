@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { LoggedEvent } from "../rules/index";
 import type { PublicMatch } from "../rules/view";
-import { play } from "./sound";
+import { play, type SoundName } from "./sound";
 
 const ROLL_MS = 650;
 const READ_MS = 400;
@@ -13,6 +13,9 @@ const WINDY_TORCHES = 15;
 const FEW_TORCHES = 5;
 /** With more than this many actions waiting, the table jumps ahead instead of falling behind the match. */
 const BACKLOG = 2;
+
+/** Every action sends its own state, so a state with several rolls comes after a lost connection: its turns are long gone. */
+function missedTurns(events: readonly LoggedEvent[]): boolean { return events.filter(event => event.type === "roll").length > 1; }
 
 /** What is being played on top of the state the table shows. */
 export interface Stage {
@@ -29,6 +32,7 @@ const EMPTY: Stage = { roll: null, walker: null, wolves: null, results: null };
 /**
  * Plays the events that arrive with each new state, then shows that state. What was there when the table opened is not replayed.
  * Reduced motion and a hidden tab skip the waiting but still show the dice, the wolves and the results.
+ * After a lost connection only the latest dice and results are shown, so that the player can act at once.
  */
 export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: string | undefined): { shown: PublicMatch; stage: Stage; closeResults: () => void } {
 	const [shown, setShown] = useState(match);
@@ -36,6 +40,8 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 	const seen = useRef(match.log.at(-1)?.number ?? 0);
 	const queue = useRef<{ match: PublicMatch; events: LoggedEvent[] }[]>([]);
 	const playing = useRef(false);
+	/** Whose burial order the table waits for, as last shown. */
+	const burying = useRef(match.turn.phase === "bury" ? match.turn.seatId : null);
 	const alive = useRef(true);
 	const settings = useRef({ reduced, mySeatId });
 	settings.current = { reduced, mySeatId };
@@ -46,26 +52,29 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 	}, []);
 	useEffect(function () {
 		function change(next: Partial<Stage>): void { if (alive.current) { setStage(current => ({ ...current, ...next })); } }
-		function still(): boolean { return settings.current.reduced || document.hidden || queue.current.length > BACKLOG; }
+		function behind(): boolean { return queue.current.filter(frame => frame.events.length > 0).length > BACKLOG; }
+		function still(): boolean { return settings.current.reduced || document.hidden || behind(); }
 		function wait(ms: number): Promise<void> { return new Promise(function (done) { setTimeout(done, still() ? 0 : ms); }); }
+		/** Actions that the table rushes through stay silent, so that their sounds do not pile up. */
+		function sound(name: SoundName): void { if (!behind()) { play(name); } }
 		async function playEvent(event: LoggedEvent): Promise<void> {
 			if (event.type === "roll") {
-				play("dice");
+				sound("dice");
 				if (!still()) { change({ roll: { dice: event.dice, rolling: true, key: event.number } }); await wait(ROLL_MS); }
 				change({ roll: { dice: event.dice, rolling: false, key: event.number } });
 				await wait(READ_MS);
 				if (still()) { return; }
 				for (const place of event.path) {
 					change({ walker: { seatId: event.seatId, place } });
-					play("step");
+					sound("step");
 					await wait(STEP_MS);
 				}
 			}
-			else if (event.type === "take") { play("gold"); await wait(TAKE_MS); }
-			else if (event.type === "drop") { play("drop"); await wait(TAKE_MS); }
-			else if (event.type === "home") { play("home"); }
+			else if (event.type === "take") { sound("gold"); await wait(TAKE_MS); }
+			else if (event.type === "drop") { sound("drop"); await wait(TAKE_MS); }
+			else if (event.type === "home") { sound("home"); }
 			else if (event.type === "wolves") {
-				play("howl");
+				sound("howl");
 				change({ wolves: event.seatIds });
 				clearTimeout(wolvesTimer.current);
 				wolvesTimer.current = window.setTimeout(() => change({ wolves: null }), WOLVES_MS);
@@ -74,18 +83,39 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 			else if (event.type === "results") { change({ results: event.expedition }); }
 			else if (event.type === "turn") {
 				const before = event.torches + event.burnt;
-				if (before > FEW_TORCHES && event.torches <= FEW_TORCHES) { play("distantHowl"); }
-				else if (before > WINDY_TORCHES && event.torches <= WINDY_TORCHES) { play("wind"); }
+				if (before > FEW_TORCHES && event.torches <= FEW_TORCHES) { sound("distantHowl"); }
+				else if (before > WINDY_TORCHES && event.torches <= WINDY_TORCHES) { sound("wind"); }
 				if (event.seatId === settings.current.mySeatId) { play("turn"); }
 			}
-			else if (event.type === "end") { change({ results: null }); play("win"); }
+			else if (event.type === "end") { change({ results: null }); }
+		}
+		/** Shows where the missed turns led without playing them. */
+		function catchUp(events: readonly LoggedEvent[]): void {
+			const roll = events.findLast(event => event.type === "roll");
+			const results = events.findLast(event => event.type === "results");
+			if (roll) { change({ roll: { dice: roll.dice, rolling: false, key: roll.number } }); }
+			if (results) { change({ results: results.expedition }); }
+			if (events.some(event => event.type === "end")) { change({ results: null }); }
+		}
+		/** Calls the player when the table starts to wait for them. */
+		function call(next: PublicMatch, missed: boolean): void {
+			const mine = next.endReason === null && next.turn.seatId === settings.current.mySeatId;
+			const toBury = next.turn.phase === "bury" ? next.turn.seatId : null;
+			if (mine && (missed || (toBury && toBury !== burying.current))) { play("turn"); }
+			burying.current = toBury;
 		}
 		async function pump(): Promise<void> {
 			playing.current = true;
 			while (queue.current.length && alive.current) {
 				const frame = queue.current.shift()!;
-				for (const event of frame.events) { await playEvent(event); if (!alive.current) { break; } }
-				if (alive.current) { setShown(frame.match); change({ walker: null }); }
+				const missed = missedTurns(frame.events);
+				if (missed) { catchUp(frame.events); }
+				else { for (const event of frame.events) { await playEvent(event); if (!alive.current) { break; } } }
+				if (!alive.current) { break; }
+				// A match that was cut short has nothing to celebrate.
+				if (frame.match.endReason === "finished" && frame.events.some(event => event.type === "end")) { play("win"); }
+				call(frame.match, missed);
+				setShown(frame.match); change({ walker: null });
 			}
 			playing.current = false;
 		}

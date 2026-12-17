@@ -30,10 +30,8 @@ function characterChoices(lobby: Lobby, { personId, seated, playing }: ChoiceCon
 }
 /** What the footer says after the match moved from `before` to `after`. */
 function noticeOf(before: Match, after: Match): string | undefined {
-	if (after.endReason === "finished") {
-		const winners = after.seats.filter(seat => after.winnerSeatIds.includes(seat.id)).map(seat => seat.name);
-		return winners.length > 1 ? `Kultakuume tasan: ${winners.join(" ja ")} jakavat voiton.` : `${winners[0] ?? ""} voitti kultakuumeen!`;
-	}
+	// The footer changes before the table has played the last turn, so it does not tell who won.
+	if (after.endReason === "finished") { return "Viimeinen retki on ohi. Kullat punnitaan kämpällä."; }
 	const last = before.log.at(-1)?.number ?? 0;
 	const fresh = after.log.filter(event => event.number > last);
 	if (fresh.some(event => event.type === "wolves")) { return "Soihdut sammuivat ja sudet hyökkäsivät!"; }

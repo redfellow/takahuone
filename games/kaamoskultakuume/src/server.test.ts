@@ -190,6 +190,8 @@ describe("computer prospectors", function () {
 			expect(await act(host, { kind: "add-computer" })).toEqual({ ok: true });
 		}
 		await waitFor(() => host.state!.match?.endReason === "finished", 20000);
+		// The footer is ahead of the table, so it must not give the winner away.
+		expect(host.state!.notice).toBe("Viimeinen retki on ohi. Kullat punnitaan kämpällä.");
 		expect(host.received.length).toBeGreaterThan(50);
 		const early = host.received.filter(state => state !== "null" && (JSON.parse(state) as { results: unknown[] }).results.length === 0);
 		expect(early.length).toBeGreaterThan(5);
