@@ -28,7 +28,7 @@ Each player's coaster SHALL be drawn on its round as a beer coaster in that play
 - **THEN** all three are visible and distinguishable by colour and gentleman
 
 ### Requirement: Turn controls
-The active player SHALL see "Tilaa kalja", then the roll's three pairings with their dice pairs, sums and pub names, and "Vielä yhdet!" and "Taksi!" after a move that does not win. The pairing choices SHALL replace the separate dice row. Pointing at or focusing a pairing SHALL preview its landing cells. Touch SHALL preview before a separate confirmation. Waiting viewers SHALL see the active player's name and the same dice and options without controls.
+The active player SHALL see the roll's three pairings with their dice pairs, sums and pub names, and "Vielä yhdet!" and "Taksi!" after a move that does not win. The pairing choices SHALL replace the separate dice row. Pointing at or focusing a pairing SHALL preview its landing cells. Touch SHALL preview before a separate confirmation. Waiting viewers SHALL see the active player's name and the same dice and options without controls.
 
 #### Scenario: Another player's turn
 - **WHEN** another player is choosing a pairing
@@ -129,7 +129,7 @@ When motion is on, a roll SHALL show four dice thrown onto the bar top over the 
 The dice SHALL look like solid rounded dice: lit from the bar light as they turn, with sunken pips, rolling in the direction they travel, and never showing the bar top through a die or passing through another die.
 
 #### Scenario: Every viewer sees the throw
-- **WHEN** the active player presses "Tilaa kalja" and motion is on
+- **WHEN** the active player's dice are rolled and motion is on
 - **THEN** players and spectators see four dice tumble on the board and settle on the faces the server rolled
 
 #### Scenario: Solid dice in flight
@@ -324,11 +324,15 @@ The owner's name under a claimed pub SHALL NOT break in the middle of a word. A 
 - **THEN** the label shows "Kantapaikka:" and the name on one line, shortened with an ellipsis if needed
 
 ### Requirement: Pass-out finishes before the next throw
-On every viewer's screen, the next turn's dice throw SHALL start only after the previous turn's pass-out spill and pop-up have finished. The throw SHALL be delayed, not skipped.
+On every viewer's screen, the next turn's dice throw SHALL start only after the previous turn's pass-out spill and pop-up have finished. The throw SHALL be delayed, not skipped. Until then the table SHALL stay with the player who passed out: it SHALL NOT show the next player's turn, play their turn sound or tell the result in the log before the dice have settled. A next player who sees no motion SHALL wait about as long as the others watch before their dice are thrown.
 
 #### Scenario: Quick next roll after a pass-out
-- **WHEN** a player passes out and the next player rolls at once
-- **THEN** each viewer sees the spill finish before the next dice are thrown
+- **WHEN** a player passes out and the next player's dice are rolled before a viewer's animation is over
+- **THEN** that viewer sees the spill finish before the next dice are thrown
+
+#### Scenario: The turn changes after the blackout
+- **WHEN** a player passes out and motion is on
+- **THEN** the table shows their turn until the blackout ends, and only then the next player's
 
 ### Requirement: Smooth animation
 With motion on, the dice throw, pint moves, beer, payoffs and the blackout SHALL run without visible stutter on a mid-range laptop and phone. Decorative idle loops SHALL pause while dice are thrown.
@@ -408,3 +412,25 @@ A completed match with a winner SHALL show the winner's full character painting 
 #### Scenario: Spectating a completed match
 - **WHEN** a player or spectator views a completed match with a winner
 - **THEN** the banner shows the winner's name and that player's character painting instead of their small coaster crop
+
+### Requirement: The first roll is thrown for the player
+The first dice of a turn SHALL be thrown without the player doing anything, about a second and a half after the table has turned to them. Until then the player SHALL see that it is their turn. If the roll does not reach the server, it SHALL be tried again while the turn lasts.
+
+#### Scenario: A turn begins
+- **WHEN** a player's turn begins and the previous turn's animations are over
+- **THEN** their dice are thrown and the pairings are offered, without a click
+
+#### Scenario: The player is away
+- **WHEN** the active player has no connection
+- **THEN** no dice are thrown, and the host can skip the turn
+
+### Requirement: Teaching Vielä yhdet
+The lobby SHALL show the quick rules, and the game SHALL offer the tutorial, as `game-hosting` defines them. The lessons SHALL cover the goal, pairing the dice, choosing between another roll and a taxi, the three pints, the last round, coasters, passing out, regular pubs and what the chosen mode changes. A lesson SHALL NOT cover the options or the turn buttons.
+
+#### Scenario: The first choice
+- **WHEN** a player with the tutorial on is offered pairings for the first time in a match
+- **THEN** a lesson explains how the pairs move the pints, and it goes away when they have chosen
+
+#### Scenario: On a phone
+- **WHEN** a lesson is shown on a phone
+- **THEN** the pairings and the turn buttons can be used without dismissing it

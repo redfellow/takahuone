@@ -15,5 +15,5 @@
 
 ## 3. Finish
 
-- [ ] 3.1 Run `npm run check` and `npm run test:e2e`
-- [ ] 3.2 Sync the specs and archive this change in its pull request
+- [x] 3.1 Run `npm run check` and `npm run test:e2e`
+- [x] 3.2 Sync the specs and archive this change in its pull request
