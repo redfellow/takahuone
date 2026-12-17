@@ -7,7 +7,7 @@ Takahuone needs a third game, and a push-your-luck race around one shared, shrin
 ## What Changes
 
 - A new game, Kaamoskuume, for 2–6 players. Broke gold prospectors share one cabin and one bundle of torches in the polar night of Lapland. They wade out along a trail of hidden gold pieces, dig some up and try to get back before the torches go out and the wolves come. The most gold after three expeditions wins.
-- The rules follow the rulebook the user wrote, with three changes after playing: the first piece of gold costs nothing, later expeditions bring a beanie and snowshoes that add steps, and each player after the second adds gold and torches. It is in the genre of Deep Sea Adventure; that game's name, art and text are not used.
+- The rules follow the rulebook the user wrote, with three changes after playing: the first piece of gold costs nothing, later expeditions bring a beanie and snowshoes that add steps, and each player after the second adds gold and torches. The name, art and text of the game that inspired it are not used.
 - The value of a gold piece stays hidden from everyone, its carrier included, until the expedition that brought it home has ended.
 - Advice on the player's own turn: the steps the load leaves, the spaces the next roll can reach, and a warning when the way home is likely to outlast the torches.
 - Short comments from the prospectors. Some of them twist well-known lines from the film *Kummeli Kultakuume*; none repeats a line word for word.

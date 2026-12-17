@@ -15,7 +15,7 @@ Besides tracing every behavior to the change's spec, hold the change to these. E
 ## Code and specs
 
 - Follows AGENTS.md style: tabs, Stroustrup braces, double quotes, no `any`, explicit exported return types, BEM classes.
-- New or changed requirements are captured in an OpenSpec change and `openspec/migration-index.md` is accurate; no duplicate requirements in legacy docs.
+- New or changed requirements are captured in an OpenSpec change.
 - Meaningful fixes come with regression tests.
 
 ## Words

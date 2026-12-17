@@ -1,10 +1,10 @@
 # Roachlike asset credits — sound effects by elevenlabs.io
 
-The Takahuone GPL licence applies to Roachlike's source code, not to the assets below. That distinction also applies to concept art, review audio, and assets that survive only in the imported Git history.
+The Takahuone GPL licence applies to Roachlike's source code, not to the assets below. That distinction also applies to concept art, review audio, and other assets that survive only in the Git history.
 
 ## Sound effects by elevenlabs.io
 
-The [October 9, 2026 review takes](conceptart/audio-review-2026-10-09/) were generated on the ElevenLabs free plan with `eleven_text_to_sound_v2`. The [generation record](docs/audio-review-candidates.json) lists the prompts, settings, and the nine copies shipped in [`public/audio/`](public/audio/):
+The October 9, 2026 review takes were generated on the ElevenLabs free plan with `eleven_text_to_sound_v2`. Nine of them are shipped in [`public/audio/`](public/audio/); the rest and the generation record survive only in the Git history:
 
 | Shipped file | Review take |
 | --- | --- |

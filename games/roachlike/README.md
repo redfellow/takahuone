@@ -15,12 +15,12 @@ Follow the [Takahuone setup](../../README.md#running-it) from the repository roo
 | Browser scenarios | [`tests/e2e`](tests/e2e/) |
 | Shared rooms, transport, storage and UI | [`packages/kit`](../../packages/kit/) |
 
-## Specifications and history
+## Specifications
 
-The canonical game specs are under [root OpenSpec: Örkkipokka](../../openspec/specs/roachlike/); shared requirements live alongside them in [root OpenSpec](../../openspec/specs/). Start new changes in the [root changes directory](../../openspec/changes/). The [migration index](openspec/migration-index.md) maps current specs to legacy documentation and the [archived standalone changes](openspec/changes/archive/), which remain historical records.
+The canonical game specs are under [root OpenSpec: Örkkipokka](../../openspec/specs/roachlike/); shared requirements live alongside them in [root OpenSpec](../../openspec/specs/). Start new changes in the [root changes directory](../../openspec/changes/).
 
 ## Credits
 
-Cockroach Poker was designed by Jacques Zeimet and published by Drei Magier Spiele in 2004. See the [Wikipedia article](https://en.wikipedia.org/wiki/Cockroach_Poker).
+The card game behind the rules is in [Takahuone's credits](../../README.md#credits).
 
 [Sound effects by elevenlabs.io](SOURCES.md#sound-effects-by-elevenlabsio) are for noncommercial use only. See the [asset credits](SOURCES.md) for all sources and terms.

@@ -3,7 +3,7 @@ import { asset } from "../assets";
 import { SYNTHS, type Params, type SynthName } from "./synth";
 import soundConfig from "./sound-config.json";
 
-/** The recorded takes of each effect in `public/audio/`, as listed in docs/sound-brief.md. The other effects are synthesized. */
+/** The recorded takes of each effect in `public/audio/`. The other effects are synthesized. */
 export const SOUNDS = {
 	pour: ["pour-1", "pour-2"],
 	taxi: ["taxi-1"],

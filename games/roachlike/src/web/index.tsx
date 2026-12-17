@@ -69,7 +69,7 @@ function JoinPage({ name, setName, join, error, appearance }: { name: string; se
 			<InviteArtFrame key={current} theme={theme} cardIndex={current} />
 			{previous !== null && <InviteArtFrame key={previous} theme={theme} cardIndex={previous} outgoing />}
 		</div></main>
-		<footer className="landing__footer"><span>{FI.landing.footerLeft}</span><span>{FI.landing.footerRight}</span><span>{FI.credit.basedOn} <a href="https://en.wikipedia.org/wiki/Cockroach_Poker" target="_blank" rel="noopener noreferrer">{FI.credit.originalGame}</a>{FI.credit.designer}</span><span>{FI.credit.sound}</span></footer>
+		<footer className="landing__footer"><span>{FI.landing.footerLeft}</span><span>{FI.landing.footerRight}</span><span>{FI.credit.sound}</span></footer>
 		{rules && <Modal close={() => setRules(false)}><Rules theme={theme} /></Modal>}
 	</div>;
 }

@@ -5,7 +5,7 @@
 | Game | Players | |
 | --- | --- | --- |
 | [Vielä yhdet](games/viela/README.md) | 2–6 | A push-your-luck dice game: a pub crawl through Tampere |
-| [Örkkipokka](games/roachlike/README.md) | 2–6 | A bluffing card game based on Cockroach Poker |
+| [Örkkipokka](games/roachlike/README.md) | 2–6 | A bluffing card game where the truth does not matter |
 | [Kaamoskuume](games/kaamoskuume/README.md) | 2–6 | A push-your-luck gold hunt in the polar night, with one shared bundle of torches |
 
 ![Vielä yhdet: eleven Tampere pubs, player coasters on their rounds, and the turn panel](games/viela/docs/screenshots/table-desktop.jpg)
@@ -91,6 +91,16 @@ The app is made for a group of friends. Anyone with a table's link can join, and
 ## Licence
 
 The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). Game artwork and audio are not covered by that licence. Please do not reuse Vielä yhdet's assets; its [README](games/viela/README.md) names their sources. See [Örkkipokka asset credits — sound effects by elevenlabs.io](games/roachlike/SOURCES.md) for sources and terms.
+
+## Credits
+
+Each game takes its rules or genre from a board game. The themes, texts and art are our own, and Takahuone is not affiliated with the designers or publishers.
+
+| Game | Inspired by |
+| --- | --- |
+| Vielä yhdet | *Can't Stop* by Sid Sackson (1980): the push-your-luck genre |
+| Örkkipokka | [*Cockroach Poker*](https://en.wikipedia.org/wiki/Cockroach_Poker) (*Kakerlakenpoker*) by Jacques Zeimet, published by Drei Magier Spiele (2004): the rules, from the [publisher's rulebook](https://www.dreimagier.de/files/Onlinespiele/Produkte/40829%20-%20Kakerlakenpoker/40829_Kakerlakenpoker_DE_GB_FR_IT.pdf) |
+| Kaamoskuume | *Deep Sea Adventure* by Jun and Goro Sasaki, published by Oink Games: the structure of the rules |
 
 ## Contributors
 

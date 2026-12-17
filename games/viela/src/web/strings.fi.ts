@@ -79,7 +79,7 @@ export const FI = {
 		eyebrow: "Tamperelainen kapakkakierros",
 		heading: "Vielä yhdet?",
 		lede: "Heitä noppaa, etene kuppiloissa ja tiedä, milloin on aika tilata taksi. Ahne sammuu, viisas ratsastaa seitinohuita pilkkuun asti.",
-		credit: "Pelityyppi kuin Sid Sacksonin Can't Stop. Kuppiloiden nimet kunnianosoituksena Tampereen legendoille.",
+		credit: "Kuppiloiden nimet kunnianosoituksena Tampereen legendoille.",
 	},
 	lobby: {
 		heading: "Kuka lähtee kierrokselle?",

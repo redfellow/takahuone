@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { createRoom } from "./helpers";
 
-test("the Roachlike invite credits Cockroach Poker and ElevenLabs", async function ({ page, request }) {
+test("the Roachlike invite credits ElevenLabs", async function ({ page, request }) {
 	await page.goto(`/r/${await createRoom(request)}`);
-	await expect(page.getByRole("link", { name: "Cockroach Poker" })).toHaveAttribute("href", "https://en.wikipedia.org/wiki/Cockroach_Poker");
-	await expect(page.getByText("Based on Cockroach Poker, designed by Jacques Zeimet.")).toBeVisible();
 	await expect(page.getByText("Äänitehosteet: elevenlabs.io")).toBeVisible();
 	await expect(page).toHaveTitle(/elevenlabs\.io/);
 });

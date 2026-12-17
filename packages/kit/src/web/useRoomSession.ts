@@ -17,6 +17,11 @@ export interface RoomSession {
 	command: (action: RoomAction) => Promise<void>;
 }
 
+/** A random command ID. `crypto.randomUUID` would be missing over plain HTTP anywhere but on localhost, such as at a home server's address. */
+function commandId(): string {
+	return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
 /** Joins a room over Socket.IO, remembers the token per room and sends revisioned commands. */
 export function useRoomSession(roomId: string, name: string): RoomSession {
 	const socketRef = useRef<Socket | null>(null);
@@ -55,7 +60,7 @@ export function useRoomSession(roomId: string, name: string): RoomSession {
 		try {
 			// A lobby choice names its game, so one made just before the host changes the game is refused rather than applied to the new one.
 			const sent = action.kind === "choice" ? { ...action, game: state.gameId } : action;
-			const reply = await socketRef.current!.timeout(5000).emitWithAck("command", { id: crypto.randomUUID(), revision: state.revision, action: sent }) as Reply;
+			const reply = await socketRef.current!.timeout(5000).emitWithAck("command", { id: commandId(), revision: state.revision, action: sent }) as Reply;
 			if (!reply.ok) { setError(reply.error); }
 		}
 		catch { setError(FI.error.commandTimeout); }

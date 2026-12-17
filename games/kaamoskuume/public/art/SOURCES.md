@@ -38,7 +38,7 @@ The game was still called Kaamoskultakuume when these were painted, so the promp
 
 ## The prospectors' gear
 
-Painted with OpenAI's built-in ImageGen from `docs/visual-brief-gear.md` and exported as transparent WebP.
+Painted with OpenAI's built-in ImageGen and exported as transparent WebP.
 
 ### pipa.webp
 

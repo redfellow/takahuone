@@ -4,10 +4,11 @@ context: |
   "Takahuone" is one web app that hosts several browser games for friends. What the games share
   lives in packages/kit, and each game in games/<id>. Specs shared by all games are at the top of
   openspec/specs; a game's own specs are under openspec/specs/<game>.
-  "Vielä yhdet" (games/viela) is an original Finnish-themed browser push-your-luck dice game in the
-  genre of Can't Stop. Do not reuse the original game's name, art, board look or text.
+  "Vielä yhdet" (games/viela) is an original Finnish-themed browser push-your-luck dice game.
+  Do not reuse the name, art, board look or text of the board games the games are inspired by;
+  credit them only in the Credits section of README.md.
   All player-facing UI text is Finnish; OpenSpec artifacts and code identifiers are English.
-  Sibling project ../torakkapokeri (Cockroach Poker variant) is the reference implementation
+  Sibling project ../torakkapokeri is the reference implementation
   for stack, conventions (AGENTS.md: tabs, Stroustrup braces, double quotes, BEM CSS, no `any`)
   and the room/lobby/identity/persistence layer; reuse or adapt it rather than reinventing.
   Target: small friend groups, single-host deployment, desktop and phone browsers.
