@@ -91,3 +91,8 @@ The app is made for a group of friends. Anyone with a table's link can join, and
 ## Licence
 
 The source code is licensed under the [GNU General Public License v3.0 or later](LICENSE). Game artwork and audio are not covered by that licence. Please do not reuse Vielä yhdet's assets; its [README](games/viela/README.md) names their sources. See [Örkkipokka asset credits — sound effects by elevenlabs.io](games/roachlike/SOURCES.md) for sources and terms.
+
+## Contributors
+
+- [redfellow](https://github.com/redfellow): the games, the app and its upkeep
+- [jtieli](https://github.com/jtieli): the lobby background of Vielä yhdet and its Bat-Signal easter egg

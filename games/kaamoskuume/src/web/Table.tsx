@@ -85,8 +85,8 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	// Players follow their own load, and spectators the load of the player in turn.
 	const carrier = mySeat ? shown.seats.find(seat => seat.id === mySeat.id) : active;
 	const results = stage.results === null || !running ? undefined : latest.results.find(result => result.expedition === stage.results);
-	const caught = stage.wolves && FI.names(stage.wolves.map(nameOf));
-	const wolves = stage.wolves && caught && <div className="wolves" role="alert"><div className="wolves__pack" aria-hidden="true" /><strong className="wolves__title">{FI.wolves.title}</strong><span>{stage.wolves.length > 1 ? FI.wolves.bodyMany(caught) : FI.wolves.body(caught)}</span></div>;
+	const caught = stage.wolves && FI.names(stage.wolves.seatIds.map(nameOf));
+	const wolves = stage.wolves && caught && <div className="wolves" role="alert"><strong className="wolves__title">{FI.wolves.title}</strong><span>{stage.wolves.seatIds.length > 1 ? FI.wolves.bodyMany(caught) : FI.wolves.body(caught)}</span></div>;
 	const journal = shown.log.flatMap(function (event) { const line = journalLine(event, nameOf); return line ? [{ number: event.number, line }] : []; }).slice(-JOURNAL_LINES).reverse();
 
 	return <main ref={camp} className={`camp${myTurn ? " camp--my-turn" : ""}${running ? "" : " camp--ended"}${shown.lastTurn ? " camp--last-turn" : ""}`} style={{ "--dark": running ? 1 - shown.torches / shown.fullTorches : 0 } as CSSProperties}>
@@ -95,7 +95,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		<div className="camp__trail">
 			{!running && <FinalStandings match={shown} lookOf={lookOf} host={host} busy={busy} rematch={() => void command({ kind: "rematch" })} lobby={() => void command({ kind: "lobby" })} />}
 			{running && <div className="camp__view">
-				<Trail match={shown} walker={stage.walker} burn={stage.burn} lookOf={lookOf} mySeatId={mySeat?.id} reduced={reduced} reach={reach} />
+				<Trail match={shown} walker={stage.walker} burn={stage.burn} wolves={stage.wolves} lookOf={lookOf} mySeatId={mySeat?.id} reduced={reduced} reach={reach} />
 				{tutorial && mySeat && carrier && <Tutorial lessons={LESSONS} context={{ match: shown, seat: carrier, mine: myTurn && caughtUp }} moment={myTurn && caughtUp ? `${shown.turn.phase}-${shown.log.at(-1)?.number ?? 0}` : ""} matchId={shown.id} stop={stopTutorial} />}
 				{wolves}
 			</div>}

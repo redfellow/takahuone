@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import type { PlayerLook } from "../protocol";
 import type { PublicMatch, PublicSeat } from "../rules/view";
-import { CABIN, darkness, daylight, follow, glide, hop, HORIZON, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Glide, type Spot, type View } from "./landscape";
+import { CABIN, darkness, daylight, follow, glide, hop, HORIZON, hunt, prowl, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Glide, type Spot, type View, type Wolf } from "./landscape";
 import { asset } from "./assets";
 import { remarkOf, type Remark } from "./describe";
 import { Level, Nugget, StashDots } from "./Nugget";
@@ -87,6 +87,22 @@ function TrailDigger({ burnt, gear, remark, seat, look, place, spot, active, min
 	</span>;
 }
 
+/** How long before it strikes a wolf leaves the ground. */
+const LEAP_MS = 240;
+/** One of the pack: it gallops in along the trail, leaps and is lost in the snow that it kicks up. */
+function TrailWolf({ wolf }: { wolf: Wolf }): ReactElement {
+	const ground = useRef<HTMLSpanElement>(null);
+	const way = prowl(wolf);
+	const end = way.at(-1)!;
+	useLayoutEffect(function () {
+		const run = ground.current!.animate(way.map(spot => ({ translate: `${spot.x - end.x}px ${spot.y - end.y}px` })), { duration: wolf.strike - wolf.start, delay: wolf.start, fill: "both" });
+		return function () { run.cancel(); };
+	}, []);
+	return <span ref={ground} className="trail__wolf" style={{ ...at(end), zIndex: 955 + Math.sign(wolf.lane), "--leap": `${wolf.strike - LEAP_MS}ms` } as CSSProperties}>
+		<i className="trail__wolf-run" style={{ animationDelay: `${-wolf.lane * 7}ms, var(--leap)` }} /><i className="trail__wolf-leap" />
+	</span>;
+}
+
 /** Draws the pools of light around the torches and the cabin's windows. The daylight itself is a filter on the land. */
 function paintLight(canvas: HTMLCanvasElement, view: View, camera: Camera, left: number, torches: readonly Spot[], flicker: number): void {
 	const pen = canvas.getContext("2d");
@@ -115,11 +131,15 @@ function paintLight(canvas: HTMLCanvasElement, view: View, camera: Camera, left:
 	torches.forEach((spot, index) => glow(spot.x, spot.y - 14, torchReach(left) * (1 + Math.sin(flicker * 2.3 + index * 1.9) * 0.05 + Math.sin(flicker * 5.1 + index) * 0.03), (left > 0 ? 1 : 0.3) * dark));
 }
 
-interface TrailProps { match: PublicMatch; walker: Stage["walker"]; /** The torches going out now; they go out in the hands of the one who burns them. */ burn: Stage["burn"]; lookOf: (seat: PublicSeat) => PlayerLook; mySeatId: string | undefined; reduced: boolean; /** Where the viewer's next roll can end. */ reach: ReadonlySet<number | null> }
+interface TrailProps { match: PublicMatch; walker: Stage["walker"]; /** The torches going out now; they go out in the hands of the one who burns them. */ burn: Stage["burn"]; wolves: Stage["wolves"]; lookOf: (seat: PublicSeat) => PlayerLook; mySeatId: string | undefined; reduced: boolean; /** Where the viewer's next roll can end. */ reach: ReadonlySet<number | null> }
 /** The trail as a landscape that runs from the cabin on the left into the wild. The camera follows the prospectors until the viewer takes it over. */
-export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }: TrailProps): ReactElement {
+export function Trail({ match, walker, burn, wolves, lookOf, mySeatId, reduced, reach }: TrailProps): ReactElement {
 	const seats = match.seats.filter(seat => !seat.removed);
-	function placeOf(seat: PublicSeat): number | null { return walker?.seatId === seat.id ? walker.place : seat.place; }
+	function placeOf(seat: PublicSeat): number | null {
+		const place = walker?.seatId === seat.id ? walker.place : seat.place;
+		// Those whom the wolves caught are already at the cabin while they choose how their gold is buried.
+		return match.turn.phase === "bury" || place !== null && wolves?.fled.includes(place) ? null : place;
+	}
 	const home = seats.filter(seat => placeOf(seat) === null);
 	function spotOf(seat: PublicSeat): Spot { return standing(placeOf(seat), match.seats.indexOf(seat)); }
 	const spaces = match.trail.length;
@@ -136,6 +156,11 @@ export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }:
 	}, [spoken]);
 	const turn = seats.find(seat => seat.id === (walker?.seatId ?? (speaker && spoken !== heard ? speaker.id : match.turn.seatId)));
 
+	// The camera goes with the pack: to the one it reaches next, and then it waits until the last one is out of the snow.
+	const hunted = wolves?.places.length ? [...wolves.places].sort((a, b) => b - a) : null;
+	const prey = hunted?.find(place => !wolves!.struck.includes(place)) ?? hunted?.findLast(place => !wolves!.fled.includes(place));
+	const watched = hunted ? prey ?? null : turn ? placeOf(turn) : null;
+
 	const scene = useRef<HTMLDivElement>(null);
 	const light = useRef<HTMLCanvasElement>(null);
 	const tint = useRef<SVGFEColorMatrixElement>(null);
@@ -145,7 +170,7 @@ export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }:
 	const own = useRef<Camera | null>(null);
 	const [following, setFollowing] = useState(true);
 	const now = useRef({ places: [] as (number | null)[], active: null as number | null, torches: [] as { id: string; spot: Spot }[], left: 1, spaces, reduced });
-	now.current = { places: seats.map(placeOf), active: turn ? placeOf(turn) : null, torches: out.map(seat => ({ id: seat.id, spot: spotOf(seat) })), left: match.torches / match.fullTorches, spaces, reduced };
+	now.current = { places: seats.map(placeOf), active: watched, torches: out.map(seat => ({ id: seat.id, spot: spotOf(seat) })), left: match.torches / match.fullTorches, spaces, reduced };
 
 	function view(): View { return { width: scene.current?.clientWidth || 1, height: scene.current?.clientHeight || 1 }; }
 	function take(next: Camera): void { own.current = settle(next, view(), now.current.spaces); setFollowing(false); }
@@ -271,7 +296,9 @@ export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }:
 						{piece && (piece.length > 1 ? <StashDots levels={piece} /> : <Level level={piece[0]!} />)}
 					</div>;
 				})}
-				{seats.map(seat => <TrailDigger key={seat.id} burnt={burn?.seatId === seat.id ? burn.burnt : 0} gear={match.gear} remark={remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
+				{seats.map(seat => <TrailDigger key={seat.id} burnt={burn?.seatId === seat.id ? burn.burnt : 0} gear={match.gear} remark={hunted ? null : remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
+				{hunted && hunt(hunted).pack.map((wolf, index) => <TrailWolf key={index} wolf={wolf} />)}
+				{wolves?.struck.map(place => <i key={place} className="trail__snow-burst" style={{ ...at(trailSpot(place)), zIndex: 960 }} />)}
 			</div>
 			<div className="trail__controls" onPointerDown={event => event.stopPropagation()}>
 				{!following && <button type="button" className="button button--compact" onClick={function () { own.current = null; setFollowing(true); }}>{FI.table.followCamera}</button>}

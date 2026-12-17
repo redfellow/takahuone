@@ -2,6 +2,7 @@ import { useState, type ReactElement } from "react";
 import type { GameOption, RoomAction, RoomView } from "../protocol";
 import type { GameWeb } from "./contract";
 import { FI } from "./strings.fi";
+import { GameName } from "./GameName";
 import { Modal } from "./ui";
 
 interface GameSwitchProps {
@@ -35,10 +36,10 @@ export function GameSwitch({ room, games, command, busy, askConfirmation }: Game
 				<h2 className="game-switch__title">{FI.switchGame.title}</h2>
 				<p className="game-switch__lede">{FI.switchGame.lede}</p>
 				<ul className="game-switch__list">{choices.map(({ web, option }) => <li key={web.id}>
-					<button type="button" className="game-switch__game" disabled={busy} onClick={() => pick(web, option)}>
-						<img className="game-switch__image" src={web.card.image} alt="" />
+					<button type="button" className="game-switch__game" style={{ background: web.card.look.ground }} disabled={busy} onClick={() => pick(web, option)}>
+						<img className="game-switch__image" style={{ background: "none" }} src={web.card.image} alt="" />
 						<span className="game-switch__text">
-							<strong className="game-switch__name">{web.card.name}</strong>
+							<strong className="game-switch__name"><GameName card={web.card} /></strong>
 							<span className="game-switch__description">{web.card.description}</span>
 							<small className="game-switch__seats">{FI.switchGame.seats(option.seats.min, option.seats.max)}{option.computers ? ` · ${FI.switchGame.computers}` : ""}</small>
 						</span>

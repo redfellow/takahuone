@@ -50,6 +50,6 @@ export const kaamoskuume = gameWeb({
 	Logo,
 	RulesHelp,
 	JoinPage,
-	card: { ...FI.picker, seats: { min: MIN_SEATS, max: MAX_SEATS }, image: asset("art/card.webp") },
+	card: { ...FI.picker, seats: { min: MIN_SEATS, max: MAX_SEATS }, image: asset("art/favicon.png"), look: { ground: "#051225", line: "#33508c", ink: "#eef4ff", accent: "#ffc45c", font: '"Alfa Slab One", Georgia, serif', weight: 400 } },
 	loadRoom: async () => (await import("./room")).room
 });
