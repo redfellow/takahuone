@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { activeOf, addComputers, createRoom, forceDice, join, startGame } from "./helpers";
+import { activeOf, addComputers, closeAll, createRoom, forceDice, join, startGame } from "./helpers";
+
+test.afterEach(closeAll);
 
 test("the front page offers the game and the lobby lets players choose a character", async function ({ browser, request, page }) {
 	await page.goto("/");

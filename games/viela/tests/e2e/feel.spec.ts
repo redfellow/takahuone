@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { activeOf, choose, createRoom, join, MOTION, playTurn, rollWith, startGame } from "./helpers";
+import { activeOf, choose, createRoom, forceDice, join, MOTION, playTurn, rollWith, startGame } from "./helpers";
 
 /** The character positions where `selector`'s first text wraps onto a new line. */
 async function lineBreaks(page: Page, selector: string): Promise<{ text: string; breaks: number[] }[]> {
@@ -43,7 +43,7 @@ test("pub names wrap only between words in options and at marked syllables on si
 	try {
 		await startGame([host.page, guest.page]);
 		await turnTo(host.page, guest.page, request, roomId);
-		await rollWith(request, host.page, roomId, [1, 3, 2, 5], "Tilaa kalja");
+		await rollWith(request, host.page, roomId, [1, 3, 2, 5], "first");
 		await expect(host.page.locator(".options--armed")).toBeVisible();
 		const option = await lineBreaks(host.page, ".turn-controls__live .option__pub");
 		expect(option.some(name => name.text === "Salhojankadun Pub")).toBe(true);
@@ -73,7 +73,7 @@ test("the phone board stays above the open options and the desktop board fills t
 
 		await turnTo(phone.page, laptop.page, request, roomId);
 		// Six options: every pairing of 1, 2, 4, 6 gives two one-pub choices.
-		await rollWith(request, phone.page, roomId, [1, 2, 4, 6], "Tilaa kalja");
+		await rollWith(request, phone.page, roomId, [1, 2, 4, 6], "first");
 		await expect(phone.page.locator(".options--armed")).toBeVisible();
 		await expect.poll(async function () {
 			return phone.page.evaluate(function () {
@@ -101,7 +101,7 @@ test("the confirm button a touch tap adds leaves the board size alone", async fu
 		const before = await heights(phone.page);
 		const desktopBefore = await heights(desktop.page);
 		// Three pairings that each offer two picks: the tallest set, to which the tap adds the confirm button.
-		await rollWith(request, phone.page, roomId, [1, 1, 6, 6], "Tilaa kalja");
+		await rollWith(request, phone.page, roomId, [1, 1, 6, 6], "first");
 		await choose(phone.page, "2 ja 12");
 		await rollWith(request, phone.page, roomId, [1, 3, 4, 5], "Vielä yhdet!");
 		await expect(phone.page.locator(".options--armed")).toBeVisible();
@@ -124,7 +124,7 @@ test("a touch player previews both cells of a double and confirms separately", a
 	try {
 		await startGame([phone.page, desktop.page]);
 		await turnTo(phone.page, desktop.page, request, roomId);
-		await rollWith(request, phone.page, roomId, [6, 4, 5, 5], "Tilaa kalja");
+		await rollWith(request, phone.page, roomId, [6, 4, 5, 5], "first");
 		await expect(phone.page.locator(".options--armed")).toBeVisible();
 
 		const double = phone.page.getByRole("button", { name: /^10 ja 10:/ });
@@ -186,7 +186,7 @@ test("the board keeps its size through a turn and the turn buttons sit centred",
 			await turnTo(active, other, request, roomId);
 			await expect.poll(async () => (await sizes(active)).join()).toBe((await sizes(active)).join());
 			const before = await Promise.all(pages.map(sizes));
-			await rollWith(request, active, roomId, [1, 2, 4, 6], "Tilaa kalja");
+			await rollWith(request, active, roomId, [1, 2, 4, 6], "first");
 			await expect(active.locator(".options--armed")).toBeVisible();
 			expect(await Promise.all(pages.map(sizes))).toEqual(before);
 			await choose(active, "7 ja 6");
@@ -353,7 +353,7 @@ test("with motion the table throws the dice, builds suspense, pours beer, rings 
 		const calm = watcher.page;
 		for (const page of [first, second, calm]) { await record(page); }
 
-		await rollWith(request, first, roomId, [1, 1, 6, 6], "Tilaa kalja");
+		await rollWith(request, first, roomId, [1, 1, 6, 6], "first");
 		for (const page of [first, second]) {
 			await expect(page.locator(".tray .tray__die")).toHaveCount(4);
 			expect(await page.locator(".tray__die").evaluateAll(dice => dice.map(die => Number((die as HTMLElement).dataset.value)))).toEqual([1, 1, 6, 6]);
@@ -426,14 +426,12 @@ test("with motion the table throws the dice, builds suspense, pours beer, rings 
 		for (const page of [first, second]) { await expect(page.locator(".tray__die--suspense")).toHaveCount(1); }
 		await Promise.all([first, second].map(page => expect(page.locator(".table--blackout")).toBeVisible()));
 		await expect(calm.locator(".table--blackout")).toHaveCount(0);
-		// The next player rolls at once, but every screen finishes the blackout before throwing the new dice.
-		expect((await request.post("/api/test/dice", { data: { roomId, dice: [3, 4, 1, 5] } })).ok()).toBe(true);
-		await first.getByRole("button", { name: "Tilaa kalja", exact: true }).dispatchEvent("click");
-		await expect(second.locator(".turn-controls")).toContainText("Valitsee");
-		await expect(second.locator(".table--blackout")).toBeVisible();
-		await expect(second.locator(".tray")).toHaveCount(0);
-		// The blackout ends within three seconds, and only then are the new dice thrown.
+		// The turn stays with the one who passed out until the blackout ends, within three seconds. Only then can the next dice be thrown.
+		for (const page of [first, second]) { await expect(page.locator(".player-panel--active")).toContainText(await second.locator(".player-panel--active strong").innerText()); }
+		await expect(first.locator(".table--my-turn")).toHaveCount(0);
 		await Promise.all([first, second].map(page => expect(page.locator(".table--blackout")).toHaveCount(0, { timeout: 3000 })));
+		await expect(first.locator(".table--my-turn")).toBeVisible();
+		await rollWith(request, first, roomId, [3, 4, 1, 5], "first");
 		await Promise.all([first, second].map(page => expect(page.locator(".tray")).toHaveCount(1)));
 		await expect(first.locator(".options--armed")).toBeVisible();
 		const vibrations = (await feel(second)).vibrations;
@@ -540,7 +538,7 @@ test("sound starts only after a gesture, the settings are kept, and a hidden tab
 			document.dispatchEvent(new Event("visibilitychange"));
 		});
 		const title = await second.title();
-		await rollWith(request, first, roomId, [3, 4, 1, 5], "Tilaa kalja");
+		await rollWith(request, first, roomId, [3, 4, 1, 5], "first");
 		await choose(first, "7 ja 6");
 		// The dice and clinks are synthesized; the taxi is a recorded take, so it loads once sound may start.
 		await first.getByRole("button", { name: "Taksi!", exact: true }).click();
@@ -582,7 +580,7 @@ test("pointing at an option draws guide lines to its pubs, and the lettering com
 	try {
 		await startGame([host.page, guest.page]);
 		const first = await activeOf([host.page, guest.page]);
-		await rollWith(request, first, roomId, [3, 4, 1, 5], "Tilaa kalja");
+		await rollWith(request, first, roomId, [3, 4, 1, 5], "first");
 		await expect(first.locator(".options--armed")).toBeVisible();
 		await first.mouse.move(0, 0);
 		await first.getByRole("button", { name: /^7 ja 6:/ }).hover();
@@ -657,4 +655,93 @@ test("on phones the lobby keeps \"Olen valmis\" on screen, pop-ups cover the tur
 		}
 	}
 	finally { await upright.context.close(); await sideways.context.close(); }
+});
+
+test("a turn's first dice are thrown by themselves, after the previous player has finished passing out", async function ({ browser, request }) {
+	const roomId = await createRoom(request);
+	const host = await join(browser, roomId, "Aino", undefined, MOTION, { firstRoll: true });
+	const guest = await join(browser, roomId, "Benjamin", undefined, MOTION, { firstRoll: true });
+	try {
+		await forceDice(request, roomId, [1, 1, 1, 6, 6]);
+		await startGame([host.page, guest.page]);
+		const first = await activeOf([host.page, guest.page]);
+		const second = first === host.page ? guest.page : host.page;
+		await expect(first.locator(".turn-controls__status")).toContainText("Kalja tulossa");
+		await choose(first, "2 ja 12");
+		await rollWith(request, first, roomId, [1, 2, 1, 2], "Vielä yhdet!");
+		await choose(first, "3 ja 3");
+		// Nothing but 2, 3 and 12 fits any more. The dice after the pass-out are the next player's.
+		await rollWith(request, first, roomId, [4, 4, 4, 4], "Vielä yhdet!");
+		await expect(second.locator(".table--blackout")).toBeVisible();
+		await expect(second.locator(".table--my-turn")).toHaveCount(0);
+		const calm = await second.evaluate(() => new Promise<{ thrown: boolean }>(function (done) {
+			const observer = new MutationObserver(function () {
+				if (document.querySelector(".table--blackout")) { return; }
+				observer.disconnect();
+				done({ thrown: document.querySelector(".tray") !== null });
+			});
+			observer.observe(document.querySelector("main")!, { attributes: true });
+		}));
+		expect(calm.thrown).toBe(false);
+		await expect(second.locator(".table--my-turn")).toBeVisible();
+		await expect(second.locator(".options--armed")).toBeVisible();
+		await expect(second.locator(".turn-controls__live .option")).toHaveCount(3);
+	}
+	finally { await host.context.close(); await guest.context.close(); }
+});
+
+test("a pass-out plays to its end although the next player, who sees no motion, has already rolled", async function ({ browser, request }) {
+	const roomId = await createRoom(request);
+	const host = await join(browser, roomId, "Aino", undefined, MOTION);
+	const guest = await join(browser, roomId, "Benjamin");
+	try {
+		await startGame([host.page, guest.page]);
+		if (await activeOf([host.page, guest.page]) === guest.page) {
+			await playTurn(request, guest.page, roomId, [[[3, 4, 1, 5], "7 ja 6"]]);
+			await guest.page.getByRole("button", { name: "Taksi!", exact: true }).click();
+		}
+		await expect(host.page.locator(".table--my-turn")).toBeVisible();
+		await playTurn(request, host.page, roomId, [[[1, 1, 6, 6], "2 ja 12"], [[1, 2, 1, 2], "3 ja 3"]]);
+		await rollWith(request, host.page, roomId, [4, 4, 4, 4], "Vielä yhdet!");
+		await rollWith(request, guest.page, roomId, [3, 4, 1, 5], "first");
+		await expect(host.page.locator(".table--blackout")).toBeVisible();
+		await expect(host.page.locator(".turn-controls__live .option")).toHaveCount(0);
+		await expect(host.page.locator(".table--blackout")).toHaveCount(0, { timeout: 4000 });
+		await expect(host.page.locator(".tray")).toHaveCount(1);
+		await expect(host.page.locator(".turn-controls")).toContainText("Valitsee");
+	}
+	finally { await host.context.close(); await guest.context.close(); }
+});
+
+test("the tutorial explains a newcomer's first night step by step, and the lobby's checkbox leaves it out", async function ({ browser, request }) {
+	const roomId = await createRoom(request);
+	const learner = await join(browser, roomId, "Aino", undefined, {}, { tutorial: true });
+	const friend = await join(browser, roomId, "Benjamin", undefined, {}, { tutorial: true });
+	try {
+		const tutorial = friend.page.getByRole("checkbox", { name: "Opasta minua pelin aikana" });
+		await expect(friend.page.locator(".quick-rules__lines li")).toHaveCount(5);
+		await expect(tutorial).toBeChecked();
+		await tutorial.uncheck();
+		await startGame([learner.page, friend.page]);
+		const lesson = learner.page.locator(".lesson");
+		await expect(friend.page.locator(".lesson")).toHaveCount(0);
+		await expect(lesson).toContainText("Kolme kantapaikkaa voittaa");
+		await lesson.getByRole("button", { name: "Selvä" }).click();
+		if (await activeOf([learner.page, friend.page]) === friend.page) {
+			await playTurn(request, friend.page, roomId, [[[3, 4, 1, 5], "7 ja 6"]]);
+			await friend.page.getByRole("button", { name: "Taksi!", exact: true }).click();
+		}
+		await rollWith(request, learner.page, roomId, [1, 1, 6, 6], "first");
+		await expect(lesson).toContainText("Jaa nopat pareiksi");
+		await choose(learner.page, "2 ja 12");
+		await expect(lesson).toContainText("Vielä yhdet vai taksi?");
+		await rollWith(request, learner.page, roomId, [1, 2, 1, 2], "Vielä yhdet!");
+		await choose(learner.page, "3 ja 3");
+		await expect(lesson).toContainText("Kaikki tuopit on jaettu");
+		await rollWith(request, learner.page, roomId, [4, 4, 4, 4], "Vielä yhdet!");
+		await expect(lesson).toContainText("Sammuit");
+		await lesson.getByRole("button", { name: "Lopeta opastus" }).click();
+		await expect(lesson).toHaveCount(0);
+	}
+	finally { await learner.context.close(); await friend.context.close(); }
 });

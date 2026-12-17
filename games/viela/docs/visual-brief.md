@@ -29,7 +29,7 @@ Look at the placeholder screenshots in this folder:
 | **Pint** (*tuoppi*) | The active player's temporary marker this turn; there are at most 3. It must be clearly different from a coaster. | `.pint`; `.pint--preview` while the player hovers an option |
 | **Preview** | The pubs an option would advance | `.pub--preview` |
 | **Dice** | Four six-sided dice. They tumble when rolled, unless reduced motion is on. | `.dice`, `.dice--rolling`, `.die`, `.die--1` … `.die--6` (currently Unicode ⚀–⚅) |
-| **Turn controls** | "Tilaa kalja" (roll), option buttons, "Vielä yhdet!" (roll again) and "Taksi!" (bank). Sticky at the bottom on phones. | `.turn-controls`, `.option`, `.button--primary`, `.button--taxi` |
+| **Turn controls** | Option buttons after each roll, "Vielä yhdet!" (roll again) and "Taksi!" (bank). Sticky at the bottom on phones. | `.turn-controls`, `.option`, `.button--primary`, `.button--taxi` |
 | **Player panels** | Coaster, name and regular-pub count; the active player is highlighted | `.player-panel`, `--active`, `--winner`, `--removed` |
 | **Outcome moments** | Short overlays, about 2.6 s | `.outcome--passed-out` ("Sammuit!", you passed out), `.outcome--taxi`, `.outcome--regular` (new regular pub), `.outcome--skipped`, `.outcome--king` ("Kapakkakuningas", the persistent winner panel) |
 | **Landing hero** | An empty art slot beside the title | `.art-slot--hero` |

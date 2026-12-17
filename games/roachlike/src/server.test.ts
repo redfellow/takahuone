@@ -498,18 +498,57 @@ describe("Roachlike presentation on the kit", function () {
 		expect(view(host).lobby.theme).toEqual(gentleman);
 	});
 
-	it("gives a full table distinct icons and keeps them when the players rematch", async function () {
+	it("gives a full table distinct coasters and keeps them when the players rematch", async function () {
 		const { runtime, url } = await start(":memory:", { computerDelayMs: 6000 });
 		const roomId = await createRoom(runtime);
 		const host = await connect(url, roomId, "A");
 		for (let index = 0; index < 5; index++) { await succeed(host, { kind: "add-computer" }); }
-		const icons = view(host).members.map(({ id }) => view(host).lobby.icons[id]!);
-		expect(new Set(icons.map(icon => icon.shape)).size).toBe(6);
-		expect(new Set(icons.map(icon => icon.colour)).size).toBe(6);
+		const coasters = view(host).members.map(({ id }) => view(host).lobby.coasters[id]!);
+		expect(new Set(coasters.map(coaster => coaster.portrait)).size).toBe(6);
+		expect(new Set(coasters.map(coaster => coaster.colour)).size).toBe(6);
 		await deal(host);
 		await succeed(host, { kind: "end" });
 		await succeed(host, { kind: "rematch" });
-		expect(table(host).seats.map(({ personId }) => view(host).lobby.icons[personId])).toEqual(icons);
+		expect(table(host).seats.map(({ personId }) => view(host).lobby.coasters[personId])).toEqual(coasters);
+	});
+
+	it("lets a seated player pick a free coaster in the lobby, and only then", async function () {
+		const { runtime, url } = await start();
+		const roomId = await createRoom(runtime);
+		const host = await connect(url, roomId, "A");
+		const guest = await connect(url, roomId, "B");
+		await sync([host, guest]);
+		const pick = (portrait: number): RoomAction => ({ kind: "choice", choice: { kind: "set-coaster", portrait } });
+		const before = view(guest).lobby.coasters[me(guest)]!;
+		expect(view(guest).lobby.portraitChoices).not.toContain(view(host).lobby.coasters[me(host)]!.portrait);
+		await succeed(guest, pick(20));
+		await sync([host, guest]);
+		expect(view(host).lobby.coasters[me(guest)]).toEqual({ ...before, portrait: 20 });
+		expect(view(host).lobby.portraitChoices).not.toContain(20);
+		expect(await act(host, pick(20))).toMatchObject({ ok: false });
+		await succeed(guest, { kind: "stand" });
+		await sync([host, guest]);
+		expect(view(guest).lobby.portraitChoices).toEqual([]);
+		expect(await act(guest, pick(3))).toMatchObject({ ok: false });
+		// The seat's portrait was free for a moment, so the one who comes back gets another.
+		await succeed(host, pick(20));
+		await sync([host, guest]);
+		await succeed(guest, { kind: "sit" });
+		await sync([host, guest]);
+		expect(view(guest).lobby.coasters[me(guest)]!.portrait).not.toBe(20);
+		await deal(host, guest);
+		expect(view(host).lobby.portraitChoices).toEqual([]);
+		expect(await act(host, pick(3))).toMatchObject({ ok: false });
+	});
+
+	it("gives coasters to the members of a room saved with drawn icons", function () {
+		const people = ["a", "b", "c", "d", "e", "f", "g"];
+		const stored = { theme: ork, history: [], icons: Object.fromEntries(people.map((id, index) => [id, { shape: index % 6, colour: index }])) };
+		const restored = roachlike.restoreLobby(stored as unknown as Parameters<typeof roachlike.restoreLobby>[0]);
+		expect(restored).not.toHaveProperty("icons");
+		expect(Object.keys(restored.coasters)).toEqual(people);
+		expect(new Set(people.slice(0, 6).map(id => restored.coasters[id]!.portrait)).size).toBe(6);
+		expect(roachlike.restoreLobby(restored)).toEqual(restored);
 	});
 
 	it("allows an ended match's player to leave and refuses a rematch without two seats", async function () {
@@ -523,15 +562,15 @@ describe("Roachlike presentation on the kit", function () {
 		expect(table(host!)).toMatchObject({ id: ended, phase: "ended" });
 	});
 
-	it("updates the table and only its current recap, and saves icons and earlier recaps through restart", async function () {
+	it("updates the table and only its current recap, and saves coasters and earlier recaps through restart", async function () {
 		const path = databasePath();
 		const first = await start(path);
 		const roomId = await createRoom(first.runtime);
 		const host = await connect(first.url, roomId, "A");
 		const guest = await connect(first.url, roomId, "B");
 		await deal(host, guest);
-		const icons = view(host).lobby.icons;
-		expect(new Set(Object.values(icons).map(icon => icon.shape)).size).toBe(2);
+		const coasters = view(host).lobby.coasters;
+		expect(new Set(Object.values(coasters).map(coaster => coaster.portrait)).size).toBe(2);
 		expect(await act(guest, changeTheme)).toMatchObject({ ok: false });
 		await succeed(host, changeTheme);
 		await sync([host, guest]);
@@ -551,7 +590,7 @@ describe("Roachlike presentation on the kit", function () {
 
 		const second = await start(path);
 		const restored = await connect(second.url, roomId, "A", host.token);
-		expect(view(restored).lobby).toMatchObject({ theme: ork, icons, history: [{ id: firstId, theme: gentleman }, { id: secondId, theme: ork }] });
+		expect(view(restored).lobby).toMatchObject({ theme: ork, coasters, history: [{ id: firstId, theme: gentleman }, { id: secondId, theme: ork }] });
 	});
 });
 

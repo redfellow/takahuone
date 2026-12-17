@@ -41,7 +41,8 @@ The room, lobby, identity and persistence layer was adapted from `../torakkapoke
 - `npm ci`: install locked dependencies on Node.js 24 or newer.
 - `npm run dev`: start the local server and browser app.
 - `npm run check`: typecheck, lint, and run Vitest tests.
-- `npm run test:e2e`: run Chrome scenarios, including phone-sized viewports.
+- `npm run test:e2e`: run Chrome scenarios, including phone-sized viewports. Add `-- --project <id>` for one game, or `-- --project hub` for the front page.
+- `npm run test:e2e:changed`: run the Chrome scenarios that the branch's changes can affect, compared with `origin/main` or, for a stacked branch, with `-- <base branch>`.
 - `npm run build`: generate production browser assets. Only run build commands when the user requests them.
 - `npm start`: start the server with existing production assets.
 

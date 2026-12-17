@@ -257,3 +257,24 @@ test("keeps desktop response controls clear of the local player seat", async fun
 	}
 	finally { for (const context of contexts) { await context.close(); } }
 });
+
+test("players pick their coasters in the lobby and take them to the table", async function ({ browser, request }) {
+	const contexts = await Promise.all([browser.newContext(), browser.newContext({ viewport: { width: 390, height: 844 } })]);
+	const [host, guest] = await Promise.all(contexts.map(context => context.newPage())) as [Page, Page];
+	try {
+		const id = await createRoom(request);
+		await join(host, id, "Aino");
+		await join(guest, id, "Benjamin");
+		const choices = guest.locator(".coaster-picker__choice");
+		await expect(choices).toHaveCount(20);
+		await expect.poll(() => choices.locator("img").evaluateAll(images => images.every(image => (image as HTMLImageElement).naturalWidth > 0))).toBe(true);
+		await guest.getByRole("button", { name: "Lasinalunen 21", exact: true }).click();
+		await expect(guest.getByRole("button", { name: "Lasinalunen 21", exact: true })).toHaveAttribute("aria-pressed", "true");
+		await expect(host.getByRole("button", { name: "Lasinalunen 21", exact: true })).toHaveCount(0);
+		const widths = await guest.evaluate(() => [document.documentElement.scrollWidth, document.documentElement.clientWidth]);
+		expect(widths[0]).toBeLessThanOrEqual(widths[1]!);
+		await startGame([host, guest]);
+		for (const page of [host, guest]) { await expect(page.locator(".seat", { hasText: "Benjamin" }).locator(".player-coaster")).toHaveAttribute("data-portrait", "laura"); }
+	}
+	finally { for (const context of contexts) { await context.close(); } }
+});

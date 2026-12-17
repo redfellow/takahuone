@@ -1,13 +1,17 @@
 /** Shared steps for the browser specs: rooms, seats, forced dice and turns. */
-import { expect, type APIRequestContext, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Browser, type BrowserContext, type BrowserContextOptions, type Page } from "@playwright/test";
 
 export async function createRoom(request: APIRequestContext): Promise<string> {
 	const response = await request.post("/api/rooms", { data: { gameId: "kaamoskuume" } });
 	expect(response.ok()).toBe(true);
 	return (await response.json() as { id: string }).id;
 }
+const opened: BrowserContext[] = [];
+/** Closes every window that `join` has opened. A landscape left open would keep moving and slow down the tests after it. */
+export async function closeAll(): Promise<void> { await Promise.all(opened.splice(0).map(context => context.close())); }
 export async function join(browser: Browser, roomId: string, name: string, options: BrowserContextOptions = {}, tutorial = false): Promise<Page> {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 820 }, reducedMotion: "reduce", ...options });
+	opened.push(context);
 	if (!tutorial) { await context.addInitScript(() => localStorage.setItem("kaamoskuume:tutorial", "false")); }
 	const page = await context.newPage();
 	await page.goto(`/r/${roomId}`);

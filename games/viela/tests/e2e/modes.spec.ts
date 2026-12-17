@@ -116,7 +116,7 @@ test("in Pikakierros the preview and the result line show a pint jumping a rival
 		await expect(second.locator(".table--my-turn")).toBeVisible();
 
 		// Both pints jump the first player's coasters on round 1 and land on round 2.
-		await rollWith(request, second, roomId, [3, 4, 6, 6], "Tilaa kalja");
+		await rollWith(request, second, roomId, [3, 4, 6, 6], "first");
 		await expect(second.locator(".options--armed")).toBeVisible();
 		await second.mouse.move(0, 0);
 		await second.getByRole("button", { name: /^7 ja 12:/ }).hover();

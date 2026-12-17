@@ -17,6 +17,7 @@
 		"test": "vitest run",
 		"test:watch": "vitest",
 		"test:e2e": "playwright test",
+		"test:e2e:changed": "tsx ops/e2e-changed.ts",
 		"typecheck": "tsc --noEmit",
 		"lint": "eslint .",
 		"check": "npm run typecheck && npm run lint && npm test",
