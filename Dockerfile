@@ -9,6 +9,7 @@ COPY apps/server/package.json apps/server/package.json
 COPY apps/web/package.json apps/web/package.json
 COPY games/viela/package.json games/viela/package.json
 COPY games/roachlike/package.json games/roachlike/package.json
+COPY games/kaamoskultakuume/package.json games/kaamoskultakuume/package.json
 COPY packages/kit/package.json packages/kit/package.json
 RUN npm ci
 COPY . .

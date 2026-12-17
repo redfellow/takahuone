@@ -1,0 +1,174 @@
+import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { activeOf, addComputers, createRoom, forceDice, join, startGame } from "./helpers";
+
+test("the front page offers the game and the lobby lets players choose a character", async function ({ browser, request, page }) {
+	await page.goto("/");
+	await expect(page.getByText("Kaamoskultakuume", { exact: true })).toBeVisible();
+	const room = await createRoom(request);
+	const aino = await join(browser, room, "Aino");
+	const eero = await join(browser, room, "Eero");
+	await eero.getByRole("button", { name: "Hahmo 12", exact: true }).click();
+	await expect(eero.getByRole("button", { name: "Hahmo 12", exact: true })).toHaveAttribute("aria-pressed", "true");
+	await expect(aino.getByRole("button", { name: "Hahmo 12", exact: true })).toHaveCount(0);
+	await aino.getByRole("button", { name: "Miten pelataan?" }).click();
+	await expect(aino.getByRole("dialog").getByText("Tasapelin ratkaisee", { exact: false })).toBeVisible();
+});
+
+test("two players see each other's rolls, finds and turns", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino", { reducedMotion: "no-preference" }), await join(browser, room, "Eero", { reducedMotion: "no-preference" })];
+	await startGame(pages);
+	const first = await activeOf(pages);
+	const second = pages.find(page => page !== first)!;
+	const name = first === pages[0] ? "Aino" : "Eero";
+
+	await expect(first.getByRole("button", { name: "Nyt käännytään kämpälle!" })).toHaveCount(0);
+	await expect(first.locator(".trail__space--reach")).toHaveCount(5);
+	await expect(second.getByRole("heading", { name: `Vuorossa: ${name}` })).toBeVisible();
+	await expect(second.locator(".turn").getByRole("button")).toHaveCount(0);
+
+	await forceDice(request, room, [2, 3]);
+	await first.getByRole("button", { name: "Lähde hankeen" }).click();
+	await expect(second.locator(".dice--rolling")).toBeVisible();
+	for (const page of pages) { await expect(page.getByRole("listitem", { name: `5. kulta, taso 1, ${name}, matkalla syvemmälle` })).toBeVisible(); }
+	await expect(second.locator(".caption")).toContainText(`${name} heitti: 2 + 3 = 5.`);
+	await first.getByRole("button", { name: "Ota kulta" }).click();
+	await expect(second.getByRole("listitem", { name: `5. tyhjä kuoppa, ${name}, matkalla syvemmälle` })).toBeVisible();
+	await expect(second.getByRole("img", { name: "Kantaa: 1 kulta: kulta, taso 1" })).toBeVisible();
+
+	// The second player jumps over the first, and then the first turns back with a burnt torch.
+	await forceDice(request, room, [2, 3]);
+	await (await activeOf(pages)).getByRole("button", { name: "Lähde hankeen" }).click();
+	await second.getByRole("button", { name: "Jätä siihen" }).click();
+	await expect.poll(() => activeOf(pages).then(page => page === first)).toBe(true);
+	await expect(first.locator(".turn")).toContainText("Vuoron alussa paloi 1 soihtu.");
+	await expect(first.locator(".throw")).toContainText("−1");
+	await expect(first.locator(".throw")).toContainText("1–5");
+	await expect(first.getByRole("region", { name: "Kuormasi" })).toContainText("soihtua jokaisen vuoron alussa");
+	await expect(first.getByRole("meter", { name: "Soihtuja" })).toHaveAttribute("aria-valuenow", "24");
+	await forceDice(request, room, [3, 3]);
+	await first.getByRole("button", { name: "Nyt käännytään kämpälle!" }).click();
+	for (const page of pages) { await expect(page.locator(".caption")).toContainText(`${name} toi kämpälle: 1 kulta.`); }
+});
+
+/** Both players dig deeper and take whatever they can, until the torches are out. */
+async function digUntilWolves(request: APIRequestContext, room: string, pages: readonly Page[]): Promise<void> {
+	for (let action = 0; action < 80; action++) {
+		if (await pages[0]!.locator(".wolves").isVisible()) { return; }
+		const page = await activeOf(pages);
+		if (await page.getByRole("button", { name: "Hautaa", exact: true }).isVisible()) { return; }
+		const roll = page.getByRole("button", { name: /^(Lähde hankeen|Syvemmälle!)$/ });
+		if (await roll.isVisible()) { await forceDice(request, room, [3, 3]); await roll.click(); }
+		else { await page.getByRole("button", { name: /^(Ota|Pidän)/ }).click(); }
+		await expect(page.locator(".turn--mine .button--primary:enabled").or(page.locator(".turn:not(.turn--mine)")).or(page.locator(".wolves")).first()).toBeVisible();
+	}
+	throw new Error("The torches never ran out");
+}
+
+test("the wolves come when the torches run out, and the caught players bury their gold", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino"), await join(browser, room, "Eero")];
+	await startGame(pages);
+	await digUntilWolves(request, room, pages);
+	for (const page of pages) { await expect(page.locator(".wolves")).toContainText("Sudet hyökkäävät!"); }
+	for (let burials = 0; burials < 2; burials++) {
+		const results = pages[0]!.getByRole("heading", { name: "Retki 1 on ohi" });
+		const burying = pages.map(page => page.getByRole("button", { name: "Hautaa", exact: true }));
+		await expect(results.or(burying[0]!).first().or(pages[0]!.getByText("hautaa kultaansa")).first()).toBeVisible();
+		if (await results.isVisible()) { break; }
+		const page = await activeOf(pages);
+		while (await page.locator(".turn__piece:enabled").count()) { await page.locator(".turn__piece:enabled").last().click(); }
+		await page.getByRole("button", { name: "Hautaa", exact: true }).click();
+		await expect(page.getByRole("button", { name: "Hautaa", exact: true })).toHaveCount(0);
+	}
+	for (const page of pages) {
+		const dialog = page.getByRole("dialog");
+		await expect(dialog).toContainText("Retki 1 on ohi");
+		await expect(dialog.getByText(/^Sudet veivät:/)).toHaveCount(2);
+		await expect(dialog.getByRole("heading")).toHaveClass(/results__title--lost/);
+		await dialog.getByRole("button", { name: "Jatketaan" }).click();
+		await expect(page.locator(".camp__expedition")).toHaveText("Retki 2/3");
+		await expect(page.getByRole("meter", { name: "Soihtuja" })).toHaveAttribute("aria-valuenow", "25");
+		await expect(page.getByRole("listitem", { name: /kätkö, 3 kultaa/ }).first()).toBeVisible();
+	}
+});
+
+test("a match against computers is played to its end on a phone without sideways scrolling, and again", async function ({ browser, request }, testInfo) {
+	const problems: string[] = [];
+	const room = await createRoom(request);
+	const page = await join(browser, room, "Aino", { viewport: { width: 375, height: 740 } });
+	page.on("console", function (message) { if (message.type() === "error") { problems.push(message.text()); } });
+	page.on("pageerror", error => problems.push(error.message));
+	async function expectToFit(): Promise<void> { expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0); }
+	await addComputers(page, 3);
+	await expectToFit();
+	await startGame([page]);
+	let checked = false;
+	for (let action = 0; action < 300 && !await page.locator(".standings").isVisible(); action++) {
+		const next = page.getByRole("button", { name: "Jatketaan" }).or(page.locator(".turn--mine .button:enabled")).or(page.locator(".standings"));
+		await expect(next.first()).toBeVisible({ timeout: 15000 });
+		const resume = page.getByRole("button", { name: "Jatketaan" });
+		if (await resume.isVisible()) {
+			const brought = await page.locator(".results__gold").count() > 0;
+			await expect(page.locator(".results__title")).toHaveClass(brought ? /--home/ : /--lost/);
+			await expect(resume).toBeInViewport();
+			await resume.click();
+			continue;
+		}
+		if (await page.locator(".standings").isVisible()) { break; }
+		if (!checked) {
+			checked = true;
+			await expectToFit();
+			await expect(page.locator(".turn--mine .button--primary")).toBeInViewport();
+			await expect(page.locator(".trail__digger--mine .trail__pin")).toBeInViewport();
+		}
+		const load = await page.locator(".digger--mine .digger__load .nugget").count();
+		const home = page.getByRole("button", { name: "Nyt käännytään kämpälle!" });
+		const choice = load >= 2 && await home.isVisible() ? home : page.locator(".turn--mine .button:enabled").first();
+		await choice.click({ timeout: 2000 }).catch(function (error: unknown) {
+			// Choices may go away between looking and clicking; the next round looks again.
+			if (!(error instanceof Error && error.name === "TimeoutError")) { throw error; }
+		});
+	}
+	await expect(page.locator(".standings__title")).toContainText(/kultakuningas|jakavat voiton/);
+	await expect(page.locator(".standings__table tbody tr")).toHaveCount(4);
+	await expect(page.locator(".trail")).toHaveCount(0);
+	await expectToFit();
+	await page.screenshot({ path: testInfo.outputPath("standings-phone.png") });
+	expect(problems).toEqual([]);
+	await page.getByRole("button", { name: "Uusi kultaretki" }).click();
+	await expect(page.locator(".camp__expedition")).toHaveText("Retki 1/3");
+});
+
+test("the viewer can zoom and drag the landscape and hand the camera back", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino"), await join(browser, room, "Eero")];
+	await startGame(pages);
+	const page = pages[0]!;
+	const scene = page.locator(".trail__scene");
+	async function zoom(): Promise<number> { return Number(await scene.evaluate(element => element.style.getPropertyValue("--zoom"))); }
+	const follow = page.getByRole("button", { name: "Seuraa kaivajia" });
+	await expect.poll(zoom).toBeGreaterThan(0);
+	const before = await zoom();
+	await expect(follow).toHaveCount(0);
+
+	await scene.hover();
+	await page.mouse.wheel(0, 600);
+	await expect.poll(zoom).toBeLessThan(before);
+	expect(await page.evaluate(() => window.scrollY)).toBe(0);
+	await follow.click();
+	await expect.poll(zoom).toBeCloseTo(before, 3);
+
+	const space = page.getByRole("listitem", { name: /^6\. / });
+	const left = (await space.boundingBox())!.x;
+	const box = (await scene.boundingBox())!;
+	await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.9);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width * 0.6 - 120, box.y + box.height * 0.9, { steps: 4 });
+	await page.mouse.up();
+	await expect.poll(async () => (await space.boundingBox())!.x).toBeLessThan(left - 80);
+	await page.getByRole("button", { name: "Lähennä" }).click();
+	await expect.poll(zoom).toBeGreaterThan(before);
+	await follow.click();
+	await expect(follow).toHaveCount(0);
+});

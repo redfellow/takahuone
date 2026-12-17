@@ -66,6 +66,8 @@ export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, 
 	readonly computers?: {
 		readonly names: readonly string[];
 		fallbackName(index: number): string;
+		/** How long a computer waits before each action, unless the deployment sets its own pace for every game. */
+		readonly delayMs?: number;
 		action(match: Match, personId: string): Action;
 		prediction?(match: Match, personId: string): Action | null;
 	};

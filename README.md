@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | [Vielä yhdet](games/viela/README.md) | 2–6 | A push-your-luck dice game: a pub crawl through Tampere |
 | [Örkkipokka](games/roachlike/README.md) | 2–6 | A bluffing card game based on Cockroach Poker |
+| [Kaamoskultakuume](games/kaamoskultakuume/README.md) (working title) | 2–6 | A push-your-luck gold hunt in the polar night, with one shared bundle of torches |
 
 ![Vielä yhdet: eleven Tampere pubs, player coasters on their rounds, and the turn panel](games/viela/docs/screenshots/table-desktop.jpg)
 
@@ -19,7 +20,7 @@ A TypeScript monorepo. Imports go one way, from the apps to the games to the kit
 - `games/<id>`: one folder per game, with its rules, its table, its art and sounds, and its tests.
 - `apps/server` and `apps/web`: thin hosts that list the games. The web app also has the front page.
 
-A game plugs into the kit by filling in two contracts: [GameServer](packages/kit/src/server/contract.ts) for its rules and [GameWeb and GameRoom](packages/kit/src/web/contract.ts) for its look. It is then added to `apps/server/src/games.ts` and `apps/web/src/games.ts`.
+A game plugs into the kit by filling in two contracts: [GameServer](packages/kit/src/server/contract.ts) for its rules and [GameWeb and GameRoom](packages/kit/src/web/contract.ts) for its look. It is then added to `apps/server/src/games.ts` and `apps/web/src/games.ts`, its `package.json` is copied in the `Dockerfile`, and `ops/smoke-image.sh` checks that the image serves it.
 
 Requirements are written as [OpenSpec](openspec/) specifications: the approved [specs](openspec/specs/) and the archived [changes](openspec/changes/archive/) that produced them. Most of the code was written by AI coding assistants (Claude Code and Codex) working from those specifications, following [AGENTS.md](AGENTS.md).
 
@@ -50,8 +51,8 @@ Open **http://127.0.0.1:5174**, create a table and share its `/r/...` link. To p
 | `TAKAHUONE_DB` | `data/takahuone.sqlite` | SQLite database path; use an absolute path in deployment |
 | `TAKAHUONE_COUNTDOWN_MS` | `5000` | Lobby countdown before a match starts |
 | `TAKAHUONE_WEB_PORT` | `5174` | Vite development port |
-| `TAKAHUONE_COMPUTER_DELAY_MS` | `4300` | Delay before an Örkkipokka computer player acts |
-| `TAKAHUONE_TEST_DICE` | unset | Set to `1` to enable Vielä test dice outside production |
+| `TAKAHUONE_COMPUTER_DELAY_MS` | the game's own pace | Delay before a computer player acts, in every game: otherwise 4300 ms in Örkkipokka and 2200 ms in Kaamoskultakuume |
+| `TAKAHUONE_TEST_DICE` | unset | Set to `1` to enable test dice outside production |
 | `TAKAHUONE_HTTP_PORT` | `18890` | Host port exposed by Docker Compose |
 | `TAKAHUONE_RELEASE` | `dev` | Local Compose image tag (`takahuone:<tag>`) |
 | `TAKAHUONE_IMAGE` | chosen by the deploy command | Full tag or digest for the registry Compose override; set it explicitly when using the override directly |

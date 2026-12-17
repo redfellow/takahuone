@@ -1,0 +1,105 @@
+// The expedition as everyone sees it: the trail, the torches, the turn and the prospectors' hauls.
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
+import type { TableProps } from "@takahuone/kit/web";
+import type { LobbyChoice, LobbyView, PlayerLook } from "../protocol";
+import { landings } from "../rules/forecast";
+import type { GameAction } from "../rules/index";
+import type { PublicMatch, PublicSeat } from "../rules/view";
+import { describe, journalLine, saying } from "./describe";
+import { LoadPanel } from "./LoadPanel";
+import { Nugget } from "./Nugget";
+import { usePlayback } from "./playback";
+import { colourOf, Prospector } from "./Prospector";
+import { ExpeditionResults, FinalStandings } from "./Results";
+import { FI } from "./strings.fi";
+import { Trail } from "./Trail";
+import { TurnPanel } from "./TurnPanel";
+
+const JOURNAL_LINES = 40;
+
+/** The torches left. `doomed` of them burn at the start of the viewer's next turn. */
+function TorchGauge({ left, full, doomed, burn }: { left: number; full: number; doomed: number; burn: { number: number; burnt: number } | undefined }): ReactElement {
+	return <div className="torches" role="meter" aria-label={FI.table.torches} aria-valuemin={0} aria-valuemax={full} aria-valuenow={left} aria-valuetext={FI.table.torchesLeft(left)} title={FI.table.torchesLeft(left)}>
+		<span className="torches__flames" aria-hidden="true">{Array.from({ length: full }, (_, index) => <i key={index} className={`torches__flame${index >= left ? " torches__flame--out" : index >= left - doomed ? " torches__flame--doomed" : ""}`} />)}</span>
+		{burn && burn.burnt > 0 && <b key={burn.number} className="torches__burn" aria-hidden="true">−{burn.burnt}</b>}
+		<strong className="torches__count" aria-hidden="true">{left}</strong>
+	</div>;
+}
+
+/** The latest thing that happened, with the prospector's comment when they have one. */
+function Caption({ match, nameOf }: { match: PublicMatch; nameOf: (seatId: string) => string }): ReactElement {
+	const event = match.log.findLast(candidate => describe(candidate, nameOf) !== null);
+	const quote = event && saying(event, match.trail.length);
+	return <p className="caption" role="status">{event && <span>{describe(event, nameOf)}</span>} {quote && <q className="caption__quote">{quote}</q>}</p>;
+}
+
+interface PlayerProps { seat: PublicSeat; look: PlayerLook; active: boolean; mine: boolean; online: boolean; winner: boolean; ended: boolean; remove?: () => void; busy: boolean }
+function PlayerCard({ seat, look, active, mine, online, winner, ended, remove, busy }: PlayerProps): ReactElement {
+	const where = seat.removed ? FI.table.removed : ended ? "" : seat.back ? FI.table.safe : seat.place === null ? FI.table.inCabin : seat.turned ? FI.table.homeward : FI.table.outward;
+	return <li className={`digger${active ? " digger--active" : ""}${seat.removed ? " digger--removed" : ""}${winner ? " digger--winner" : ""}${mine ? " digger--mine" : ""}`} style={{ "--player-colour": colourOf(look) } as CSSProperties}>
+		<Prospector look={look} />
+		<div className="digger__text"><strong className="digger__name">{seat.name}</strong><small>{[where, !online && !seat.removed && FI.table.offline].filter(Boolean).join(" · ")}</small></div>
+		<strong className="digger__score">{FI.table.score(seat.score)}</strong>
+		{!seat.removed && !ended && <div className="digger__haul">
+			{seat.load.length > 0 && <span className="digger__load" role="img" aria-label={`${FI.table.carries(seat.load.length)}: ${seat.load.map(FI.piece).join(", ")}`}>{seat.load.map((piece, index) => <Nugget key={index} levels={piece} />)}</span>}
+			{seat.load.length > 0 && <small>{FI.table.burns(seat.load.length)}</small>}
+			{seat.safe.length > 0 ? <small className="digger__safe">{FI.table.safeGold(seat.safe.length)}</small> : seat.load.length === 0 && !seat.back && <small>{FI.table.carries(0)}</small>}
+		</div>}
+		{remove && <button type="button" className="button button--danger button--compact" disabled={busy} onClick={remove}>{FI.table.remove(seat.name)}</button>}
+	</li>;
+}
+
+export function Table({ room, command, busy, reduced, serverOffset, askConfirmation }: TableProps<PublicMatch, LobbyView, GameAction, LobbyChoice>): ReactElement {
+	const latest = room.match!;
+	const mySeat = latest.seats.find(seat => seat.personId === room.me && !seat.removed);
+	const { shown, stage, closeResults } = usePlayback(latest, reduced, mySeat?.id);
+	const running = shown.endReason === null;
+	const host = room.hostId === room.me;
+	const active = shown.seats.find(seat => seat.id === shown.turn.seatId)!;
+	const myTurn = running && active.id === mySeat?.id;
+	const caughtUp = shown === latest;
+	// The turn whose player has been idle long enough to skip; one timer per turn instead of a ticking clock.
+	const { lastActionAt } = latest.turn;
+	const [idleSince, setIdleSince] = useState<number | null>(null);
+	const camp = useRef<HTMLDivElement>(null);
+	// The page may still be scrolled to the lobby's ready button.
+	useEffect(function () { if (window.scrollY > 0) { camp.current!.scrollIntoView({ block: "start" }); } }, [latest.id]);
+	useEffect(function () {
+		const timer = window.setTimeout(() => setIdleSince(lastActionAt), Math.max(0, lastActionAt + SKIP_AFTER_MS - (Date.now() + serverOffset)) + 50);
+		return function () { clearTimeout(timer); };
+	}, [lastActionAt, serverOffset]);
+	function online(seat: PublicSeat): boolean { return room.members.find(member => member.id === seat.personId)?.online ?? false; }
+	const canSkip = host && room.running && caughtUp && (!online(active) || idleSince === lastActionAt);
+	function lookOf(seat: PublicSeat): PlayerLook { return room.lobby.looks[seat.personId] ?? { colour: Number(seat.id.slice(1)), character: Number(seat.id.slice(1)) }; }
+	function nameOf(seatId: string): string { return shown.seats.find(seat => seat.id === seatId)?.name ?? ""; }
+	function act(action: GameAction): void { void command({ kind: "game", action }); }
+	const choosing = myTurn && caughtUp && shown.turn.phase === "roll";
+	const reach = new Set(choosing ? [...(active.turned ? [] : landings(shown, active, false)), ...(active.place === null ? [] : landings(shown, active, true))] : []);
+	// Players follow their own load, and spectators the load of the player in turn.
+	const carrier = mySeat ? shown.seats.find(seat => seat.id === mySeat.id) : active;
+	const results = stage.results === null || !running ? undefined : latest.results.find(result => result.expedition === stage.results);
+	const wolves = stage.wolves && FI.names(stage.wolves.map(nameOf));
+	const journal = shown.log.flatMap(function (event) { const line = journalLine(event, nameOf); return line ? [{ number: event.number, line }] : []; }).slice(-JOURNAL_LINES).reverse();
+
+	return <main ref={camp} className={`camp${myTurn ? " camp--my-turn" : ""}${running ? "" : " camp--ended"}${shown.lastTurn ? " camp--last-turn" : ""}`} style={{ "--dark": running ? 1 - shown.torches / shown.fullTorches : 0 } as CSSProperties}>
+		<div className="camp__night" aria-hidden="true"><i /><i /><i /><i /><i /></div>
+		<div className="camp__status"><strong className="camp__expedition">{FI.table.expedition(shown.expedition, shown.expeditions)}</strong><TorchGauge left={shown.torches} full={shown.fullTorches} doomed={running ? carrier?.load.length ?? 0 : 0} burn={shown.log.findLast(event => event.type === "turn")} /></div>
+		<div className="camp__trail">
+			{!running && <FinalStandings match={shown} lookOf={lookOf} host={host} busy={busy} rematch={() => void command({ kind: "rematch" })} lobby={() => void command({ kind: "lobby" })} />}
+			{running && <Trail match={shown} walker={stage.walker} lookOf={lookOf} mySeatId={mySeat?.id} reduced={reduced} reach={reach} />}
+			<Caption match={shown} nameOf={nameOf} />
+		</div>
+		{running && <div className="camp__turn"><TurnPanel match={shown} active={active} mine={myTurn} watching={!mySeat} busy={busy || !caughtUp} roll={stage.roll} act={act}>
+			{canSkip && <button type="button" className="button button--quiet button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.skipConfirm(active.name), function () { void command({ kind: "skip-turn" }); }); }}>{FI.table.skip}</button>}
+		</TurnPanel></div>}
+		<div className="camp__people">
+			{running && shown.turn.phase !== "bury" && carrier && !carrier.back && <LoadPanel match={shown} seat={carrier} mine={carrier.id === mySeat?.id} />}
+			<ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} ended={!running} busy={busy}
+				remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>
+			<details className="journal"><summary>{FI.table.journal}</summary><ol className="journal__lines">{journal.map(entry => <li key={entry.number}>{entry.line}</li>)}</ol></details>
+		</div>
+		{wolves && <div className="wolves" role="alert"><div className="wolves__pack" aria-hidden="true" /><strong className="wolves__title">{FI.wolves.title}</strong><span>{stage.wolves!.length > 1 ? FI.wolves.bodyMany(wolves) : FI.wolves.body(wolves)}</span></div>}
+		{results && <ExpeditionResults result={results} seats={latest.seats} lookOf={lookOf} close={closeResults} />}
+	</main>;
+}

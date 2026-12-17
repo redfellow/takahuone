@@ -54,14 +54,15 @@ assert.ok(bundle, "The front page must link to the production bundle");
 for (const [path, contentType] of [
 	[bundle, /javascript/],
 	["/games/viela/art/logo.svg", /^image\/svg\+xml/],
-	["/games/roachlike/images/cards.png", /^image\/png/]
+	["/games/roachlike/images/cards.png", /^image\/png/],
+	["/games/kaamoskultakuume/art/card.webp", /^image\/webp/]
 ]) {
 	const response = await request(path, { method: "HEAD" });
 	assert.match(response.headers.get("content-type") ?? "", contentType, `Asset: ${path}`);
 }
 
 const rooms = [];
-for (const gameId of ["viela", "roachlike"]) {
+for (const gameId of ["viela", "roachlike", "kaamoskultakuume"]) {
 	const response = await request("/api/rooms", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
@@ -85,5 +86,5 @@ try {
 }
 finally { db.close(); }
 
-console.log("Takahuone image smoke passed: health, web bundle, both game assets and persisted rooms.");
+console.log("Takahuone image smoke passed: health, web bundle, all game assets and persisted rooms.");
 JS
