@@ -317,6 +317,14 @@
 	/* The cabin is at the edge of the view, so what is said there runs to the right. */
 	.trail__digger--home .trail__remark { left: 12px; translate: 0 0; transform-origin: 26px 100%; }
 	.trail__digger--home .trail__remark::after { left: 26px; }
+	/* The pack grows with the prospectors as the camera pulls back. Its gallop is a row of six frames. */
+	.trail__wolf { width: 0; height: 0; }
+	.trail__wolf > i { position: absolute; left: -110px; bottom: -14px; width: 220px; scale: var(--near); transform-origin: 50% 100%; background: 0 0 / 100% 100% no-repeat; }
+	.trail__wolf > .trail__wolf-run { aspect-ratio: 8 / 5; background: url("/games/kaamoskuume/art/wolf-run.webp") 0 0 / 600% 100% no-repeat; animation: kaamoskuume-gallop 0.44s steps(6) infinite, kaamoskuume-gone 1ms var(--leap) forwards; }
+	.trail__wolf > .trail__wolf-leap { aspect-ratio: 4 / 3; visibility: hidden; background-image: url("/games/kaamoskuume/art/wolf-leap.webp"); animation: kaamoskuume-pounce 0.42s ease-in-out var(--leap) both; }
+	.trail__snow-burst { width: 0; height: 0; }
+	.trail__snow-burst::after { content: ""; position: absolute; left: -125px; bottom: -70px; width: 250px; aspect-ratio: 1; transform: scale(var(--near)); transform-origin: 50% 72%; background: url("/games/kaamoskuume/art/snow-burst.webp") center / contain no-repeat; animation: kaamoskuume-snow 1.4s ease-out both; }
+
 	.trail__controls { position: absolute; right: 0.6rem; top: 0.6rem; z-index: 5; display: flex; gap: 0.35rem; }
 	.trail__controls .button { background: rgb(12 21 48 / 0.85); }
 	.trail__overview { position: relative; height: 30px; background: #0c1530; cursor: pointer; }
@@ -433,11 +441,10 @@
 	.journal summary { font-weight: 700; cursor: pointer; }
 	.journal__lines { display: grid; gap: 0.25rem; max-height: 14rem; margin: 0.5rem 0 0; padding: 0; overflow: auto; list-style: none; color: var(--ink-muted); }
 
-	/* The pack covers the landscape only, so the torches, the load and the players stay in sight. */
-	.wolves { position: absolute; inset: 0; z-index: 6; container-type: size; display: grid; align-content: end; justify-items: center; gap: 0.5rem; padding: 1rem 1rem 1.5rem; border-radius: 16px; background: #03050e; text-align: center; pointer-events: none; overflow: hidden; }
-	.wolves__pack { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgb(3 5 14 / 0.92) 88%), url("/games/kaamoskuume/art/wolves.webp") center / cover no-repeat; animation: kaamoskuume-pounce 2.4s ease-out both; }
-	.wolves > :not(.wolves__pack) { position: relative; text-shadow: 0 2px 8px #000; }
-	.wolves__title { color: #ffd9d0; font: clamp(1.6rem, min(8cqw, 15cqh), 4rem)/1.1 var(--display); }
+	/* The warning hangs in the sky, so that the attack below it stays in sight. */
+	.wolves { position: absolute; inset: 0 0 auto; z-index: 6; container-type: inline-size; padding: 0.8rem 1rem 2.4rem; border-radius: 16px 16px 0 0; background: linear-gradient(180deg, rgb(3 5 14 / 0.88) 40%, transparent); text-align: center; text-shadow: 0 2px 8px #000; pointer-events: none; animation: kaamoskuume-warn 0.35s ease-out both; }
+	.wolves > * { display: block; }
+	.wolves__title { color: #ffd9d0; font: clamp(1.5rem, 6cqw, 2.9rem)/1.15 var(--display); }
 
 	.modal .results__title { display: flex; align-items: end; aspect-ratio: 8 / 3; margin: -1.5rem -1.5rem 0; padding: 1rem 1.5rem; background: linear-gradient(0deg, rgb(7 13 32 / 0.75), transparent 45%), var(--scene) center / cover no-repeat; font-size: clamp(1.4rem, 5vw, 2rem); text-shadow: 0 2px 6px #000; }
 	.results__title--home { --scene: url("/games/kaamoskuume/art/home-safe.webp"); }
@@ -487,9 +494,6 @@
 		.camp { grid-template: "status" auto "trail" auto "turn" auto "people" auto / minmax(0, 1fr); }
 		.camp > .camp__status { position: sticky; top: 0; z-index: 6; padding: 0.35rem 0; }
 		.camp > .camp__turn { position: sticky; bottom: 0.5rem; z-index: 6; }
-		/* The turn panel lies over the landscape's lower part, so the title goes to the top. */
-		.wolves { align-content: start; }
-		.wolves__pack { background-image: linear-gradient(0deg, transparent 55%, rgb(3 5 14 / 0.92) 92%), url("/games/kaamoskuume/art/wolves.webp"); }
 		/* Above the trail, so that the turn controls at the bottom never cover what just happened. */
 		.caption { order: -1; }
 		.diggers { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
@@ -531,5 +535,9 @@
 @keyframes kaamoskuume-burn { 0% { opacity: 0; translate: 0 10px; scale: 0.6; } 15% { opacity: 1; translate: 0 0; scale: 1.5; } 40%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
 @keyframes kaamoskuume-glow { from { box-shadow: 0 0 0 2px #ffc45c, 0 0 6px 2px #ff9d33; } to { box-shadow: 0 0 0 4px #ffc45c, 0 0 16px 8px #ff9d33; } }
 @keyframes kaamoskuume-tumble { 0% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-16px) rotate(220deg); } 75% { transform: translateY(2px) rotate(400deg); } 100% { transform: none; } }
-@keyframes kaamoskuume-pounce { 0% { transform: scale(1); opacity: 0; } 18% { opacity: 1; } 100% { transform: scale(1.18); opacity: 1; } }
+@keyframes kaamoskuume-warn { from { opacity: 0; translate: 0 -40%; } }
+@keyframes kaamoskuume-gallop { to { background-position-x: 120%; } }
+@keyframes kaamoskuume-gone { to { visibility: hidden; } }
+@keyframes kaamoskuume-pounce { 0% { visibility: visible; transform: translateY(0); } 55% { transform: translateY(-46px); } 80% { opacity: 1; } 100% { visibility: hidden; opacity: 0; transform: translateY(-14px); } }
+@keyframes kaamoskuume-snow { 0% { opacity: 0; scale: 0.25; } 9% { opacity: 1; scale: 1.02; } 45% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 1.45; } }
 @keyframes kaamoskuume-remark { 0% { opacity: 0; scale: 0.4; } 5% { opacity: 1; scale: 1.08; } 9%, 94% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
