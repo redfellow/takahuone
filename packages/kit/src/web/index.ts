@@ -5,3 +5,5 @@ export { canResume, forgetRoom, InternalLink, Modal, navigate, SoundVolume, reme
 export { Tutorial } from "./Tutorial";
 export type { Lesson } from "./lessons";
 export { HeaderBrand, TakahuoneBrand } from "./HeaderBrand";
+export { CoasterImage, coasterUrl } from "./CoasterImage";
+export { PortraitChoices } from "./PortraitChoices";

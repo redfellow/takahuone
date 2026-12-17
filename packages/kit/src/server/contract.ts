@@ -1,10 +1,16 @@
 import type { z } from "zod";
 import type { Person, Random } from "../index";
-import type { SeatLimits } from "../protocol";
+import type { MatchOutcome, SeatLimits } from "../protocol";
 
 /** A match after something happened in it, and what the room should be told, if anything. */
 export interface Step<Match> { match: Match; notice?: string }
+export interface ProfileLook { readonly builtin?: string; readonly coasterId?: string }
 export interface MatchSeat { id: string; personId: string; name: string; removed: boolean }
+export interface MatchResult {
+	readonly matchId: string;
+	readonly endedAt: number;
+	readonly participants: readonly { readonly personId: string; readonly name: string; readonly outcome: MatchOutcome }[];
+}
 export type SeatRemoval<Match> =
 	| (Step<Match> & { kind: "removed" | "ended" })
 	| { kind: "waiting"; notice?: string };
@@ -33,7 +39,7 @@ export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, 
 	/** Fills in what a room saved by an older version lacks. */
 	restoreLobby(stored: Lobby): Lobby;
 	/** Someone new joined; `members` and `seated` do not include them yet. */
-	welcome(lobby: Lobby, personId: string, members: readonly string[], seated: readonly string[]): void;
+	welcome(lobby: Lobby, personId: string, members: readonly string[], seated: readonly string[], profileLook?: ProfileLook): void;
 	/** Someone sat down; `seated` includes them. */
 	seat(lobby: Lobby, personId: string, members: readonly string[], seated: readonly string[]): void;
 	leave(lobby: Lobby, personId: string): void;
@@ -52,6 +58,8 @@ export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, 
 	/** The seat required to act; other seats may still have optional actions. */
 	activeSeat(match: Match): MatchSeat;
 	isEnded(match: Match): boolean;
+	/** Summary for personal history, including people who left the match. Returns null while playing. */
+	matchResult?(match: Match): MatchResult | null;
 	lastActionAt(match: Match): number;
 	removeSeat(match: Match, seatId: string, random: Random, now: number): SeatRemoval<Match>;
 	end(match: Match, now: number): Step<Match>;

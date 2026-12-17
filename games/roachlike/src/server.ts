@@ -1,5 +1,5 @@
 import { GameError, requireCondition } from "@takahuone/kit";
-import type { ChoiceContext, GameServer } from "@takahuone/kit/server";
+import type { ChoiceContext, GameServer, MatchOutcome, MatchResult } from "@takahuone/kit/server";
 import { gameActionSchema, lobbyChoiceSchema, PLAYER_COLOURS, PORTRAITS, ROACHLIKE_SEATS, type LobbyChoice, type LobbyView, type PlayerCoaster } from "./protocol";
 import {
 	applyAction, chooseComputerAction, chooseComputerPrediction, createMatch, DEFAULT_THEME, endMatch,
@@ -65,19 +65,31 @@ export const roachlike: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	notices: { welcome: "Tervetuloa pöytään.", lobby: "Uusi peli, samat huonot ystävät. Ilmoittaudu valmiiksi." },
 	newLobby: () => ({ theme: { ...DEFAULT_THEME }, history: [], coasters: {} }),
 	restoreLobby,
-	welcome: function (lobby, personId, members, seated) { lobby.coasters[personId] = assignCoaster(lobby, members, seated); },
+	welcome: function (lobby, personId, members, seated, profileLook) {
+		const coaster = assignCoaster(lobby, members, seated);
+		const preferred = PORTRAITS.findIndex(id => id === profileLook?.builtin);
+		if (preferred >= 0 && !coastersOf(lobby, seated).some(other => other.portrait === preferred)) { coaster.portrait = preferred; }
+		if (profileLook?.coasterId) { coaster.coasterId = profileLook.coasterId; }
+		lobby.coasters[personId] = coaster;
+	},
 	seat: function (lobby, personId, members, seated) {
 		const others = seated.filter(id => id !== personId);
 		const coaster = lobby.coasters[personId];
 		const clash = !coaster || coastersOf(lobby, others).some(other => other.portrait === coaster.portrait || other.colour === coaster.colour);
-		if (clash) { lobby.coasters[personId] = assignCoaster(lobby, members.filter(id => id !== personId), others); }
+		if (clash) {
+			const next = assignCoaster(lobby, members.filter(id => id !== personId), others);
+			if (coaster?.coasterId) { next.coasterId = coaster.coasterId; }
+			lobby.coasters[personId] = next;
+		}
 	},
 	leave: function (lobby, personId) { delete lobby.coasters[personId]; },
 	choose: function (lobby, choice, context, match) {
 		if (choice.kind === "set-coaster") {
 			requireCondition(!context.playing && context.seated.includes(context.personId), "Valitse lasinalunen istumalla pöytään aulassa.");
 			requireCondition(portraitChoices(lobby, context).includes(choice.portrait), "Toinen pelaaja valitsi jo tämän lasinalusen.");
-			lobby.coasters[context.personId]!.portrait = choice.portrait;
+			const coaster = lobby.coasters[context.personId]!;
+			coaster.portrait = choice.portrait;
+			delete coaster.coasterId;
 			return {};
 		}
 		requireCondition(context.host && context.countdownAt === null, "Vain isäntä voi vaihtaa teemaa lähtölaskennan ulkopuolella.");
@@ -99,6 +111,17 @@ export const roachlike: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	seatsOf: match => match.seats,
 	activeSeat: requiredSeat,
 	isEnded: match => match.phase === "ended",
+	matchResult: function (match): MatchResult | null {
+		if (match.endedAt === null) { return null; }
+		const participants = match.people.map(function (person) {
+			const seat = match.seats.find(seat => !seat.removed && seat.personId === person.id);
+			let outcome: MatchOutcome = "unfinished";
+			if (!seat) { outcome = "left"; }
+			else if (match.loserSeatId !== null) { outcome = seat.id === match.loserSeatId ? "loss" : "win"; }
+			return { personId: person.id, name: seat?.name ?? person.name, outcome };
+		});
+		return { matchId: match.id, endedAt: match.endedAt, participants };
+	},
 	lastActionAt: match => match.startedAt, // Roachlike uses the replacement prompt clock, not the skip-turn clock.
 	removeSeat: function (match, seatId, random, now) {
 		if (match.seats.filter(seat => !seat.removed).length <= 3) { return { kind: "waiting" }; }

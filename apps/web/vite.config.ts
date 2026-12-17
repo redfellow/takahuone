@@ -15,8 +15,8 @@ export default defineConfig({
 		port: Number(process.env.TAKAHUONE_WEB_PORT ?? "5174"),
 		strictPort: true,
 		proxy: {
-			"/socket.io": { target: `http://127.0.0.1:${apiPort}`, ws: true },
-			"/api": `http://127.0.0.1:${apiPort}`
+			"/socket.io": { target: `http://127.0.0.1:${apiPort}`, ws: true, changeOrigin: false },
+			"/api": { target: `http://127.0.0.1:${apiPort}`, changeOrigin: false }
 		}
 	}
 });

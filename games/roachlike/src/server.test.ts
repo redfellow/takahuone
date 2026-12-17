@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { Reply } from "@takahuone/kit/protocol";
 import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
 import type { RoomAction, RoomView as View } from "./protocol";
-import { applyAction, chooseComputerAction, createMatch, CREATURES, type GameAction, type GameView } from "./rules/index";
+import { applyAction, chooseComputerAction, createMatch, CREATURES, endMatch, replacePerson, type GameAction, type GameView } from "./rules/index";
 import { roachlike } from "./server";
 
 interface Packet { event: string; args: unknown[] }
@@ -728,5 +728,34 @@ describe("Roachlike card privacy at the socket boundary", function () {
 				}
 			}
 		}
+	});
+});
+
+describe("personal match results", function () {
+	const people = [{ id: "a", name: "A" }, { id: "b", name: "B" }];
+
+	it("credits the final occupant of a replaced seat with its loss", function () {
+		const match = createMatch("table", people, () => 0, 0);
+		expect(roachlike.matchResult!(match)).toBeNull();
+		const seatId = match.seats.find(seat => seat.personId === "b")!.id;
+		const ended = replacePerson(match, seatId, { id: "c", name: "C" });
+		ended.phase = "ended";
+		ended.endReason = "matching";
+		ended.endedAt = 30;
+		ended.loserSeatId = seatId;
+		expect(roachlike.matchResult!(ended)).toEqual({
+			matchId: "table",
+			endedAt: 30,
+			participants: [
+				{ personId: "a", name: "A", outcome: "win" },
+				{ personId: "b", name: "B", outcome: "left" },
+				{ personId: "c", name: "C", outcome: "loss" }
+			]
+		});
+	});
+
+	it("records a match ended by the host as unfinished", function () {
+		const match = endMatch(createMatch("table", people, () => 0, 0), 30);
+		expect(roachlike.matchResult!(match)?.participants.map(player => player.outcome)).toEqual(["unfinished", "unfinished"]);
 	});
 });

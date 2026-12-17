@@ -1,6 +1,6 @@
 // Vielä yhdet as the kit's server sees it: the rules, plus the mode, the background and the players' looks in the lobby.
 import { requireCondition } from "@takahuone/kit";
-import type { ChoiceContext, GameServer } from "@takahuone/kit/server";
+import type { ChoiceContext, GameServer, MatchOutcome, MatchResult } from "@takahuone/kit/server";
 import { activeSeat, applyAction, createMatch, endMatch, GAME_MODES, isEnded, MAX_SEATS, MIN_SEATS, removeSeat, skipTurn, type GameAction, type GameMode, type Match } from "./rules/index";
 import { drinkOf, gameActionSchema, GENTLEMEN, lobbyChoiceSchema, PLAYER_COLOURS, type LobbyChoice, type LobbyView, type PlayerLook } from "./protocol";
 
@@ -39,25 +39,33 @@ export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 
 	newLobby: () => ({ mode: "classic", batSignalBackground: false, looks: {} }),
 	restoreLobby: stored => ({ mode: knownMode(stored.mode), batSignalBackground: stored.batSignalBackground === true, looks: stored.looks }),
-	welcome: function (lobby, personId, members, seated) {
-		lobby.looks[personId] = assignLook(looksOf(lobby, seated), looksOf(lobby, members));
+	welcome: function (lobby, personId, members, seated, profileLook) {
+		const nearby = looksOf(lobby, seated);
+		const look = assignLook(nearby, looksOf(lobby, members));
+		const preferred = GENTLEMEN.findIndex(id => id === profileLook?.builtin);
+		if (preferred >= 0 && !nearby.some(other => other.gentleman === preferred)) { look.gentleman = preferred; }
+		if (profileLook?.coasterId) { look.coasterId = profileLook.coasterId; }
+		lobby.looks[personId] = look;
 	},
 	/** Gives the player a look that no other seated player shares; their drink stays. */
 	seat: function (lobby, personId, members, seated) {
 		const look = lobby.looks[personId]!;
 		const others = looksOf(lobby, seated.filter(id => id !== personId));
 		const clash = others.some(other => other.colour === look.colour) || others.some(other => other.gentleman === look.gentleman);
-		if (clash) { lobby.looks[personId] = { ...assignLook(others, looksOf(lobby, members)), drink: look.drink }; }
+		if (clash) { lobby.looks[personId] = { ...assignLook(others, looksOf(lobby, members)), drink: look.drink, ...(look.coasterId ? { coasterId: look.coasterId } : {}) }; }
 	},
 	leave: function (lobby, personId) { delete lobby.looks[personId]; },
 	choose: function (lobby, choice, context) {
 		const atTable = !context.playing && context.seated.includes(context.personId);
 		switch (choice.kind) {
-			case "set-avatar":
+			case "set-avatar": {
 				requireCondition(atTable, "Valitse hahmo istumalla pöytään aulassa.");
 				requireCondition(avatarChoices(lobby, context).includes(choice.gentleman), "Toinen pelaaja valitsi jo tämän hahmon.");
-				lobby.looks[context.personId]!.gentleman = choice.gentleman;
+				const look = lobby.looks[context.personId]!;
+				look.gentleman = choice.gentleman;
+				delete look.coasterId;
 				return {};
+			}
 			case "set-drink":
 				// Players may share a drink: it only colours their beer, and the coaster tells them apart.
 				requireCondition(atTable, "Valitse juoma istumalla pöytään aulassa.");
@@ -96,6 +104,16 @@ export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	seatsOf: match => match.seats,
 	activeSeat,
 	isEnded,
+	matchResult: function (match): MatchResult | null {
+		if (match.endedAt === null) { return null; }
+		const participants = match.seats.map(function (seat) {
+			let outcome: MatchOutcome = "unfinished";
+			if (seat.removed) { outcome = "left"; }
+			else if (match.winnerSeatId !== null) { outcome = seat.id === match.winnerSeatId ? "win" : "loss"; }
+			return { personId: seat.personId, name: seat.name, outcome };
+		});
+		return { matchId: match.id, endedAt: match.endedAt, participants };
+	},
 	lastActionAt: match => match.turn.lastActionAt,
 	removeSeat: function (match, seatId, _random, now) {
 		const next = removeSeat(match, seatId, now);

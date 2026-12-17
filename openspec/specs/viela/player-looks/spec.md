@@ -7,7 +7,7 @@ Gives every Vielä yhdet player a distinct colour and painted portrait, and a dr
 ## Requirements
 
 ### Requirement: Player colour and gentleman coaster
-Each member SHALL get a player colour and one of twenty-one character portraits (Härvääjä, Kiltti, Tilasto, Murre, Lurkki, Viilaaja, Nippeli, Pamppu, Minttu, Buttmuncher, Kisse, Tuhtikki, Sandels, Hattu, Jansu, Pöntti, Zoolie, Matrixx, Karva, Olot, Laura) when they join, kept for the life of the room including rematches. No two seated players SHALL share a colour or a character portrait; a person who sits while theirs is taken SHALL get a free one. Their coasters, regular pubs and seat panel SHALL show both.
+Joining members SHALL get a colour and a built-in fallback portrait (Härvääjä, Kiltti, Tilasto, Murre, Lurkki, Viilaaja, Nippeli, Pamppu, Minttu, Buttmuncher, Kisse, Tuhtikki, Sandels, Hattu, Jansu, Pöntti, Zoolie, Matrixx, Karva, Olot, Laura). Both SHALL last for the room, including rematches. Seated players SHALL have distinct colours and fallback portraits. On clashes, give the player who sits a free one. Coasters, pubs and seat panels SHALL show the colour and chosen portrait or custom art.
 
 #### Scenario: Six players
 - **WHEN** six people are seated
@@ -34,8 +34,7 @@ A seated lobby player SHALL be able to choose a portrait held by no other seated
 - **THEN** their selection remains attached to their seat
 
 ### Requirement: Painted, nameless portraits
-
-Every coaster, in the picker and everywhere else, SHALL show the character's painted head framed in the player's colour; the three beer coasters (Karva, Olot and Laura) SHALL show a painted beer emblem instead. The interface SHALL identify portrait choices by number and SHALL NOT show character names to players. Only the beer coasters SHALL carry lettering in their art: one parody wordmark each, with a changed name and a redrawn emblem that SHALL NOT copy a real beer's logo.
+Every built-in coaster, in the picker and everywhere else, SHALL show the character's painted head framed in the player's colour; the three beer coasters (Karva, Olot and Laura) SHALL show a painted beer emblem instead. The interface SHALL identify portrait choices by number and SHALL NOT show character names to players. Only the beer coasters SHALL carry lettering in their art: one parody wordmark each, with a changed name and a redrawn emblem that SHALL NOT copy a real beer's logo.
 
 #### Scenario: A player looks through the portraits
 - **WHEN** a seated player opens the lobby portrait choices
@@ -75,3 +74,14 @@ A seated lobby player SHALL be able to choose a drink from a fixed list: Lager, 
 #### Scenario: Gin and vodka
 - **WHEN** one player drinks Gin and another Vodka
 - **THEN** both drinks are equally clear, and Gin shows a lemon wheel at its surface while Vodka does not
+
+### Requirement: Saved profile coaster
+Vielä yhdet SHALL apply a signed-in player's preferred built-in portrait or custom art when assigning their initial room coaster. The coaster SHALL use the player's room colour. If the preferred built-in portrait is occupied or the custom art is unavailable, the game SHALL provide a free built-in portrait without changing the saved preference.
+
+#### Scenario: Custom coaster at the table
+- **WHEN** a signed-in player who selected their uploaded art takes a seat in a new room
+- **THEN** their coaster, seat panel and regular pubs show that art in their room colour
+
+#### Scenario: Occupied portrait
+- **WHEN** a seated player already holds a joining player's preferred built-in portrait
+- **THEN** the new player receives a free portrait and keeps their profile preference

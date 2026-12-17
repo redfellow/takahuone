@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { RoomAction as KitRoomAction, RoomView as KitRoomView } from "@takahuone/kit/protocol";
+import { SHARED_PORTRAITS, type RoomAction as KitRoomAction, type RoomView as KitRoomView } from "@takahuone/kit/protocol";
 import { GAME_MODES, type GameAction, type GameMode, type Match } from "./rules/index";
 
 export { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
@@ -10,7 +10,7 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("taxi") })
 ]);
 /** The Herrasmiespokeri gentlemen used on player coasters, in asset-file order. */
-export const GENTLEMEN = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
+export const GENTLEMEN = SHARED_PORTRAITS;
 export type Gentleman = typeof GENTLEMEN[number];
 /** The drinks a player can pour into their lane; each sets only the beer's colours. */
 export const DRINKS = ["lager", "tumma", "punainen", "siideri", "lonkero", "stout", "gin", "vodka", "viski"] as const;
@@ -26,7 +26,7 @@ export type LobbyChoice = z.infer<typeof lobbyChoiceSchema>;
 
 export const PLAYER_COLOURS = ["hsl(4 62% 52%)", "hsl(38 80% 50%)", "hsl(96 42% 42%)", "hsl(178 50% 38%)", "hsl(212 58% 52%)", "hsl(268 42% 58%)", "hsl(322 50% 56%)", "hsl(25 30% 40%)"] as const;
 /** A player's coaster colour, portrait and drink; a look stored before drinks existed has no drink and pours lager. */
-export interface PlayerLook { colour: number; gentleman: number; drink?: Drink }
+export interface PlayerLook { coasterId?: string; colour: number; gentleman: number; drink?: Drink }
 export function drinkOf(look: PlayerLook): Drink { return look.drink ?? "lager"; }
 
 /** The lobby as one person sees it: `looks` by member id, and the characters that person can still pick. */

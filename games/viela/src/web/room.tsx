@@ -1,7 +1,7 @@
 // Vielä yhdet's part of an open room: the players' portraits and drinks, the mode, the background and the table.
 import { useEffect, useState, type ReactElement } from "react";
-import { gameRoom, type ControlProps, type TableProps } from "@takahuone/kit/web";
-import { DRINKS, drinkOf, GENTLEMEN, type LobbyChoice, type LobbyView, type RoomView } from "../protocol";
+import { gameRoom, PortraitChoices, type ControlProps, type TableProps } from "@takahuone/kit/web";
+import { DRINKS, drinkOf, type LobbyChoice, type LobbyView, type RoomView } from "../protocol";
 import { GAME_MODES, modeOf, type GameAction, type Match } from "../rules/index";
 import { asset } from "./assets";
 import { Coaster } from "./Coaster";
@@ -20,15 +20,12 @@ function PlayerChoices({ room, command, busy }: Controls): ReactElement {
 	return <>
 		{avatars.length > 0 && <fieldset className="avatar-picker">
 			<legend>{FI.lobby.pickAvatar}</legend>
-			<div className="avatar-picker__choices">
-				{avatars.map(function (gentleman) {
-					const selected = gentleman === look.gentleman;
-					return <button key={GENTLEMEN[gentleman]} type="button" className="button avatar-picker__choice" aria-pressed={selected} aria-label={FI.lobby.avatarChoice(gentleman + 1)}
-						disabled={busy} onClick={function () { if (!selected) { void command({ kind: "choice", choice: { kind: "set-avatar", gentleman } }); } }}>
-						<Coaster look={{ colour: look.colour, gentleman }} decorative />
-					</button>;
+			<PortraitChoices className="avatar-picker__choices" buttonClass="button avatar-picker__choice"
+				choices={avatars.map(function (gentleman) {
+					return { value: gentleman, label: FI.lobby.avatarChoice(gentleman + 1), art: <Coaster look={{ colour: look.colour, gentleman }} decorative /> };
 				})}
-			</div>
+				selected={look.coasterId ? undefined : look.gentleman} disabled={busy}
+				onSelect={gentleman => void command({ kind: "choice", choice: { kind: "set-avatar", gentleman } })} />
 		</fieldset>}
 		{seated && <fieldset className="avatar-picker drink-picker">
 			<legend>{FI.lobby.pickDrink}</legend>

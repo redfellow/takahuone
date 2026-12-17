@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import type { Reply } from "@takahuone/kit/protocol";
 import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
 import type { RoomAction, RoomView } from "./protocol";
-import { createMatch } from "./rules/index";
+import { createMatch, endMatch } from "./rules/index";
 import { kaamoskuume } from "./server";
 
 interface Client { socket: Socket; state: RoomView | null; token: string; received: string[] }
@@ -197,4 +197,30 @@ describe("computer prospectors", function () {
 		expect(early.length).toBeGreaterThan(5);
 		expect(early.some(state => state.includes("\"value\""))).toBe(false);
 	}, 25000);
+});
+
+describe("personal match results", function () {
+	const people = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C" }];
+
+	it("records all declared co-winners and the other player's loss", function () {
+		const match = createMatch("expedition", people, () => 0, 0);
+		expect(kaamoskuume.matchResult!(match)).toBeNull();
+		match.endReason = "finished";
+		match.endedAt = 30;
+		match.winnerSeatIds = match.seats.filter(seat => seat.personId !== "c").map(seat => seat.id);
+		expect(kaamoskuume.matchResult!(match)).toEqual({
+			matchId: "expedition",
+			endedAt: 30,
+			participants: [
+				{ personId: "a", name: "A", outcome: "shared-win" },
+				{ personId: "b", name: "B", outcome: "shared-win" },
+				{ personId: "c", name: "C", outcome: "loss" }
+			]
+		});
+	});
+
+	it("records an expedition ended by the host as unfinished", function () {
+		const match = endMatch(createMatch("expedition", people, () => 0, 0), 30);
+		expect(kaamoskuume.matchResult!(match)?.participants.map(player => player.outcome)).toEqual(["unfinished", "unfinished", "unfinished"]);
+	});
 });
