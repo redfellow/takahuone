@@ -1,0 +1,484 @@
+/* Everything Kaamoskuume draws is inside an element with the class `kaamoskuume`, so nothing here reaches another game.
+   Keyframes cannot be nested; they carry the game's name instead. */
+.kaamoskuume {
+	--bg: #0c1530;
+	--bar: #0a1127;
+	--surface: #16223f;
+	--surface-raised: #203055;
+	--ink: #eef4ff;
+	--ink-muted: #b4c3de;
+	--accent: #ffc45c;
+	--accent-ink: #2a1a05;
+	--home: #7fdcb8;
+	--danger: #ff9d8a;
+	--ready: #7fdcb8;
+	--line: #3c4f7c;
+	--snow: #dbe8f7;
+	--radius: 9px;
+	--room-control-accent: var(--accent);
+	--room-control-ink: var(--ink);
+	--room-control-muted: var(--ink-muted);
+	--room-control-radius: var(--radius);
+	--room-control-surface: var(--surface-raised);
+	--font: system-ui, -apple-system, "Segoe UI", sans-serif;
+	--display: "Alfa Slab One", Georgia, "Times New Roman", serif;
+	--shadow: 0 6px 18px rgb(3 7 20 / 0.45);
+	--sky: radial-gradient(1.5px 1.5px at 12% 18%, #fff, transparent), radial-gradient(1px 1px at 32% 9%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 21%, #fff, transparent), radial-gradient(1px 1px at 74% 7%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 26%, #fff, transparent), radial-gradient(1px 1px at 45% 31%, #fff, transparent),
+		linear-gradient(100deg, transparent 18%, rgb(85 214 165 / 0.2) 36%, rgb(94 170 220 / 0.14) 52%, rgb(150 110 220 / 0.14) 66%, transparent 84%), linear-gradient(180deg, #070d20, #13254a 60%, #24406e);
+	color-scheme: dark;
+	accent-color: var(--accent);
+	font-synthesis-weight: none;
+	background: var(--bg);
+	color: var(--ink);
+	font-family: var(--font);
+	min-height: 100dvh;
+	line-height: 1.45;
+
+	&, * { box-sizing: border-box; }
+
+	h1, h2, h3 { margin: 0 0 0.5rem; font-family: var(--display); font-weight: 400; line-height: 1.12; }
+	h1 { font-size: clamp(2rem, 4vw, 3.5rem); }
+	h2 { font-size: 1.35rem; }
+	h3 { font-size: 1.05rem; }
+	a { color: var(--accent); }
+	code { font-size: 0.85em; overflow-wrap: anywhere; }
+	:where(a, button, input, summary):focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+	.button {
+		appearance: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		min-height: 40px;
+		padding: 0.5rem 0.9rem;
+		border: 1px solid var(--line);
+		border-radius: var(--radius);
+		background: var(--surface-raised);
+		color: var(--ink);
+		font: inherit;
+		font-weight: 700;
+		text-decoration: none;
+		cursor: pointer;
+	}
+	.button:hover:not(:disabled) { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+	.button:disabled:where(:not(.app--changing-room-setting *)) { border-style: dashed; background: var(--surface); color: var(--ink-muted); cursor: default; }
+	.button--primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 1px rgb(255 255 255 / 0.5), 0 3px #8a5a1c; }
+	.button--primary:hover:not(:disabled) { background: #ffe0a4; box-shadow: inset 0 1px #fff, 0 3px #8a5a1c; }
+	.button--home { border-color: var(--home); background: var(--home); color: #06281c; box-shadow: inset 0 1px rgb(255 255 255 / 0.5), 0 3px #2f7358; }
+	.button--home:hover:not(:disabled) { border-color: var(--home); background: #b8f2da; box-shadow: inset 0 1px #fff, 0 3px #2f7358; }
+	.button--quiet, .button--danger { background: transparent; }
+	.button--danger { border-color: var(--danger); color: var(--danger); }
+	.button--compact { min-height: 34px; padding: 0.3rem 0.65rem; font-size: 0.82rem; }
+	.button--large { min-height: 46px; padding: 0.55rem 1.1rem; font-size: 1.05rem; }
+	.text-button { min-height: 34px; padding: 0.3rem; border: 0; background: transparent; color: var(--ink-muted); font: inherit; text-decoration: underline; cursor: pointer; }
+	.text-button--danger, .error { color: var(--danger); }
+
+	.error--banner { display: flex; justify-content: space-between; gap: 1rem; margin: 0; padding: 0.5rem 1rem; background: #4d1f2a; }
+	.error--banner button, .lobby-player__remove { border: 0; background: transparent; color: inherit; cursor: pointer; }
+	.eyebrow { margin: 0 0 0.65rem; color: var(--home); font-weight: 750; font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase; }
+	.lede { max-width: 39rem; color: var(--ink-muted); }
+	.fineprint { color: var(--ink-muted); font-size: 0.83rem; }
+	.check { display: flex; align-items: baseline; gap: 0.5rem; margin: 0.5rem 0; }
+	.check input { flex: none; }
+	.dot { display: inline-block; width: 7px; height: 7px; margin-right: 0.35rem; border-radius: 50%; background: var(--ready); }
+	.dot--offline { background: var(--danger); }
+
+	.topbar { position: relative; z-index: 2; background: var(--bar); }
+	.topbar__status { color: var(--ink-muted); font-size: 0.8rem; }
+	.topbar__sound--off { color: var(--ink-muted); }
+	.logo { display: inline-flex; align-items: center; gap: 0.45rem; font: 1.05rem/1 var(--display); white-space: nowrap; }
+	.logo__mark { width: 28px; height: 28px; }
+	.logo__light { color: var(--accent); }
+
+	.landing, .app { min-height: 100dvh; display: flex; flex-direction: column; background: var(--sky); }
+	.landing__main, .lobby { width: min(100%, 74rem); margin: 0 auto; padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 3vw, 2.25rem); display: grid; gap: clamp(1.5rem, 5vw, 4rem); flex: 1; }
+	.landing { background: linear-gradient(90deg, rgb(7 13 32 / 0.82), rgb(7 13 32 / 0.45) 45%, transparent 75%), url("/games/kaamoskuume/art/hero.webp") 70% center / cover no-repeat, var(--bg); }
+	.app:not(.app--game) { background: linear-gradient(180deg, rgb(7 13 32 / 0.1), rgb(7 13 32 / 0.35)), url("/games/kaamoskuume/art/lobby.webp") center / cover no-repeat fixed, var(--bg); }
+	.app--game { background: url("/games/kaamoskuume/art/night.webp") center / cover no-repeat fixed, var(--bg); }
+	.landing__main { grid-template-columns: minmax(0, 1fr); align-items: center; }
+	.landing__heading { max-width: 11ch; font-size: clamp(2.8rem, 6.4vw, 5.6rem); letter-spacing: -0.02em; line-height: 1; text-shadow: 0 3px #4a2d0d; }
+	.landing .lede { max-width: 38ch; font-size: clamp(1rem, 1.6vw, 1.15rem); }
+	.landing__footer, .app__footer { padding: 0.65rem 1rem; border-top: 1px solid var(--line); background: var(--bar); color: var(--ink-muted); font-size: 0.83rem; }
+	.landing__footer { text-align: center; }
+	.join-form { display: grid; gap: 0.5rem; max-width: 30rem; margin-top: 1.5rem; }
+	.join-form__row { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+	.join-form input { flex: 1 1 9rem; min-width: 0; padding: 0.65rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bar); color: var(--ink); font: inherit; }
+	.join-form input::placeholder { color: var(--ink-muted); opacity: 1; }
+	.status-page { display: grid; justify-items: center; gap: 1rem; padding: 4rem 1rem; text-align: center; }
+
+	/* The host's game change: a quiet button in the lobby, and the other games as signs on the cabin wall. */
+	.lobby__host-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+	.game-switch__open { border-color: var(--accent); color: var(--accent); }
+	.game-switch__lede { line-height: 1.5; }
+	.game-switch__game { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1rem; padding: 0.8rem; background: rgb(255 255 255 / 0.05); }
+	.game-switch__game:is(:hover, :focus-visible):enabled { background: rgb(255 196 92 / 0.1); box-shadow: inset 0 0 0 1px var(--accent); }
+	.game-switch__image { width: 4.5rem; height: 4.5rem; padding: 0.4rem; border-radius: 10px; background: #0c1530; }
+	.game-switch__name { color: var(--accent); font: 1.15rem/1.25 var(--display); }
+	.game-switch__seats { font-size: 0.85rem; }
+	.game-switch__status { border-bottom: 1px solid var(--line); background: #0c1530; color: var(--accent); font-weight: 700; }
+	.game-switch__status--failed { border-bottom-color: var(--danger); color: var(--ink); }
+
+	.modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgb(3 7 20 / 0.75); }
+	.modal { position: relative; width: min(100%, 36rem); max-height: 90dvh; overflow: auto; padding: 1.5rem; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
+	.modal__close { position: absolute; top: 0.55rem; right: 0.55rem; }
+	.modal h2, .confirmation__question { padding-right: 2.5rem; }
+	.confirmation__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; justify-content: flex-end; }
+	.rules__steps { display: grid; gap: 0.55rem; padding-left: 1.25rem; }
+	.rules__levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; padding: 0; list-style: none; text-align: center; }
+	.rules__levels li { display: grid; justify-items: center; gap: 0.15rem; }
+	.rules__levels .nugget { width: 44px; }
+	.rules__levels small { color: var(--ink-muted); }
+
+	.lobby { grid-template-columns: minmax(0, 1fr) minmax(15rem, 18rem); align-content: start; }
+	.lobby__main, .lobby__aside { min-width: 0; }
+	.lobby__heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+	.lobby__players { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr)); gap: 0.5rem; margin: 1rem 0; }
+	.lobby__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.65rem; margin: 1.5rem 0 0.5rem; }
+	.lobby__ready--active { border-color: var(--ready); background: var(--ready); box-shadow: inset 0 1px rgb(255 255 255 / 0.35), 0 3px #2f7358; }
+	.lobby__ready--active:hover:not(:disabled) { background: #b8f2da; box-shadow: inset 0 1px #fff, 0 3px #2f7358; }
+	.lobby__spectators { margin-top: 1.5rem; color: var(--ink-muted); }
+	.lobby__spectators h2 { font-size: 1.05rem; color: var(--ink); }
+	.lobby-player { display: flex; align-items: center; gap: 0.7rem; padding: 0.55rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(22 34 63 / 0.88); }
+	.lobby-player--ready { border-color: var(--ready); box-shadow: inset 0 0 0 1px var(--ready); }
+	.lobby-player__text { display: grid; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+	.lobby-player__text small { color: var(--ink-muted); }
+	.lobby-player__remove { min-width: 34px; min-height: 34px; color: var(--danger); }
+	.lobby__aside { align-self: start; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(22 34 63 / 0.88); }
+	.countdown { display: flex; align-items: baseline; gap: 0.75rem; margin-top: 1rem; }
+	.countdown strong { color: var(--accent); font: 3rem/1 var(--display); }
+	.supplies { margin: 1rem 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+	.supplies__title { font-size: 1.05rem; }
+	.supplies__list { margin: 0; padding-left: 1.1rem; }
+
+	.character-picker { min-width: 0; margin: 1.25rem 0 0; padding: 0; border: 0; }
+	.character-picker legend { padding: 0 0 0.5rem; font-weight: 750; }
+	.character-picker__choices { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+	.character-picker__choice { padding: 3px; border: 2px solid transparent; border-radius: 50%; background: transparent; cursor: pointer; }
+	.character-picker__choice:hover:enabled { border-color: var(--line); }
+	.character-picker__choice[aria-pressed="true"] { border-color: var(--accent); }
+	.character-picker__choice:not([aria-pressed="true"]) { opacity: 0.8; }
+
+	/* The host's game change, for when the shared lobby offers one. */
+	.lobby__host-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+	.game-switch__open { border-color: var(--accent); color: var(--accent); }
+	.game-switch__lede, .game-switch__description { color: var(--ink-muted); }
+	.game-switch__game { border-color: var(--line); border-radius: var(--radius); background: var(--surface-raised); color: var(--ink); }
+	.game-switch__game:is(:hover, :focus-visible):enabled { border-color: var(--accent); }
+	.game-switch__name { font: 1.15rem/1.2 var(--display); }
+	.game-switch__seats { color: var(--accent); }
+	.game-switch__status { padding: 0.45rem 1rem; border-bottom: 1px solid var(--line); background: var(--bar); color: var(--accent); }
+	.game-switch__status--failed { background: #4d1f2a; color: var(--ink); }
+
+	.prospector { --size: 46px; display: inline-grid; flex: none; width: var(--size); height: var(--size); padding: 3px; border-radius: 50%; background: var(--player-colour); overflow: hidden; }
+	.prospector--small { --size: 30px; padding: 2px; }
+	.prospector img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+
+	/* Gold in lists. Levels are dots, and digits are always points. */
+	.nugget { position: relative; display: inline-block; flex: none; width: 38px; aspect-ratio: 5 / 4; margin-bottom: 7px; }
+	.nugget__picture { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 2px 2px rgb(0 0 0 / 0.4)); }
+	.nugget .level, .nugget .stash-dots { position: absolute; left: 50%; bottom: -9px; translate: -50% 0; }
+	.nugget:has(.nugget__value) { margin-bottom: 16px; }
+	.nugget__value { position: absolute; left: 50%; bottom: -17px; translate: -50% 0; min-width: 1.6em; padding: 0 0.3em; border-radius: 999px; background: #0c1530; color: var(--accent); font-size: 0.8rem; line-height: 1.6; text-align: center; box-shadow: 0 0 0 1px var(--accent); }
+	.level, .stash-dots { display: inline-flex; gap: 2px; padding: 3px 4px; border-radius: 999px; background: rgb(12 21 48 / 0.88); line-height: 0; }
+	.level i { width: 5px; height: 5px; border-radius: 50%; background: #ffe9c0; }
+	.stash-dots__gold { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+	.stash-dots__gold--1 { --gold: #efe3c8; }
+	.stash-dots__gold--2 { --gold: #ffd23e; }
+	.stash-dots__gold--3 { --gold: #ff9a2e; }
+	.stash-dots__gold--4 { --gold: #ff5a36; }
+
+	.camp {
+		position: relative;
+		display: grid;
+		grid-template: "status status" auto "trail people" auto "turn people" 1fr / minmax(0, 1fr) 22rem;
+		gap: 0.75rem 1rem;
+		width: min(100%, 92rem);
+		margin: 0 auto;
+		padding: 0.75rem clamp(0.5rem, 2vw, 1.5rem) 1.5rem;
+		flex: 1;
+	}
+	.camp--ended { grid-template: "status status" auto "trail people" 1fr / minmax(0, 1fr) 21rem; }
+	.camp > :where(.camp__status, .camp__trail, .camp__turn, .camp__people) { position: relative; min-width: 0; }
+	.camp__status { grid-area: status; display: flex; align-items: center; gap: 1rem; }
+	.camp__expedition { font: 1.1rem/1 var(--display); white-space: nowrap; }
+	.camp__trail { grid-area: trail; display: grid; align-content: start; gap: 0.6rem; }
+	.camp__turn { grid-area: turn; align-self: start; }
+	.camp__people { grid-area: people; display: grid; align-content: start; gap: 0.6rem; }
+
+	/* The night closes in from the edges as the torches burn, and eyes open in it. */
+	.camp__night { position: fixed; inset: 0; pointer-events: none; opacity: var(--dark); transition: opacity 0.8s; background: radial-gradient(ellipse at 45% 45%, transparent 25%, rgb(2 4 12 / 0.92) 92%); }
+	.camp__night i { position: absolute; width: 26px; height: 8px; background: radial-gradient(circle at 25% 50%, #ffe26b 3px, transparent 4px), radial-gradient(circle at 75% 50%, #ffe26b 3px, transparent 4px); opacity: calc((var(--dark) - var(--from)) * 5); animation: kaamoskuume-blink 6s infinite; }
+	.camp__night i:nth-child(1) { --from: 0.35; top: 24%; left: 1.2%; }
+	.camp__night i:nth-child(2) { --from: 0.5; top: 62%; right: 1.5%; animation-delay: -2s; }
+	.camp__night i:nth-child(3) { --from: 0.62; top: 80%; left: 4%; animation-delay: -3.4s; }
+	.camp__night i:nth-child(4) { --from: 0.74; top: 14%; right: 5%; animation-delay: -1.2s; }
+	.camp__night i:nth-child(5) { --from: 0.85; bottom: 4%; left: 46%; animation-delay: -4.5s; }
+
+	.torches { display: flex; flex: 1; align-items: center; gap: 0.6rem; min-width: 0; padding: 0.35rem 0.7rem; border: 1px solid var(--line); border-radius: 999px; background: rgb(10 17 39 / 0.85); }
+	.torches__flames { display: flex; flex: 1; justify-content: space-between; gap: 2px; min-width: 0; }
+	.torches__flame { flex: 0 1 15px; min-width: 0; height: 28px; background: url("/games/kaamoskuume/art/torch.webp") center / contain no-repeat; transition: opacity 0.4s; }
+	.torches__flame--out { background-image: url("/games/kaamoskuume/art/torch-out.webp"); opacity: 0.55; }
+	.torches__flame--doomed { filter: drop-shadow(0 0 4px #ff5a36) hue-rotate(-22deg) saturate(1.5); animation: kaamoskuume-gutter 0.9s ease-in-out infinite alternate; }
+	.torches__burn { color: var(--danger); font: 1.1rem/1 var(--display); animation: kaamoskuume-burn 2.6s ease-out both; }
+	.torches__count { min-width: 2ch; color: var(--accent); font: 1.25rem/1 var(--display); text-align: end; }
+	.camp--last-turn .torches { border-color: var(--danger); }
+	.camp--last-turn .torches__count { color: var(--danger); }
+
+	/* The landscape. The script moves the world; the painted layers behind it slide more slowly. */
+	.trail { overflow: hidden; border: 1px solid rgb(219 232 247 / 0.3); border-radius: 16px; box-shadow: var(--shadow); }
+	.trail__scene { position: relative; height: clamp(330px, 52vh, 620px); overflow: hidden; background: #9fb8d8; cursor: grab; touch-action: pan-y; user-select: none; }
+	.trail__scene:active { cursor: grabbing; }
+	/* Choosing the order of burial needs the room more than the view does. */
+	.camp:has(.burial) .trail__scene { height: clamp(200px, 30vh, 380px); }
+	.trail__picture { position: absolute; inset: 0; isolation: isolate; pointer-events: none; }
+	.trail__sky { position: absolute; inset: 0 0 auto; height: max(var(--horizon), 1px); background-position: calc(50% + var(--shift) * 0.02) bottom; background-size: auto max(100%, 420px); }
+	.trail__sky--day { opacity: var(--day); background-image: url("/games/kaamoskuume/art/sky-day.webp"), linear-gradient(#7fb2e6, #dcecf9); }
+	.trail__sky--dusk { background-image: url("/games/kaamoskuume/art/sky-dusk.webp"), linear-gradient(#5f5f9e, #f3b29a); }
+	.trail__sky--night { opacity: var(--night); background-image: url("/games/kaamoskuume/art/sky-night.webp"), linear-gradient(#0a1030, #2c3a78); }
+	/* The skies are painted in their own light, so only the land takes the colour of the hour. */
+	.trail__land { position: absolute; inset: 0; filter: url("#kaamoskuume-daylight"); }
+	.trail__fells, .trail__forest { position: absolute; inset-inline: 0; background-repeat: repeat-x; background-position: calc(var(--shift) * var(--depth)) bottom; background-size: auto 100%; }
+	.trail__fells { --depth: 0.12; top: calc(var(--horizon) - 120px - 60px * var(--zoom)); height: calc(130px + 60px * var(--zoom)); background-image: url("/games/kaamoskuume/art/fells.webp"); }
+	.trail__forest { --depth: 0.5; top: calc(var(--horizon) - 60px - 170px * var(--zoom)); height: calc(70px + 190px * var(--zoom)); background-image: url("/games/kaamoskuume/art/forest.webp"); }
+	.trail__ground { position: absolute; inset: var(--horizon) 0 0; background: url("/games/kaamoskuume/art/snow.webp") var(--shift) 0 / calc(720px * var(--zoom)) calc(480px * var(--zoom)), #e6edf7; }
+	.trail__light { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: color-dodge; }
+	.trail__world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform: var(--world); transform-origin: 0 0; }
+	.trail__world > * { position: absolute; }
+	.trail__path { left: 0; top: 0; overflow: visible; }
+	.trail__path path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+	.trail__bank { stroke: rgb(120 146 190 / 0.32); stroke-width: 46; }
+	.trail__track { stroke: rgb(196 211 233 / 0.75); stroke-width: 34; }
+	.trail__prints { stroke: rgb(104 128 172 / 0.5); stroke-width: 7; stroke-dasharray: 0.1 21; }
+	.trail__cabin, .trail__prop { translate: -50% -100%; background: center bottom / contain no-repeat; }
+	.trail__cabin { aspect-ratio: 3 / 2; background-image: url("/games/kaamoskuume/art/cabin.webp"); }
+	.trail__prop { width: calc(158px * var(--scale)); aspect-ratio: 5 / 9; }
+	.trail__prop--pine-1 { background-image: url("/games/kaamoskuume/art/pine-1.webp"); }
+	.trail__prop--pine-2 { background-image: url("/games/kaamoskuume/art/pine-2.webp"); }
+	.trail__prop--pine-3 { background-image: url("/games/kaamoskuume/art/pine-3.webp"); }
+	.trail__prop--rock, .trail__prop--bush { width: calc(120px * var(--scale)); aspect-ratio: 5 / 3; background-image: url("/games/kaamoskuume/art/rock.webp"); }
+	.trail__prop--bush { background-image: url("/games/kaamoskuume/art/bush.webp"); }
+	.trail__hollow { display: grid; place-items: center; width: calc(112px * var(--scale)); aspect-ratio: 2; translate: -50% -50%; background: url("/games/kaamoskuume/art/hollow.webp") center / 100% 100% no-repeat; }
+	.trail__hollow--pit { background-image: url("/games/kaamoskuume/art/pit.webp"); }
+	.trail__gold { width: 62%; aspect-ratio: 5 / 4; margin-top: -26%; background: center bottom / contain no-repeat; }
+	.trail__gold--1 { background-image: url("/games/kaamoskuume/art/gold-1.webp"); }
+	.trail__gold--2 { background-image: url("/games/kaamoskuume/art/gold-2.webp"); }
+	.trail__gold--3 { background-image: url("/games/kaamoskuume/art/gold-3.webp"); }
+	.trail__gold--4 { background-image: url("/games/kaamoskuume/art/gold-4.webp"); }
+	.trail__gold--stash { width: 78%; background-image: url("/games/kaamoskuume/art/stash.webp"); }
+
+	/* What must stay readable at night and from afar lies above the light and grows as the camera pulls back. */
+	.trail__world--marks { pointer-events: none; --near: max(1, 0.72 / var(--zoom)); }
+	.trail__space { display: grid; justify-items: center; align-items: end; width: calc(112px * var(--scale)); aspect-ratio: 2; translate: -50% -50%; pointer-events: auto; }
+	.trail__space > .level, .trail__space > .stash-dots { z-index: 1; translate: 0 85%; transform: scale(var(--near)); transform-origin: 50% 0; }
+	.trail__space > .level i { width: 7px; height: 7px; }
+	.trail__space > .stash-dots { background: #4a2c12; box-shadow: 0 0 0 1px var(--accent); }
+	.trail__space > .stash-dots i { width: 9px; height: 9px; }
+	.trail__space--reach::after { content: ""; position: absolute; inset: 2% -3%; border: calc(3px * var(--near)) solid var(--accent); border-radius: 50%; box-shadow: 0 0 14px 3px rgb(255 190 80 / 0.75), inset 0 0 14px rgb(255 190 80 / 0.5); }
+	.trail__home { width: 400px; height: 250px; translate: -50% -100%; }
+	.trail__home--reach { border-radius: 30px; box-shadow: 0 0 0 4px var(--home), 0 0 26px 8px rgb(127 220 184 / 0.7); }
+
+	.trail__digger { width: 0; height: 0; pointer-events: none; }
+	.trail__digger--active { z-index: 900 !important; }
+	.trail__pin { position: absolute; left: -38px; bottom: 6px; width: 76px; height: 92px; scale: var(--near); transform-origin: 50% 100%; }
+	.trail__pin::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 18px; translate: -50% 0; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+	.trail__pin .prospector { --size: 76px; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgb(6 10 30 / 0.6); }
+	.trail__digger--active .prospector { animation: kaamoskuume-glow 1.4s ease-in-out infinite alternate; }
+	.trail__torch { position: absolute; right: -26px; bottom: 0; width: 30px; height: 68px; background: url("/games/kaamoskuume/art/torch.webp") center bottom / contain no-repeat; filter: drop-shadow(0 0 10px #ff9d33); }
+	.trail__torch--out { background-image: url("/games/kaamoskuume/art/torch-out.webp"); filter: none; }
+	.trail__heading { position: absolute; left: 50%; top: -24px; width: 24px; height: 24px; margin-left: -12px; }
+	.trail__heading path { fill: #fff; stroke: #14203c; stroke-width: 1.2; stroke-linejoin: round; }
+	.trail__digger--turned .trail__heading { rotate: 180deg; }
+	.trail__digger--turned .trail__heading path { fill: var(--home); }
+	.trail__load { position: absolute; left: -8px; bottom: 14px; min-width: 1.5em; padding: 0 0.3em; border: 2px solid #14203c; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 1rem/1.4 var(--display); text-align: center; }
+
+	.trail__controls { position: absolute; right: 0.6rem; top: 0.6rem; z-index: 5; display: flex; gap: 0.35rem; }
+	.trail__controls .button { background: rgb(12 21 48 / 0.85); }
+	.trail__overview { position: relative; height: 30px; background: #0c1530; cursor: pointer; }
+	.trail__overview > * { position: absolute; }
+	.trail__shown { inset-block: 2px; border: 1.5px solid rgb(238 244 255 / 0.65); border-radius: 8px; background: rgb(238 244 255 / 0.1); }
+	.trail__dot { top: 50%; width: 8px; height: 8px; border-radius: 50%; translate: -50% -50%; background: var(--gold); }
+	.trail__dot--1 { --gold: #efe3c8; }
+	.trail__dot--2 { --gold: #ffd23e; }
+	.trail__dot--3 { --gold: #ff9a2e; }
+	.trail__dot--4 { --gold: #ff5a36; }
+	.trail__dot--pit { --gold: transparent; box-shadow: inset 0 0 0 1.5px rgb(219 232 247 / 0.4); }
+	.trail__dot--stash { --gold: #b06a2c; width: 12px; height: 12px; box-shadow: 0 0 0 1.5px var(--accent); }
+	.trail__mini { top: 3px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; translate: -50% 0; }
+
+	.caption { min-height: 2.9em; margin: 0; padding: 0.4rem 0.8rem; border-radius: var(--radius); background: rgb(10 17 39 / 0.85); }
+	.caption__quote { color: var(--accent); font-style: italic; }
+
+	/* The throw, the turn and its choices share one row under the board. */
+	.turn { display: flex; flex-wrap: wrap; align-items: center; gap: 0.7rem 1.4rem; padding: 0.85rem 1.1rem; border: 1px solid var(--line); border-radius: 14px; background: rgb(22 34 63 / 0.96); box-shadow: var(--shadow); }
+	.turn--mine { border: 2px solid var(--accent); }
+	.turn__who { flex: 1 1 12rem; min-width: 0; }
+	.turn__title { margin: 0; font-size: 1.35rem; overflow-wrap: anywhere; }
+	.turn__facts { margin: 0.2rem 0 0; color: var(--ink); font-size: 1rem; }
+	.turn__burnt { display: flex; align-items: center; gap: 0.3rem; margin: 0.2rem 0 0; color: #ffb37a; font-weight: 600; }
+	.turn__burnt img { width: 13px; height: 24px; object-fit: contain; }
+	.turn__last, .turn__late { margin: 0; padding: 0.45rem 0.7rem; border-radius: var(--radius); background: #5a1f2c; color: #ffe3dc; font-weight: 700; }
+	.turn__late { background: #4b3a12; color: #ffe6ae; }
+	.turn__last, .turn__late { order: 1; flex: 1 1 100%; }
+	.turn__choices { display: flex; flex: 0 1 auto; flex-wrap: wrap; gap: 0.6rem; }
+	.turn__choices .button--large { flex: 1 1 auto; }
+	.turn__choices .nugget { width: 30px; }
+	.turn__piece { position: relative; min-width: 52px; min-height: 46px; padding: 0.3rem 0.6rem; }
+	.turn__order { color: var(--accent); }
+	.button__note { display: block; font-size: 0.75rem; font-weight: 600; }
+
+	.throw { display: flex; align-items: center; gap: 0.9rem; }
+	.throw__part { display: grid; justify-items: center; color: var(--ink-muted); line-height: 1.1; }
+	.throw__part strong { font: 1.7rem/1.1 var(--display); white-space: nowrap; }
+	.throw__part small { font-size: 0.78rem; }
+	.throw__part--load strong { color: var(--danger); }
+	.throw__part--steps strong { color: var(--accent); }
+
+	.burial { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: end; gap: 0.8rem 2rem; }
+	.burial > .turn__facts { flex: 1 1 100%; max-width: 62rem; }
+	.burial__pick { display: grid; gap: 0.45rem; }
+	.burial__label { color: var(--accent); }
+	.burial__stashes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+	.burial__stash { display: flex; gap: 4px; padding: 0.4rem 0.5rem 0.55rem; border-radius: 12px; background: #4a2c12; box-shadow: inset 0 0 0 1px rgb(255 196 92 / 0.5); }
+	.burial__way { color: var(--ink-muted); font-size: 0.8rem; }
+	.burial__gold { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; }
+	.burial__gold .nugget { width: 32px; }
+	.burial__gold--mine { background: rgb(255 196 92 / 0.25); box-shadow: 0 0 0 1.5px var(--accent); }
+	.burial__gold--empty { border: 1.5px dashed rgb(255 233 192 / 0.4); }
+
+	/* What the gold costs: the same two numbers on every turn, big enough to read at a glance. */
+	.load { display: grid; gap: 0.55rem; padding: 0.8rem 0.9rem; border: 1px solid var(--line); border-radius: 14px; background: rgb(22 34 63 / 0.96); }
+	.load__title { margin: 0; font-size: 1.1rem; }
+	.load__gold { display: flex; flex-wrap: wrap; gap: 6px 8px; min-height: 42px; align-items: center; }
+	.load__none { color: var(--ink-muted); }
+	.load__costs { display: grid; gap: 0.35rem; margin: 0; }
+	.load__cost { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; padding: 0.3rem 0.65rem; border-radius: 9px; background: rgb(255 255 255 / 0.05); }
+	.load__cost dt { display: flex; align-items: center; gap: 0.5rem; }
+	.load__cost dt img { width: 16px; height: 28px; object-fit: contain; }
+	.load__boot { width: 16px; font-size: 1rem; line-height: 28px; }
+	.load__cost dd { margin: 0; color: var(--ink-muted); font: 1.25rem/1 var(--display); white-space: nowrap; }
+	.load__cost--on { background: rgb(255 110 70 / 0.16); }
+	.load__cost--on dd { color: #ffa98a; }
+	.load__steps { display: flex; align-items: center; gap: 4px; }
+	.load__steps span { margin-inline-start: 0.5rem; font-weight: 700; }
+	.load__step { width: 20px; height: 10px; border-radius: 3px; background: rgb(255 196 92 / 0.75); }
+	.load__step--sure { background: var(--accent); }
+	.load__step--lost { background: repeating-linear-gradient(45deg, rgb(255 110 70 / 0.55) 0 3px, transparent 3px 6px); }
+	.load__hint, .load__all { margin: 0; color: var(--ink-muted); font-size: 0.85rem; }
+	.load__way { --way: var(--home); display: grid; grid-template-columns: auto minmax(2rem, 1fr) auto; align-items: center; gap: 0.3rem 0.6rem; font-size: 0.88rem; }
+	.load__way i { height: 10px; border-radius: 5px; background: var(--way); transition: width 0.3s; }
+	.load__way .load__light { background: var(--accent); }
+	.load__way--late { --way: #ff7657; }
+
+	.dice { display: inline-flex; flex: none; gap: 6px; }
+	.dice__die { width: 46px; height: 46px; background: url("/games/kaamoskuume/art/die-1.webp") center / contain no-repeat; filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.5)); }
+	.dice__die--2 { background-image: url("/games/kaamoskuume/art/die-2.webp"); }
+	.dice__die--3 { background-image: url("/games/kaamoskuume/art/die-3.webp"); }
+	.dice--idle { opacity: 0.45; }
+	.dice--rolling .dice__die { filter: blur(3px); animation: kaamoskuume-tumble 0.65s linear; }
+	.dice--rolling .dice__die:last-child { animation-direction: reverse; }
+
+	.diggers { display: grid; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
+	.digger { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.15rem 0.65rem; padding: 0.45rem 0.65rem; border: 1px solid var(--line); border-left: 5px solid var(--player-colour); border-radius: var(--radius); background: rgb(22 34 63 / 0.92); }
+	.digger .prospector { --size: 40px; }
+	.digger__text { display: grid; min-width: 0; }
+	.digger__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	.digger small { color: var(--ink-muted); }
+	.digger__score { color: var(--accent); font: 1.05rem/1 var(--display); }
+	.digger__haul { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.5rem; min-height: 26px; }
+	.digger__load { display: inline-flex; flex-wrap: wrap; gap: 2px; }
+	.digger__load { gap: 6px; padding-bottom: 5px; }
+	.digger__load .nugget { width: 30px; }
+	.digger small.digger__safe { color: var(--home); }
+	.digger--active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+	.digger--removed { opacity: 0.6; }
+	.digger--winner { border-color: var(--accent); background: #4b3a12; }
+	.digger .button { grid-column: 1 / -1; justify-self: start; }
+
+	.journal { padding: 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(22 34 63 / 0.92); font-size: 0.88rem; }
+	.journal summary { font-weight: 700; cursor: pointer; }
+	.journal__lines { display: grid; gap: 0.25rem; max-height: 14rem; margin: 0.5rem 0 0; padding: 0; overflow: auto; list-style: none; color: var(--ink-muted); }
+
+	.wolves { position: fixed; inset: 0; z-index: 15; display: grid; align-content: end; justify-items: center; gap: 0.5rem; padding: 1rem 1rem 14vh; background: #03050e; text-align: center; pointer-events: none; overflow: hidden; }
+	.wolves__pack { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgb(3 5 14 / 0.92) 88%), url("/games/kaamoskuume/art/wolves.webp") center / cover no-repeat; animation: kaamoskuume-pounce 2.4s ease-out both; }
+	.wolves > :not(.wolves__pack) { position: relative; text-shadow: 0 2px 8px #000; }
+	.wolves__title { color: #ffd9d0; font: clamp(2rem, 6vw, 4rem)/1.1 var(--display); }
+
+	.modal .results__title { display: flex; align-items: end; aspect-ratio: 8 / 3; margin: -1.5rem -1.5rem 0; padding: 1rem 1.5rem; background: linear-gradient(0deg, rgb(7 13 32 / 0.75), transparent 45%), var(--scene) center / cover no-repeat; font-size: clamp(1.4rem, 5vw, 2rem); text-shadow: 0 2px 6px #000; }
+	.results__title--home { --scene: url("/games/kaamoskuume/art/home-safe.webp"); }
+	.results__title--lost { --scene: url("/games/kaamoskuume/art/gold-buried.webp"); }
+	.modal:has(.results) .modal__close { background: rgb(7 13 32 / 0.75); }
+	.results__list { display: grid; gap: 0.5rem; margin: 1rem 0; padding: 0; list-style: none; }
+	.results__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.75rem; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+	.results__haul { display: grid; gap: 0.2rem; }
+	.results__gold, .standings__gold { display: flex; flex-wrap: wrap; gap: 3px; }
+	.results__gold { gap: 10px; padding: 2px 0 6px; }
+	.results__stashes { display: grid; gap: 0.45rem; margin: 0 0 1rem; }
+	.results__stashes ol { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+	.results__stashes li { display: flex; gap: 5px; padding: 0.35rem 0.5rem 0.6rem; border-radius: 12px; background: #4a2c12; }
+	.results__stashes .nugget { width: 30px; }
+	.results__haul small { color: var(--ink-muted); }
+	.results__haul .results__lost { color: var(--danger); }
+	.results__points { color: var(--accent); font: 1.2rem/1 var(--display); }
+
+	.standings { display: grid; gap: 0.75rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(22 34 63 / 0.97); box-shadow: var(--shadow); overflow: hidden; }
+	.standings__title { display: flex; align-items: end; min-height: clamp(8rem, 20vw, 14rem); margin: -1rem -1rem 0; padding: 1rem; background: linear-gradient(90deg, rgb(7 13 32 / 0.75), transparent 70%), linear-gradient(0deg, rgb(7 13 32 / 0.92) 20%, transparent 75%), url("/games/kaamoskuume/art/victory.webp") 70% center / cover no-repeat; color: var(--accent); font-size: clamp(1.4rem, 3.4vw, 2.4rem); text-shadow: 0 2px 6px #000; }
+	.standings__scroll { overflow-x: auto; }
+	.standings__table { width: 100%; border-collapse: collapse; }
+	.standings__table :is(th, td) { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+	.standings__table abbr { text-decoration: none; }
+	.standings__player { display: flex; align-items: center; gap: 0.5rem; overflow-wrap: break-word; }
+	.standings__gold .nugget { width: 32px; }
+	.standings__table small { display: block; color: var(--danger); white-space: nowrap; }
+	.standings__total { color: var(--accent); font: 1.25rem/1.2 var(--display); }
+	.awards { display: grid; gap: 0.6rem; }
+	.awards__title { margin: 0; color: var(--accent); font-size: 1.2rem; }
+	.awards__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+	.award { display: grid; align-content: start; gap: 0.3rem; padding: 0.7rem 0.8rem; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: 10px; background: rgb(255 255 255 / 0.05); }
+	.award__heads { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+	.award__title { margin: 0; font: 1.1rem/1.2 var(--display); }
+	.award__copy { margin: 0; }
+	.award__reason { color: var(--ink-muted); }
+	.standings__winner { background: rgb(255 196 92 / 0.12); }
+
+	.app--reduced :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
+
+	@media (max-width: 900px) {
+		.camp { grid-template: "status" auto "trail" auto "turn" auto "people" auto / minmax(0, 1fr); }
+		.camp--ended { grid-template: "status" auto "trail" auto "people" auto / minmax(0, 1fr); }
+		.camp > .camp__status { position: sticky; top: 0; z-index: 6; padding: 0.35rem 0; }
+		.camp > .camp__turn { position: sticky; bottom: 0.5rem; z-index: 6; }
+		/* Above the trail, so that the turn controls at the bottom never cover what just happened. */
+		.caption { order: -1; }
+		.diggers { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+	}
+	@media (max-aspect-ratio: 4/5) {
+		.landing { background: url("/games/kaamoskuume/art/hero-phone.webp") bottom center / cover no-repeat, var(--bg); }
+		.landing__main { align-content: start; padding-bottom: 38vh; }
+	}
+	@media (max-width: 720px) { .lobby { grid-template-columns: minmax(0, 1fr); } }
+	@media (max-width: 560px) {
+		.standings__gold { display: none; }
+		.standings__table { font-size: 0.85rem; }
+		.standings__table :is(th, td) { padding-inline: 0.25rem; }
+		.standings__player { gap: 0.35rem; hyphens: auto; }
+		.standings__total { font-size: 1.05rem; }
+		.turn { gap: 0.45rem 0.8rem; padding: 0.6rem; }
+		.turn__who { flex-basis: 7rem; }
+		.turn__title { font-size: 1.05rem; }
+		.turn__facts, .turn__burnt { font-size: 0.82rem; line-height: 1.3; }
+		.turn__choices { flex: 1 1 100%; }
+		.throw { gap: 0.55rem; }
+		.throw__part strong { font-size: 1.25rem; }
+		.dice__die { width: 34px; height: 34px; }
+		.turn__choices .button--large { padding-inline: 0.5rem; font-size: 0.88rem; }
+		.logo > span { font-size: 0.85rem; }
+	}
+}
+
+@keyframes kaamoskuume-blink { 0%, 92%, 100% { scale: 1 1; } 95% { scale: 1 0.05; } }
+@keyframes kaamoskuume-gutter { from { opacity: 1; } to { opacity: 0.5; scale: 0.9; } }
+@keyframes kaamoskuume-burn { 0% { opacity: 0; translate: 0 10px; scale: 0.6; } 15% { opacity: 1; translate: 0 0; scale: 1.5; } 40%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
+@keyframes kaamoskuume-glow { from { box-shadow: 0 0 0 2px #ffc45c, 0 0 6px 2px #ff9d33; } to { box-shadow: 0 0 0 4px #ffc45c, 0 0 16px 8px #ff9d33; } }
+@keyframes kaamoskuume-tumble { 0% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-16px) rotate(220deg); } 75% { transform: translateY(2px) rotate(400deg); } 100% { transform: none; } }
+@keyframes kaamoskuume-pounce { 0% { transform: scale(1); opacity: 0; } 18% { opacity: 1; } 100% { transform: scale(1.18); opacity: 1; } }
