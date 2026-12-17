@@ -5,7 +5,7 @@ test.afterEach(closeAll);
 
 test("the front page offers the game and the lobby lets players choose a character", async function ({ browser, request, page }) {
 	await page.goto("/");
-	await expect(page.getByText("Kaamoskuume", { exact: true })).toBeVisible();
+	await expect(page.locator(".front-card").getByText("Kaamoskuume", { exact: true })).toBeVisible();
 	const room = await createRoom(request);
 	const aino = await join(browser, room, "Aino");
 	const eero = await join(browser, room, "Eero");
