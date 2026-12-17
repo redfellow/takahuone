@@ -60,9 +60,13 @@ export const SKIP_AFTER_MS = 60000;
 
 export const COASTER_UPLOAD = { minSide: 257, maxSide: 4096, byteLimit: 512_000 } as const;
 
+export const SHARED_PORTRAITS = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
+export const profileLookSchema = z.enum([...SHARED_PORTRAITS, "custom", ""]);
+export type ProfileLookChoice = z.infer<typeof profileLookSchema>;
+
 export interface PlayerProfile {
 	name: string;
-	looks: Record<string, string>;
+	look: ProfileLookChoice;
 	coasterId: string | null;
 }
 
@@ -81,4 +85,6 @@ export const personalResultSchema = z.object({
 	opponents: z.array(z.object({ name: nameSchema, computer: z.boolean() }))
 });
 export type PersonalResult = z.infer<typeof personalResultSchema>;
+export interface GameHistoryTally { gameId: string; wins: number; losses: number }
+export interface PersonalHistoryPage { results: PersonalResult[]; tallies: GameHistoryTally[] }
 export interface GuestResult { id: string; receipt: string; result: PersonalResult }

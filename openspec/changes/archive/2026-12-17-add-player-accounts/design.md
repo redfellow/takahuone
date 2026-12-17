@@ -38,7 +38,7 @@ Validate receipt signatures and browser ownership on import. Record the claim an
 
 ### Profile defaults and image storage
 
-Store the name and a per-game stable built-in identifier or custom selection in the profile. Apply them when joining a new room or obtaining the initial look for another game. Existing room choices take precedence and colours remain allocated by each game's rules.
+Store the name and one stable built-in identifier, custom selection, or automatic choice in the profile. Apply that choice when joining a new room or obtaining the initial look for another game. Profiles with earlier per-game settings use their first saved valid choice until the player saves a new default. Existing room choices take precedence and colours remain allocated by each game's rules.
 
 On the server, accept only single-frame JPEG, PNG or WebP under 512,000 bytes and 257–4096 pixels on both sides. Decode, auto-orient, crop to a centered square and re-encode a 256 × 256 WebP with metadata removed. Keep one current asset per account in persistent storage with a generated asset ID. Serve the processed asset through a server-controlled route. Room clients fall back to their built-in artwork if a custom image is removed. Kaamoskuume uses it in player badges and keeps the built-in prospector sprite on the trail.
 

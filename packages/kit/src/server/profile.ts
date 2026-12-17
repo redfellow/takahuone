@@ -1,16 +1,15 @@
 import sharp from "sharp";
 import { z } from "zod";
 import type { FastifyInstance } from "fastify";
-import { COASTER_UPLOAD, nameSchema } from "../protocol";
+import { COASTER_UPLOAD, nameSchema, profileLookSchema } from "../protocol";
 import type { AccountStore } from "./account-store";
 import type { accountRoutes } from "./accounts";
-import type { GameServer } from "./contract";
 
 const { minSide, maxSide, byteLimit } = COASTER_UPLOAD;
 const MAX_PIXELS = maxSide * maxSide;
 const preferences = z.object({
 	name: z.union([z.literal(""), nameSchema]),
-	looks: z.record(z.string().max(40), z.string().max(100))
+	look: profileLookSchema
 });
 const upload = z.object({ image: z.base64().max(Math.ceil((byteLimit - 1) / 3) * 4) });
 
@@ -20,17 +19,16 @@ function isRaster(input: Buffer): boolean {
 		|| (input.toString("ascii", 0, 4) === "RIFF" && input.toString("ascii", 8, 12) === "WEBP");
 }
 
-export function profileRoutes(app: FastifyInstance, store: AccountStore, access: ReturnType<typeof accountRoutes>, games: readonly Pick<GameServer, "id" | "profileLooks">[]): void {
-	const available = new Map(games.map(game => [game.id, game.profileLooks]));
+export function profileRoutes(app: FastifyInstance, store: AccountStore, access: ReturnType<typeof accountRoutes>): void {
 	app.put("/api/account/profile", function (request, reply) {
 		if (!access.restrict(request, reply)) { return; }
 		const account = access.session(request.headers.cookie);
 		if (!account) { return reply.code(401).send(); }
 		const body = preferences.safeParse(request.body);
-		if (!body.success || Object.entries(body.data.looks).some(([game, look]) => !available.has(game) || (look !== "custom" && !available.get(game)?.includes(look)))) {
-			return reply.code(400).send({ error: "Tarkista pelaajanimi ja pelien ulkoasuvalinnat." });
+		if (!body.success) {
+			return reply.code(400).send({ error: "Tarkista pelaajanimi ja hahmovalinta." });
 		}
-		return { profile: store.updateProfile(account, body.data.name, body.data.looks) };
+		return { profile: store.updateProfile(account, body.data.name, body.data.look) };
 	});
 	app.put("/api/account/coaster", { bodyLimit: Math.ceil((byteLimit - 1) / 3) * 4 + 128 }, async function (request, reply) {
 		if (!access.restrict(request, reply)) { return; }

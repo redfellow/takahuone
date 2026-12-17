@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { RoomAction as KitRoomAction, RoomView as KitRoomView } from "@takahuone/kit/protocol";
+import { SHARED_PORTRAITS, type RoomAction as KitRoomAction, type RoomView as KitRoomView } from "@takahuone/kit/protocol";
 import { GAME_MODES, type GameAction, type GameMode, type Match } from "./rules/index";
 
 export { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
@@ -10,7 +10,7 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("taxi") })
 ]);
 /** The Herrasmiespokeri gentlemen used on player coasters, in asset-file order. */
-export const GENTLEMEN = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
+export const GENTLEMEN = SHARED_PORTRAITS;
 export type Gentleman = typeof GENTLEMEN[number];
 /** The drinks a player can pour into their lane; each sets only the beer's colours. */
 export const DRINKS = ["lager", "tumma", "punainen", "siideri", "lonkero", "stout", "gin", "vodka", "viski"] as const;

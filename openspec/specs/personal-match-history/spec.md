@@ -40,6 +40,13 @@ Personal history SHALL use each game's rules for wins and losses and SHALL show 
 - **WHEN** the host ends a match before it has a winner or loser
 - **THEN** remaining players see an unfinished result
 
+### Requirement: Wins and losses by game
+Takahuone SHALL show separate win and loss totals for each game above the account's match history. The totals SHALL cover the full history, count shared wins as wins, and exclude unfinished matches and departures.
+
+#### Scenario: History has more than one page
+- **WHEN** a signed-in player views the first page of a longer history
+- **THEN** the totals include eligible results from every page
+
 ### Requirement: Guest results collection
 Takahuone SHALL make a guest result available to the guest browser for one hour after match completion. The guest browser SHALL keep collected results in local storage and retain them after the collection window closes.
 

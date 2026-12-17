@@ -9,7 +9,7 @@ Takahuone players lose access to their results when a room expires and have to s
 - Add Google sign-in and a Takahuone profile for Vielä yhdet, Roachlike and Kaamoskuume.
 - Show a private history of match outcomes and opponent names across the three games.
 - Keep guest results in the browser, allow a short period for collecting missed results, and offer to import them after sign-in.
-- Save a default player name, a custom coaster image and a preferred built-in look per game.
+- Save a default player name, a custom coaster image and one preferred look across all three games.
 - Require the matching account to resume an account-linked seat.
 
 ## Capabilities

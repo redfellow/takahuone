@@ -65,7 +65,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	const now = options.now ?? Date.now;
 	const accounts = accountRoutes(app, store.accounts, now, options.accounts);
 	historyRoutes(app, store.history, accounts, now);
-	profileRoutes(app, store.accounts, accounts, games);
+	profileRoutes(app, store.accounts, accounts);
 	const protectedSockets = new Map<Socket, string>();
 	const baseRandom = options.random ?? cryptoRandom;
 	const countdownMs = options.countdownMs ?? 5000;
@@ -229,10 +229,10 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			if (!owner || accounts.session(socket.handshake.headers.cookie) === owner) { socket.emit("state", publicView(room, member.id)); }
 		}
 	}
-	function profileLook(member: Member | undefined, gameId: string): ProfileLook | undefined {
+	function profileLook(member: Member | undefined): ProfileLook | undefined {
 		if (!member || member.computer || !member.accountId) { return undefined; }
 		const profile = store.accounts.profile(member.accountId);
-		const selected = profile?.looks[gameId];
+		const selected = profile?.look;
 		return selected === "custom" ? { coasterId: profile?.coasterId ?? undefined } : { builtin: selected };
 	}
 	function resultOwner(member: Member): ResultOwner {
@@ -394,7 +394,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		for (const id of before.filter(id => !members.includes(id))) { next.leave(lobby, id); }
 		const known = members.filter(id => before.includes(id));
 		for (const id of members.filter(id => !before.includes(id))) {
-			next.welcome(lobby, id, known, room.seated.filter(seated => known.includes(seated)), profileLook(room.members.find(member => member.id === id), next.id));
+			next.welcome(lobby, id, known, room.seated.filter(seated => known.includes(seated)), profileLook(room.members.find(member => member.id === id)));
 			known.push(id);
 		}
 		room.seated.forEach(function (id, index) { next.seat(lobby, id, members, room.seated.slice(0, index + 1)); });
@@ -622,7 +622,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 					}
 					else {
 						member = { id: randomUUID(), name: data.name, token: randomUUID(), accountId };
-						gameOf(room).welcome(lobbyOf(room), member.id, memberIds(room), room.seated, profileLook(member, room.gameId));
+						gameOf(room).welcome(lobbyOf(room), member.id, memberIds(room), room.seated, profileLook(member));
 						room.members.push(member);
 						if (!running(room) && room.seated.length < gameOf(room).seats.max) { room.seated.push(member.id); room.countdownAt = null; }
 					}

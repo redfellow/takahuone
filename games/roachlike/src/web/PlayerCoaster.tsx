@@ -1,8 +1,7 @@
-import { CoasterImage } from "@takahuone/kit/web";
+import { CoasterImage, PortraitChoices, type ControlProps } from "@takahuone/kit/web";
 import type { CSSProperties, ReactElement } from "react";
 import { PLAYER_COLOURS, PORTRAITS, type LobbyChoice, type LobbyView, type PlayerCoaster, type RoomView } from "../protocol";
 import type { GameAction, GameView } from "../rules/index";
-import type { ControlProps } from "@takahuone/kit/web";
 import { asset } from "./assets";
 import { FI } from "./strings.fi";
 
@@ -24,12 +23,11 @@ export function CoasterPicker({ room, command, busy }: ControlProps<GameView, Lo
 	if (!own || room.lobby.portraitChoices.length === 0) { return null; }
 	return <fieldset className="coaster-picker">
 		<legend>{FI.lobby.pickCoaster}</legend>
-		<div className="coaster-picker__choices">{room.lobby.portraitChoices.map(function (portrait) {
-			const selected = !own.coasterId && portrait === own.portrait;
-			return <button key={PORTRAITS[portrait]} type="button" className="coaster-picker__choice" aria-pressed={selected} aria-label={FI.lobby.coasterChoice(portrait + 1)}
-				disabled={busy} onClick={function () { if (!selected) { void command({ kind: "choice", choice: { kind: "set-coaster", portrait } }); } }}>
-				<Coaster coaster={{ portrait, colour: own.colour }} />
-			</button>;
-		})}</div>
+		<PortraitChoices className="coaster-picker__choices" buttonClass="coaster-picker__choice"
+			choices={room.lobby.portraitChoices.map(function (portrait) {
+				return { value: portrait, label: FI.lobby.coasterChoice(portrait + 1), art: <Coaster coaster={{ portrait, colour: own.colour }} /> };
+			})}
+			selected={own.coasterId ? undefined : own.portrait} disabled={busy}
+			onSelect={portrait => void command({ kind: "choice", choice: { kind: "set-coaster", portrait } })} />
 	</fieldset>;
 }

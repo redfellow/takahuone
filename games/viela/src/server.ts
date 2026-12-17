@@ -31,7 +31,6 @@ function knownMode(mode: unknown): GameMode { return GAME_MODES.find(known => kn
 
 export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	id: "viela",
-	profileLooks: GENTLEMEN,
 	seats: { min: MIN_SEATS, max: MAX_SEATS },
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,

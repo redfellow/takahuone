@@ -46,7 +46,6 @@ function noticeOf(before: Match, after: Match): string | undefined {
 
 export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	id: "kaamoskuume",
-	profileLooks: CHARACTERS,
 	seats: { min: MIN_SEATS, max: MAX_SEATS },
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,

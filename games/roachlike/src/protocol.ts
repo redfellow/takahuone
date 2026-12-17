@@ -1,4 +1,4 @@
-import type { RoomAction as KitAction, RoomView as KitView } from "@takahuone/kit/protocol";
+import { SHARED_PORTRAITS, type RoomAction as KitAction, type RoomView as KitView } from "@takahuone/kit/protocol";
 import { z } from "zod";
 import { CREATURES, THEME_IDS, type GameAction, type GameView, type Recap, type ThemeRef } from "./rules/index";
 
@@ -12,7 +12,7 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("predict"), challengeId: id, claimIndex: z.number().int().min(0).max(5), believes: z.boolean() })
 ]);
 /** The group's own characters, named as their pictures in `public/heads`. The first eight are also the cards of Herrasmiespokeri. */
-export const PORTRAITS = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
+export const PORTRAITS = SHARED_PORTRAITS;
 export const lobbyChoiceSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("set-theme"), themeId: z.enum(THEME_IDS) }),
 	z.object({ kind: z.literal("set-coaster"), portrait: z.number().int().min(0).max(PORTRAITS.length - 1) })

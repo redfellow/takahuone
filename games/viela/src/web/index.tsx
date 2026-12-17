@@ -1,7 +1,7 @@
 // Vielä yhdet's game card and invite. The lobby and the table load from ./room.
 import { useEffect, useState, type ReactElement } from "react";
 import { gameWeb, HeaderBrand, Modal, SoundVolume, useNumberPreference, type JoinPageProps } from "@takahuone/kit/web";
-import { GENTLEMEN, type RoomView } from "../protocol";
+import type { RoomView } from "../protocol";
 import { MAX_SEATS, MIN_SEATS, modeOf } from "../rules/index";
 import { asset } from "./assets";
 import { previewVolume } from "./effects/audio";
@@ -51,7 +51,6 @@ function JoinPage({ name, setName, join, error }: JoinPageProps): ReactElement {
 
 export const viela = gameWeb({
 	id: "viela",
-	profileLooks: GENTLEMEN.map(id => ({ id, image: asset(`coasters/heads/${id}.jpg`) })),
 	rootClass: "viela",
 	documentTitle: FI.brand.documentTitle,
 	favicon: asset("art/favicon.svg"),

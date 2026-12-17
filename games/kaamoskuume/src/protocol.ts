@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { RoomAction as KitRoomAction, RoomView as KitRoomView } from "@takahuone/kit/protocol";
+import { SHARED_PORTRAITS, type RoomAction as KitRoomAction, type RoomView as KitRoomView } from "@takahuone/kit/protocol";
 import type { GameAction } from "./rules/index";
 import type { PublicMatch } from "./rules/view";
 
@@ -14,7 +14,7 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("bury"), order: z.array(piece).max(MOST_GOLD) })
 ]);
 /** The group's own characters, named as their pictures in `public/heads`. */
-export const CHARACTERS = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
+export const CHARACTERS = SHARED_PORTRAITS;
 export const lobbyChoiceSchema = z.object({ kind: z.literal("set-character"), character: z.number().int().min(0).max(CHARACTERS.length - 1) });
 export type LobbyChoice = z.infer<typeof lobbyChoiceSchema>;
 

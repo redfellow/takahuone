@@ -1,6 +1,6 @@
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
-import type { PlayerProfile } from "../protocol";
+import { profileLookSchema, type PlayerProfile, type ProfileLookChoice } from "../protocol";
 
 export function randomToken(): string { return randomBytes(32).toString("base64url"); }
 export function tokenDigest(token: string): string { return createHash("sha256").update(token).digest("hex"); }
@@ -52,11 +52,17 @@ export class AccountStore {
 
 	public profile(id: string): PlayerProfile | null {
 		const row = this.db.prepare("SELECT name, looks, coaster_id AS coasterId FROM accounts WHERE id = ?").get(id) as { name: string; looks: string; coasterId: string | null } | undefined;
-		return row ? { ...row, looks: JSON.parse(row.looks) as PlayerProfile["looks"] } : null;
+		if (!row) { return null; }
+		const stored: unknown = JSON.parse(row.looks);
+		const current = profileLookSchema.safeParse(stored);
+		// Earlier profiles stored one choice per game. Keep their first saved valid choice.
+		const legacy: unknown[] = stored && typeof stored === "object" ? Object.values(stored) : [];
+		const look = current.success ? current.data : legacy.find((choice): choice is ProfileLookChoice => profileLookSchema.safeParse(choice).success) ?? "";
+		return { name: row.name, look, coasterId: row.coasterId };
 	}
 
-	public updateProfile(id: string, name: string, looks: PlayerProfile["looks"]): PlayerProfile | null {
-		this.db.prepare("UPDATE accounts SET name = ?, looks = ? WHERE id = ?").run(name, JSON.stringify(looks), id);
+	public updateProfile(id: string, name: string, look: ProfileLookChoice): PlayerProfile | null {
+		this.db.prepare("UPDATE accounts SET name = ?, looks = ? WHERE id = ?").run(name, JSON.stringify(look), id);
 		return this.profile(id);
 	}
 

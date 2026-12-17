@@ -37,7 +37,7 @@ export function historyRoutes(app: FastifyInstance, history: HistoryStore, acces
 		const account = access.session(request.headers.cookie);
 		if (!account) { return reply.code(401).send(); }
 		const before = cursor.safeParse(request.query);
-		return { results: history.list(account, before.success ? before.data : undefined) };
+		return { results: history.list(account, before.success ? before.data : undefined), tallies: history.tallies(account) };
 	});
 	app.get("/api/account/guest-results", function (request, reply) {
 		reply.header("cache-control", "no-store");

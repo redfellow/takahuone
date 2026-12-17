@@ -67,7 +67,6 @@ export interface GameWeb<Match = unknown, Lobby = unknown> {
 	/** The class on the element around everything the game draws. Its stylesheet is nested under this class. */
 	readonly rootClass: string;
 	readonly documentTitle: string;
-	readonly profileLooks?: readonly { id: string; image: string }[];
 	readonly favicon: string;
 	readonly Logo: ComponentType<{ room?: RoomView<Match, Lobby>; appearance?: unknown }>;
 	/** The game's invite view. The app supplies identity and the public appearance. */

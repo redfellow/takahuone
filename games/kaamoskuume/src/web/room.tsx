@@ -1,7 +1,7 @@
 // Kaamoskuume's part of an open room: the prospectors' characters, the computers and the table.
 import type { ReactElement } from "react";
-import { gameRoom, type ControlProps, type TableProps } from "@takahuone/kit/web";
-import { CHARACTERS, type LobbyChoice, type LobbyView } from "../protocol";
+import { gameRoom, PortraitChoices, type ControlProps, type TableProps } from "@takahuone/kit/web";
+import type { LobbyChoice, LobbyView } from "../protocol";
 import { rulesFor, type GameAction } from "../rules/index";
 import type { PublicMatch } from "../rules/view";
 import { Prospector } from "./Prospector";
@@ -16,13 +16,12 @@ function PlayerChoices({ room, command, busy }: Controls): ReactElement | null {
 	if (!look || room.lobby.characterChoices.length === 0) { return null; }
 	return <fieldset className="character-picker">
 		<legend>{FI.lobby.pickCharacter}</legend>
-		<div className="character-picker__choices">{room.lobby.characterChoices.map(function (character) {
-			const selected = !look.coasterId && character === look.character;
-			return <button key={CHARACTERS[character]} type="button" className="character-picker__choice" aria-pressed={selected} aria-label={FI.lobby.characterChoice(character + 1)}
-				disabled={busy} onClick={function () { if (!selected) { void command({ kind: "choice", choice: { kind: "set-character", character } }); } }}>
-				<Prospector look={{ colour: look.colour, character }} />
-			</button>;
-		})}</div>
+		<PortraitChoices className="character-picker__choices" buttonClass="character-picker__choice"
+			choices={room.lobby.characterChoices.map(function (character) {
+				return { value: character, label: FI.lobby.characterChoice(character + 1), art: <Prospector look={{ colour: look.colour, character }} /> };
+			})}
+			selected={look.coasterId ? undefined : look.character} disabled={busy}
+			onSelect={character => void command({ kind: "choice", choice: { kind: "set-character", character } })} />
 	</fieldset>;
 }
 

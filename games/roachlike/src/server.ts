@@ -58,7 +58,6 @@ function restoreLobby(stored: Lobby & { icons?: Record<string, unknown> }): Lobb
 
 export const roachlike: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	id: "roachlike",
-	profileLooks: PORTRAITS,
 	seats: ROACHLIKE_SEATS,
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,

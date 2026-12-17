@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
-import { COASTER_UPLOAD, type PlayerProfile } from "@takahuone/kit/protocol";
-import { coasterUrl } from "@takahuone/kit/web";
-import { GAMES } from "./games";
+import { COASTER_UPLOAD, SHARED_PORTRAITS, type PlayerProfile, type ProfileLookChoice } from "@takahuone/kit/protocol";
+import { coasterUrl, PortraitChoices } from "@takahuone/kit/web";
 import { accountRequest } from "./profile-api";
 import { FI } from "./strings.fi";
 
@@ -25,7 +24,7 @@ interface Props {
 }
 export function ProfileDefaults({ profile, busy, update, report, perform }: Props): ReactElement {
 	const [name, setName] = useState(profile.name);
-	const [looks, setLooks] = useState(profile.looks);
+	const [look, setLook] = useState(profile.look);
 	const [file, setFile] = useState<File | null>(null);
 	const [preview, setPreview] = useState("");
 	const input = useRef<HTMLInputElement>(null);
@@ -35,12 +34,21 @@ export function ProfileDefaults({ profile, busy, update, report, perform }: Prop
 		setPreview(url);
 		return function () { URL.revokeObjectURL(url); };
 	}, [file]);
-	const image = preview || (profile.coasterId ? coasterUrl(profile.coasterId) : "");
+	const customImage = profile.coasterId ? coasterUrl(profile.coasterId) : "";
+	const image = preview || customImage;
+	const portraits = SHARED_PORTRAITS.map(function (id, index) {
+		return { value: id, label: COPY.builtIn(index + 1), art: <img className="profile__portrait" src={`/games/viela/coasters/heads/${id}.jpg`} width={48} height={48} alt="" /> };
+	});
+	const choices = [
+		{ value: "" as const, label: COPY.automatic, art: <span className="profile__automatic">(?)</span> },
+		...(customImage ? [{ value: "custom" as const, label: COPY.custom, art: <img className="profile__portrait" src={customImage} width={48} height={48} alt="" /> }] : []),
+		...portraits
+	];
 
 	function save(event: FormEvent): void {
 		event.preventDefault();
 		async function submit(): Promise<void> {
-			const next = await accountRequest<{ profile: PlayerProfile }>("/profile", "PUT", { name: name.trim(), looks });
+			const next = await accountRequest<{ profile: PlayerProfile }>("/profile", "PUT", { name: name.trim(), look });
 			update(next.profile);
 			setName(next.profile.name);
 			report(COPY.saved);
@@ -72,27 +80,11 @@ export function ProfileDefaults({ profile, busy, update, report, perform }: Prop
 			<h2 id="profile-defaults">{COPY.defaults}</h2>
 			<form className="profile__form" onSubmit={save}>
 				<label>{COPY.defaultName}<input autoComplete="nickname" value={name} onChange={event => setName(event.target.value)} disabled={busy} /></label>
-				{GAMES.map(function ({ id, card, profileLooks }) {
-					const selected = looks[id] ?? "";
-					const choices = profileLooks ?? [];
-					const shown = selected === "custom" && profile.coasterId ? coasterUrl(profile.coasterId) : choices.find(look => look.id === selected)?.image;
-					return <div key={id} className="profile__look">
-						<label>{card.name}
-							<select value={selected} onChange={function (event) {
-								const value = event.target.value;
-								const next = { ...looks };
-								if (value) { next[id] = value; }
-								else { delete next[id]; }
-								setLooks(next);
-							}} disabled={busy}>
-								<option value="">{COPY.automatic}</option>
-								<option value="custom" disabled={!profile.coasterId}>{COPY.custom}</option>
-								{choices.map((look, index) => <option key={look.id} value={look.id}>{COPY.builtIn(index + 1)}</option>)}
-							</select>
-						</label>
-						{shown && <img className="profile__portrait" src={shown} width={48} height={48} alt="" />}
-					</div>;
-				})}
+				<fieldset className="profile__looks">
+					<legend>{COPY.defaultLook}</legend>
+					<PortraitChoices<ProfileLookChoice> className="profile__portraits" buttonClass="profile__portrait-choice"
+						choices={choices} selected={look} disabled={busy} onSelect={setLook} />
+				</fieldset>
 				<button className="front__button" disabled={busy}>{COPY.save}</button>
 			</form>
 		</section>

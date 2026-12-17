@@ -73,6 +73,33 @@ function guestCookie(cookies: { name: string; value: string }[]): string {
 	return cookies.filter(cookie => cookie.name === "takahuone-guest").map(cookie => `${cookie.name}=${cookie.value}`).join("");
 }
 
+async function recordSampleHistory(context: BrowserContext, baseURL: string): Promise<void> {
+	const store = new Store(process.env.TAKAHUONE_E2E_DB!);
+	try {
+		const now = Date.now();
+		const session = (await context.cookies(baseURL)).find(cookie => cookie.name === "takahuone-session");
+		const accountId = store.accounts.session(session?.value, now);
+		expect(accountId).toBeTruthy();
+		const samples = [
+			["viela", "win", ["Aino", "Mira", "Joonas"]],
+			["viela", "loss", ["Mira", "Joonas"]],
+			["roachlike", "win", ["Aino", "Mira"]],
+			["roachlike", "loss", ["Mira", "Joonas", "Aino"]],
+			["kaamoskuume", "shared-win", ["Joonas", "Vaskooli-Veke"]]
+		] as const;
+		store.history.record(samples.map(function ([gameId, outcome, names], index) {
+			return {
+				owner: { accountId },
+				result: {
+					matchId: randomUUID(), gameId, outcome, endedAt: now - (index + 1) * 86_400_000,
+					opponents: names.map(name => ({ name, computer: name === "Vaskooli-Veke" }))
+				}
+			};
+		}));
+	}
+	finally { store.close(); }
+}
+
 test("collects a finished guest match on return, imports it and restores results and defaults on another device", async function ({ page, browser, baseURL, request }, testInfo) {
 	const desktop = page.context();
 	const subject = randomUUID();
@@ -105,16 +132,27 @@ test("collects a finished guest match on return, imports it and restores results
 		await page.getByRole("button", { name: "Tallenna kuva" }).click();
 		await expect(page.getByRole("status")).toContainText("Kuva tallennettu");
 		await page.getByLabel("Oletusnimi").fill("Aino Profiili");
-		for (const select of await page.getByRole("combobox").all()) { await select.selectOption("custom"); }
+		const choice = page.getByRole("group", { name: "Oletushahmo" });
+		await expect(choice.getByRole("button", { name: "Pöydän valitsema" })).toHaveText("(?)");
+		await expect(choice.getByRole("button", { name: "Hahmo 1", exact: true }).locator("img")).toBeVisible();
+		const custom = choice.getByRole("button", { name: "Oma lasinalunen", exact: true });
+		await custom.click();
+		await expect(custom).toHaveAttribute("aria-pressed", "true");
 		await page.getByRole("button", { name: "Tallenna oletukset" }).click();
 		await expect(page.getByRole("status")).toHaveText("Oletukset tallennettu.");
 
+		await recordSampleHistory(desktop, baseURL!);
+		await page.reload();
+		const tallies = page.getByRole("table", { name: "Voitot ja tappiot peleittäin" });
+		await expect(tallies.getByRole("row", { name: "Vielä yhdet 1 1" })).toBeVisible();
+		await expect(tallies.getByRole("row", { name: "Örkkipokka 1 1" })).toBeVisible();
+		await expect(tallies.getByRole("row", { name: "Kaamoskuume 1 0" })).toBeVisible();
 		const device = await phone.newPage();
 		await installSession(phone, baseURL!, subject);
 		await device.goto("/profiili");
 		await expect(device.getByLabel("Oletusnimi")).toHaveValue("Aino Profiili");
 		await expect(device.getByText("Pekka")).toBeVisible();
-		await expect(device.getByRole("combobox").first()).toHaveValue("custom");
+		await expect(device.getByRole("group", { name: "Oletushahmo" }).getByRole("button", { name: "Oma lasinalunen" })).toHaveAttribute("aria-pressed", "true");
 		const desktopShot = testInfo.outputPath("profile-desktop.png");
 		const mobileShot = testInfo.outputPath("profile-phone.png");
 		await page.screenshot({ path: desktopShot, fullPage: true, animations: "disabled" });
@@ -135,7 +173,7 @@ test("collects a finished guest match on return, imports it and restores results
 		await device.getByRole("button", { name: "Kirjaudu ulos" }).click();
 		await expect(device.getByRole("heading", { name: "Tämän selaimen pelihistoria" })).toBeVisible();
 		const profile = (await desktop.request.get("/api/account")).json() as Promise<{ profile: PlayerProfile }>;
-		expect((await profile).profile.looks).toEqual({ viela: "custom", roachlike: "custom", kaamoskuume: "custom" });
+		expect((await profile).profile.look).toBe("custom");
 		expect((await phone.request.get(`${baseURL}/api/account/history`)).status()).toBe(401);
 	}
 	finally { await phone.close(); await roomGuest.close(); }
@@ -148,7 +186,7 @@ test("uses profile artwork across games and keeps existing room choices when the
 	const uploaded = await context.request.put("/api/account/coaster", { headers, data: { image: image.toString("base64") } });
 	const artwork = (await uploaded.json() as { profile: PlayerProfile }).profile.coasterId!;
 	expect(artwork).toBeTruthy();
-	expect((await context.request.put("/api/account/profile", { headers, data: { name: "Profiilipelaaja", looks: { viela: "custom", roachlike: "custom", kaamoskuume: "custom" } } })).ok()).toBe(true);
+	expect((await context.request.put("/api/account/profile", { headers, data: { name: "Profiilipelaaja", look: "custom" } })).ok()).toBe(true);
 	const response = await request.post("/api/rooms", { data: { gameId: "viela" } });
 	const { id } = await response.json() as { id: string };
 	await page.goto(`/r/${id}`);
@@ -160,7 +198,7 @@ test("uses profile artwork across games and keeps existing room choices when the
 	const other = await browser.newContext();
 	try {
 		await installSession(other, baseURL!, randomUUID());
-		expect((await other.request.put(`${baseURL}/api/account/profile`, { headers, data: { name: "Toinen pelaaja", looks: { viela: "olot" } } })).ok()).toBe(true);
+		expect((await other.request.put(`${baseURL}/api/account/profile`, { headers, data: { name: "Toinen pelaaja", look: "olot" } })).ok()).toBe(true);
 		const guest = await other.newPage();
 		await page.getByRole("button", { name: "Hahmo 20", exact: true }).click();
 		await expect(custom).toHaveCount(0);
@@ -175,7 +213,11 @@ test("uses profile artwork across games and keeps existing room choices when the
 			await page.getByRole("button", { name: "Vaihda peliä", exact: true }).click();
 			await page.getByRole("dialog").getByRole("button", { name: new RegExp(`^${game}`) }).click();
 			if (game === "Vielä yhdet") { await expect(portraits.nth(0)).toHaveAttribute("data-gentleman", "olot"); }
-			else { await expect(custom).toBeVisible(); }
+			else {
+				await expect(custom).toBeVisible();
+				const artworkTrait = game === "Örkkipokka" ? "data-portrait" : "data-character";
+				await expect(page.locator(".lobby-player").filter({ hasText: "Toinen pelaaja" }).locator(`[${artworkTrait}="olot"]`)).toBeVisible();
+			}
 		}
 		await page.reload();
 		await expect(portraits.nth(0)).toHaveAttribute("data-gentleman", "olot");

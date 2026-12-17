@@ -28,7 +28,6 @@ export interface ChoiceResult<Match = unknown> { notice?: string; unready?: bool
 export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, Choice extends { kind: string } = { kind: string }> {
 	readonly id: string;
 	readonly seats: SeatLimits;
-	readonly profileLooks?: readonly string[];
 	readonly actionSchema: z.ZodType<Action>;
 	readonly choiceSchema: z.ZodType<Choice>;
 	/** Choices that concern only the sender. They are accepted from a stale state, because they mean the same whatever else changed. */

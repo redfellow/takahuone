@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type Database from "better-sqlite3";
-import type { PersonalResult } from "../protocol";
+import type { GameHistoryTally, PersonalResult } from "../protocol";
 import { randomToken } from "./account-store";
 
 export type ResultOwner = { accountId?: string; guestId?: string; computer?: true };
@@ -53,6 +53,17 @@ export class HistoryStore {
 			? this.db.prepare("SELECT result FROM personal_results WHERE account_id = ? AND (ended_at, match_id) < (?, ?) ORDER BY ended_at DESC, match_id DESC LIMIT 50").all(accountId, before.endedAt, before.matchId)
 			: this.db.prepare("SELECT result FROM personal_results WHERE account_id = ? ORDER BY ended_at DESC, match_id DESC LIMIT 50").all(accountId);
 		return (rows as { result: string }[]).map(row => JSON.parse(row.result) as PersonalResult);
+	}
+
+	public tallies(accountId: string): GameHistoryTally[] {
+		return this.db.prepare(`
+			WITH games AS (
+				SELECT json_extract(result, '$.gameId') AS gameId, json_extract(result, '$.outcome') AS outcome
+				FROM personal_results WHERE account_id = ?
+			)
+			SELECT gameId, SUM(outcome IN ('win', 'shared-win')) AS wins, SUM(outcome = 'loss') AS losses
+			FROM games GROUP BY gameId ORDER BY gameId
+		`).all(accountId) as GameHistoryTally[];
 	}
 
 	public available(guestId: string, now: number): StoredGuestResult[] {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
-import type { AccountState, PersonalResult, PlayerProfile } from "@takahuone/kit/protocol";
+import type { AccountState, GameHistoryTally, PersonalHistoryPage, PersonalResult, PlayerProfile } from "@takahuone/kit/protocol";
 import { InternalLink, TakahuoneBrand } from "@takahuone/kit/web";
-import { GAMES_BY_ID } from "./games";
+import { GAMES, GAMES_BY_ID } from "./games";
 import { accountRequest, collectGuestHistory, googleIdentity, guestHistory, importGuestHistory } from "./profile-api";
 import { FI } from "./strings.fi";
 import { ProfileDefaults } from "./ProfileDefaults";
@@ -18,6 +18,25 @@ function ResultList({ results }: { results: readonly PersonalResult[] }): ReactE
 			<span className="profile__outcome" data-outcome={result.outcome}>{COPY.outcomes[result.outcome]}</span>
 		</li>;
 	})}</ul>;
+}
+
+function HistoryTallies({ tallies }: { tallies: readonly GameHistoryTally[] }): ReactElement {
+	const byGame = new Map(tallies.map(tally => [tally.gameId, tally]));
+	return <table className="profile__tallies" aria-label={COPY.gameTallies}>
+		<thead><tr>
+			<th scope="col">{COPY.game}</th>
+			<th scope="col" className="profile__tally--win">{COPY.wins}</th>
+			<th scope="col" className="profile__tally--loss">{COPY.losses}</th>
+		</tr></thead>
+		<tbody>{GAMES.map(function ({ id, card }) {
+			const tally = byGame.get(id);
+			return <tr key={id}>
+				<th scope="row">{card.name}</th>
+				<td><span className="profile__tally-count profile__tally--win">{tally?.wins ?? 0}</span></td>
+				<td><span className="profile__tally-count profile__tally--loss">{tally?.losses ?? 0}</span></td>
+			</tr>;
+		})}</tbody>
+	</table>;
 }
 
 function GoogleButton({ clientId, signedIn, report }: { clientId: string; signedIn: (profile: PlayerProfile) => void; report: (error: string) => void }): ReactElement {
@@ -56,6 +75,7 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 	const [local, setLocal] = useState(guestHistory);
 	const [results, setResults] = useState<PersonalResult[]>([]);
 	const [more, setMore] = useState(false);
+	const [tallies, setTallies] = useState<GameHistoryTally[] | null>(null);
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
 	const [busy, setBusy] = useState(false);
@@ -80,14 +100,14 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 		if (signedIn) {
 			async function load(): Promise<void> {
 				try {
-					const page = await accountRequest<{ results: PersonalResult[] }>("/history");
-					if (active) { setResults(page.results); setMore(page.results.length === 50); }
+					const page = await accountRequest<PersonalHistoryPage>("/history");
+					if (active) { setResults(page.results); setTallies(page.tallies); setMore(page.results.length === 50); }
 				}
 				catch { if (active) { setError(FI.error.connection); } }
 			}
 			void load();
 		}
-		else { setResults([]); setMore(false); }
+		else { setResults([]); setTallies(null); setMore(false); }
 		return function () { active = false; };
 	}, [signedIn]);
 
@@ -95,8 +115,9 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 		const last = results.at(-1);
 		if (!last) { return; }
 		const params = new URLSearchParams({ endedAt: String(last.endedAt), matchId: last.matchId });
-		const page = await accountRequest<{ results: PersonalResult[] }>(`/history?${params}`);
+		const page = await accountRequest<PersonalHistoryPage>(`/history?${params}`);
 		setResults(previous => [...previous, ...page.results]);
+		setTallies(page.tallies);
 		setMore(page.results.length === 50);
 	}
 
@@ -104,8 +125,9 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 		try {
 			const { confirmed, remaining } = await importGuestHistory(local);
 			setLocal(remaining);
-			const page = await accountRequest<{ results: PersonalResult[] }>("/history");
+			const page = await accountRequest<PersonalHistoryPage>("/history");
 			setResults(page.results);
+			setTallies(page.tallies);
 			setMore(page.results.length === 50);
 			setNotice(COPY.imported(confirmed));
 			if (remaining.length) { setError(COPY.importFailed); }
@@ -143,6 +165,7 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 			</section>}
 			<section className="front__panel profile__panel" aria-labelledby="profile-history">
 				<h2 id="profile-history">{signedIn ? COPY.history : COPY.guestHistory}</h2>
+				{signedIn && tallies && <HistoryTallies tallies={tallies} />}
 				{shown.length ? <ResultList results={shown} /> : <p>{COPY.empty}</p>}
 				{signedIn && more && <button className="front__button" disabled={busy} onClick={() => void perform(loadMore)}>{COPY.more}</button>}
 			</section>

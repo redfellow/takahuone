@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { preload } from "react-dom";
 import { gameWeb, HeaderBrand, Modal, SoundVolume, useNumberPreference } from "@takahuone/kit/web";
-import { PORTRAITS, ROACHLIKE_SEATS, type RoomView } from "../protocol";
+import { ROACHLIKE_SEATS, type RoomView } from "../protocol";
 import { CREATURES } from "../rules/index";
 import { asset } from "./assets";
 import { CreatureArt } from "./CreatureArt";
@@ -78,7 +78,6 @@ const orkkipokkaIcon = asset("favicon.svg");
 
 export const roachlike = gameWeb({
 	id: "roachlike",
-	profileLooks: PORTRAITS.map(id => ({ id, image: asset(`heads/${id}.jpg`) })),
 	rootClass: "roachlike",
 	documentTitle: themeFor(undefined).brand.documentTitle,
 	favicon: orkkipokkaIcon,

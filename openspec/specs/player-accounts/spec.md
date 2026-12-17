@@ -22,11 +22,15 @@ Takahuone SHALL support optional Google sign-in and identify returning accounts 
 - **THEN** it refuses sign-in and creates no account session
 
 ### Requirement: Profile defaults
-An account holder SHALL be able to save a default player name and select a built-in look or their uploaded coaster for each game. These choices SHALL follow the account across devices.
+An account holder SHALL be able to save a default player name and use one visible portrait grid to choose a shared built-in character, their uploaded coaster, or automatic assignment. The same saved look SHALL apply across games and devices.
 
 #### Scenario: Preferences on a second device
 - **WHEN** the signed-in player creates or joins a new table on another device
 - **THEN** their name is prefilled and the game applies their saved look where available
+
+#### Scenario: One chooser across games
+- **WHEN** a signed-in player opens the profile and selects a built-in character
+- **THEN** a single expanded grid shows the choices, and the saved character is used when assigning their initial look in each game
 
 ### Requirement: Custom coaster
 A signed-in player SHALL be able to upload, preview, replace and remove one custom coaster usable across all hosted games. Uploads SHALL be single-frame JPEG, PNG or WebP under 512,000 bytes, with each side between 257 and 4096 pixels inclusive. Takahuone SHALL serve a 256 × 256 WebP with metadata removed.
