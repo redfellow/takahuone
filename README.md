@@ -101,3 +101,8 @@ Each game takes its rules or genre from a board game. The themes, texts and art 
 | Vielä yhdet | *Can't Stop* by Sid Sackson (1980): the push-your-luck genre |
 | Örkkipokka | [*Cockroach Poker*](https://en.wikipedia.org/wiki/Cockroach_Poker) (*Kakerlakenpoker*) by Jacques Zeimet, published by Drei Magier Spiele (2004): the rules, from the [publisher's rulebook](https://www.dreimagier.de/files/Onlinespiele/Produkte/40829%20-%20Kakerlakenpoker/40829_Kakerlakenpoker_DE_GB_FR_IT.pdf) |
 | Kaamoskuume | *Deep Sea Adventure* by Jun and Goro Sasaki, published by Oink Games: the structure of the rules |
+
+## Contributors
+
+- [redfellow](https://github.com/redfellow): the games, the app and its upkeep
+- [jtieli](https://github.com/jtieli): the lobby background of Vielä yhdet and its Bat-Signal easter egg

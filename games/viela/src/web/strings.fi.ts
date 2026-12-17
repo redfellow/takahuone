@@ -69,7 +69,7 @@ export const FI = {
 		/** The rules dialog's line for the night's mode. */
 		tonight: (name: string): string => `Tämän illan pelimuoto: ${name}.`,
 	},
-	picker: { name: "Vielä yhdet", description: "Heitä noppaa ja kierrä Tampereen kapakat." },
+	picker: { name: "Vielä yhdet", title: ["Vielä ", "yhdet"], description: "Heitä noppaa ja kierrä Tampereen kapakat." },
 	join: {
 		rules: "Miten pelataan?",
 		label: "Millä nimellä tilaat?",

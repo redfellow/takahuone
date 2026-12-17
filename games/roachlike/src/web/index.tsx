@@ -84,7 +84,7 @@ export const roachlike = gameWeb({
 	Logo,
 	JoinPage,
 	RulesHelp,
-	card: { ...FI.picker, seats: ROACHLIKE_SEATS, image: orkkipokkaIcon },
+	card: { ...FI.picker, seats: ROACHLIKE_SEATS, image: orkkipokkaIcon, look: { ground: "#20281a", line: "#5f6d40", ink: "#f3efd9", accent: "#c9dc74", font: '"Barlow Condensed", Impact, sans-serif', weight: 800, uppercase: true, scale: 1.2 } },
 	// The match UI is only loaded when a person opens a Roachlike room.
 	loadRoom: async () => (await import("./room")).room
 });

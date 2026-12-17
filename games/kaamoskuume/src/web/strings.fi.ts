@@ -6,7 +6,7 @@ const PLENTY_OF_ROUNDS = 10;
 
 export const FI = {
 	brand: { first: "Kaamos", second: "kuume", label: "Kaamoskuume", documentTitle: "Kaamoskuume" },
-	picker: { name: "Kaamoskuume", description: "Kaiva kultaa ja ehdi kämpälle ennen susia." },
+	picker: { name: "Kaamoskuume", title: ["Kaamos", "kuume"], description: "Kaiva kultaa ja ehdi kämpälle ennen susia." },
 	join: {
 		eyebrow: "Kultaretki Lapin yöhön",
 		heading: "Kultaa on. Valoa ei.",

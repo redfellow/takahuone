@@ -1,7 +1,7 @@
 import type { Creature } from "../rules/index";
 
 export const FI = {
-	picker: { name: "Örkkipokka", description: "Tarjoa kortti ja bluffaa kaverit satimeen." },
+	picker: { name: "Örkkipokka", title: ["Örkki", "pokka"], description: "Tarjoa kortti ja bluffaa kaverit satimeen." },
 	common: {
 		close: "Sulje",
 		back: "Takaisin",
