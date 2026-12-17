@@ -5,7 +5,7 @@ import { defineConfig } from "@playwright/test";
 
 export default defineConfig({
 	testDir: ".",
-	testMatch: ["**/games/*/tests/e2e/**/*.spec.ts", "**/apps/web/tests/e2e/**/*.spec.ts"],
+	testMatch: ["**/games/*/tests/e2e/**/*.spec.ts", "**/apps/web/tests/e2e/**/*.spec.ts", "**/site/tests/**/*.spec.ts"],
 	timeout: 60000,
 	workers: 1,
 	use: { baseURL: "http://127.0.0.1:5184", channel: "chrome", trace: "retain-on-failure" },

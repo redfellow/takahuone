@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Takahuone — kavereiden pelipöytä omalla palvelimella</title>
+	<meta name="description" content="Kolme selainpeliä samalle porukalle: kapakkakierros, bluffipokka ja kultaretki. Pystytä omalle koneelle ja lähetä kavereille linkki.">
+	<meta name="color-scheme" content="dark">
+	<link rel="stylesheet" href="style.css">
+	<script src="page.js" defer></script>
+</head>
+<body class="page">
+	<header class="hero">
+		<p class="hero__eyebrow">Kavereiden pelipöytä omalla palvelimella</p>
+		<h1 class="hero__title">Takahuone</h1>
+		<p class="hero__lede">Ovi on auki ja pöytä katettu. Takahuone on selaimessa toimiva pelihuone, jossa sama porukka ehtii yhdessä illassa kiertää Tampereen kapakat, valehdella toisilleen päin naamaa ja jäädä susien syömäksi.</p>
+		<p class="hero__actions">
+			<a class="button button--primary" href="#pystytys">Pystytä oma takahuone</a>
+			<a class="button" href="#pelit">Katso pelit</a>
+		</p>
+	</header>
+
+	<main>
+		<section class="games" id="pelit" aria-labelledby="pelit-otsikko">
+			<h2 class="games__title" id="pelit-otsikko">Kolme tapaa pilata hyvä ystävyys</h2>
+			<p class="games__lede">Avatkaa videopuhelu oheen. Ilmeet kuuluvat peliin.</p>
+
+			<article class="game game--viela">
+				<h3 class="game__name">Vielä yhdet</h3>
+				<p class="game__tagline">Ahne sammuu, viisas tilaa taksin.</p>
+				<p class="game__pitch">Heitä neljä noppaa, jaa ne pareiksi ja etene Tampereen kuppiloissa. Joka heiton jälkeen on edessä sama kysymys: vielä yhdet? Taksilla vuoron kierrokset jäävät talteen, mutta huono heitto vie tajun ja koko vuoron etenemisen. Kolmella kantapaikalla olet Kapakkakuningas.</p>
+				<p class="game__players">2–6 pelaajaa</p>
+				<figure class="clip">
+					<video class="clip__video" src="media/viela.mp4" poster="media/viela-poster.webp" width="1280" height="800" preload="none" muted loop playsinline controls aria-label="Vielä yhdet: nopat lentävät, pelaaja valitsee parit ja tuoppi nousee kuppilan seuraavalle kierrokselle."></video>
+				</figure>
+				<img class="game__shot" src="media/viela-table.webp" width="780" height="1688" loading="lazy" alt="Vielä yhdet puhelimella: tamperelaiset kuppilat, pelaajien lasinaluset ja vuoron tuopit.">
+			</article>
+
+			<article class="game game--roachlike">
+				<h3 class="game__name">Örkkipokka</h3>
+				<p class="game__tagline">Huonoja kortteja. Vielä huonompia ystäviä.</p>
+				<p class="game__pitch">Työnnä kaverille kortti nurin päin ja kerro, mikä örkki siinä on. Totuus on vapaaehtoinen. Kaveri uskoo, ei usko tai kurkkaa korttia ja siirtää ongelman seuraavalle uuden väitteen kera. Kun samaa örkkiä kertyy eteesi liikaa, peli päättyy ja häviäjä olet sinä.</p>
+				<p class="game__players">2–6 pelaajaa</p>
+				<figure class="clip">
+					<video class="clip__video" src="media/roachlike.mp4" poster="media/roachlike-poster.webp" width="1280" height="800" preload="none" muted loop playsinline controls aria-label="Örkkipokka: kortti työnnetään toiselle väitteen kera, ja vastaus paljastaa, oliko väite totta."></video>
+				</figure>
+				<img class="game__shot" src="media/roachlike-table.webp" width="780" height="1688" loading="lazy" alt="Örkkipokka puhelimella: pelaajat, heidän eteensä kertyneet örkit ja oma käsi.">
+			</article>
+
+			<article class="game game--kaamoskuume">
+				<h3 class="game__name">Kaamoskuume</h3>
+				<p class="game__tagline">Kultaa on. Valoa ei.</p>
+				<p class="game__pitch">Kullankaivajilla on yksi rähjäinen kämppä ja yksi yhteinen nippu soihtuja. Arvokkaimman saaliin kämpälle tuonut voittaa. Ensimmäinen kulta mahtuu taskuun. Jokainen seuraava hidastaa kahlaamista ja polttaa kaikkien valoa. Kun viimeinen soihtu sammuu, tulevat sudet, ja ulos jääneet menettävät kaiken, mitä kantavat.</p>
+				<p class="game__players">2–6 pelaajaa</p>
+				<figure class="clip">
+					<video class="clip__video" src="media/kaamoskuume.mp4" poster="media/kaamoskuume-poster.webp" width="1280" height="800" preload="none" muted loop playsinline controls aria-label="Kaamoskuume: soihdut sammuvat, ja sudet hyökkäävät hankeen jääneiden kaivajien kimppuun."></video>
+				</figure>
+				<img class="game__shot" src="media/kaamoskuume-table.webp" width="780" height="1688" loading="lazy" alt="Kaamoskuume puhelimella: kaivajia lumisella polulla ja jäljellä olevat soihdut.">
+			</article>
+		</section>
+
+		<section class="reasons" aria-labelledby="syyt-otsikko">
+			<h2 class="reasons__title" id="syyt-otsikko">Isännän on helppo olla</h2>
+			<ul class="reasons__list">
+				<li class="reason">
+					<h3 class="reason__title">Linkki riittää</h3>
+					<p class="reason__text">Kaverit avaavat kutsulinkin ja kertovat nimensä. Ei tilejä, ei salasanoja, ei asennettavaa. Kutsu siis nekin, jotka eivät ole päivittäneet puhelintaan sitten Nokian.</p>
+				</li>
+				<li class="reason">
+					<h3 class="reason__title">Toimii myös puhelimella</h3>
+					<p class="reason__text">Pöytään pääsee niin läppärillä kuin puhelimellakin. Sohvalta ei tarvitse nousta, eikä siihen illan mittaan välttämättä pystyisikään.</p>
+				</li>
+				<li class="reason">
+					<h3 class="reason__title">Yhteys katkeaa, ilta ei</h3>
+					<p class="reason__text">Pudonnut pelaaja palaa omalle paikalleen. Jos palvelin käynnistyy uudelleen, peli jatkuu siitä, mihin se jäi. Vasta puolen tunnin hiljaisuuden jälkeen pöytä korjataan pois.</p>
+				</li>
+				<li class="reason">
+					<h3 class="reason__title">Avointa koodia, tilaa uusille peleille</h3>
+					<p class="reason__text">Lähdekoodi on GitHubissa, ja <a href="https://github.com/redfellow/takahuone#adding-a-game">oman pelin lisäämiseen on ohje</a> (englanniksi). Huone, kutsut ja aula ovat valmiina.</p>
+				</li>
+			</ul>
+		</section>
+
+		<section class="hosting" id="pystytys" aria-labelledby="pystytys-otsikko">
+			<h2 class="hosting__title" id="pystytys-otsikko">Pystytä oma takahuone</h2>
+			<p class="hosting__lede">Yksi tiedosto ja yksi komento. Vähemmän vaivaa kuin saada kuusi ihmistä sopimaan illasta.</p>
+			<p class="hosting__notice"><strong>Ovi aukeaa pian.</strong> Ensimmäistä julkaisua viimeistellään, joten alla oleva ohje ei vielä toimi. Lue se silti, niin ehdit hankkia juotavaa.</p>
+			<h3 class="hosting__subtitle">Tarvitset</h3>
+			<ul class="hosting__needs">
+				<li>koneen, jossa on <a href="https://docs.docker.com/compose/install/">Docker ja Docker Compose</a></li>
+				<li>tavallisen PC:n tai palvelimen, jossa on Intelin tai AMD:n 64-bittinen suoritin (amd64). Raspberry Pi ja muut ARM-koneet jäävät tällä kertaa ulos.</li>
+			</ul>
+			<ol class="hosting__steps">
+				<li class="step">
+					<h3 class="step__title">Tallenna tiedosto</h3>
+					<p class="step__text">Tee tyhjä kansio ja tallenna sinne <a href="compose.yaml" download>compose.yaml</a>. Sisältöä ei tarvitse ymmärtää, kunhan nyökkäilet:</p>
+					<pre class="code" tabindex="0" aria-label="compose.yaml"><code id="compose">name: takahuone
+services:
+  game:
+    image: ghcr.io/redfellow/takahuone:stable
+    init: true
+    restart: unless-stopped
+    ports:
+      - "18890:3002"
+    volumes:
+      - game-data:/data
+volumes:
+  game-data:</code></pre>
+				</li>
+				<li class="step">
+					<h3 class="step__title">Käynnistä</h3>
+					<p class="step__text">Avaa pääte samassa kansiossa ja aja tämä. Ensimmäisellä kerralla lataus kestää hetken, joten hae sillä välin juotavaa.</p>
+					<pre class="code" tabindex="0" aria-label="Käynnistyskomento"><code>docker compose up -d</code></pre>
+				</li>
+				<li class="step">
+					<h3 class="step__title">Kata pöytä</h3>
+					<p class="step__text">Avaa selaimessa palvelinkoneen osoite ja portti 18890, esimerkiksi <code>http://192.168.1.10:18890</code>. Valitse peli, paina <strong>Kokoa porukka</strong> ja lähetä kutsulinkki kavereille. Linkki alkaa osoitteella, jolla itse avasit sivun. <code>localhost</code> vie siis jokaisen omalle koneelleen, ja siellä on hiljaista.</p>
+				</li>
+			</ol>
+			<p class="hosting__update">Uuteen versioon päivität samassa kansiossa komennoilla <code>docker compose pull</code> ja <code>docker compose up -d</code>. Kesken oleva peli säilyy, kunhan et jää puoleksi tunniksi ihailemaan päivitystä. Aulassa vasta odottavat pöydät katoavat.</p>
+			<p class="hosting__terms"><strong>Vain epäkaupalliseen käyttöön.</strong> Osa peliäänistä on tehty elevenlabs.io:n ilmaisversiolla, joten Takahuoneella ei saa tienata: ei pääsymaksuja eikä muutakaan kaupallista käyttöä. Kaljat saa silti tarjota.</p>
+		</section>
+	</main>
+
+	<footer class="footer">
+		<p class="footer__links"><a href="https://github.com/redfellow/takahuone">Takahuone GitHubissa</a></p>
+		<p>Lähdekoodin lisenssi on <a href="https://github.com/redfellow/takahuone/blob/main/LICENSE">GNU GPL v3.0 tai uudempi</a>. Se ei koske pelien kuvia eikä ääniä.</p>
+		<p>Osa äänitehosteista: <a href="https://elevenlabs.io">elevenlabs.io</a>.</p>
+		<p>Pelien esikuvat: <cite>Can’t Stop</cite> (Sid Sackson), <cite>Cockroach Poker</cite> (Jacques Zeimet) ja <cite>Deep Sea Adventure</cite> (Jun ja Goro Sasaki). Takahuone ei liity niiden julkaisijoihin eikä peleissä vilahtaviin kuppiloihin tai panimoihin.</p>
+	</footer>
+</body>
+</html>

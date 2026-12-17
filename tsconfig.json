@@ -25,6 +25,7 @@
 		"apps",
 		"games",
 		"packages",
+		"site",
 		"*.ts",
 		"ops/**/*.ts"
 	]
