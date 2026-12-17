@@ -834,7 +834,7 @@
 	.turn-controls__sizer { display: grid; grid-area: 1 / 1; gap: 0.55rem; min-width: 0; visibility: hidden; pointer-events: none; }
 	.turn-controls__sizer .option__pair--unused { visibility: hidden; }
 	.turn-controls__status, .turn-controls__sizer-status { display: grid; min-width: 0; overflow-wrap: anywhere; }
-	/* Tilaa kalja, Vielä yhdet! and Taksi! sit centred, so the next action is close to the option just chosen. */
+	/* Vielä yhdet! and Taksi! sit centred, so the next action is close to the option just chosen. */
 	.turn-controls__actions { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.55rem 0.8rem; min-width: 0; }
 	.turn-controls__actions > * { grid-column: 2; }
 	.turn-controls__actions > .options { grid-column: 1 / -1; }
@@ -1221,6 +1221,20 @@
 			max-height: var(--outcome-height, none);
 			overflow: hidden;
 		}
+	}
+
+	/* The tutorial never covers what can be chosen: it sits under the players, and on phones over the top of the board. */
+	.lesson-holder { grid-area: players; align-self: end; position: sticky; bottom: 0.75rem; z-index: 6; min-width: 0; pointer-events: none; }
+	.lesson { background: #3b261c; pointer-events: auto; animation: viela-lesson 0.25s ease-out; }
+	.lesson__title { color: var(--accent); font: 1rem/1.25 var(--display); }
+	.lesson__text { font-size: 0.95rem; }
+	@media (max-width: 840px), (orientation: landscape) and (max-height: 500px) {
+		.lesson-holder { position: fixed; inset: 0.5rem 0.5rem auto; max-width: 26rem; margin-inline: auto; }
+		.lesson { gap: 0.2rem; padding: 0.55rem 0.75rem; }
+		.lesson__text { font-size: 0.9rem; }
+	}
+	@media (orientation: landscape) and (max-height: 500px) {
+		.lesson-holder { margin-inline: 0 auto; }
 	}
 
 	/* A phone held sideways: the turn panel stands beside the board, and the board's rounds fit the short screen once the top bar scrolls away. */
@@ -1681,6 +1695,7 @@
 	.rules__mode { margin: 0.75rem 0; }
 }
 
+@keyframes viela-lesson { from { opacity: 0; translate: 0 -8px; } }
 @keyframes viela-tumble {
 	0% { transform: translateY(-0.3em) rotate(-100deg) scale(0.7); }
 	65% { transform: translateY(0.05em) rotate(12deg); }

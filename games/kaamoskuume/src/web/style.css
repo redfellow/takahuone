@@ -433,10 +433,11 @@
 	.journal summary { font-weight: 700; cursor: pointer; }
 	.journal__lines { display: grid; gap: 0.25rem; max-height: 14rem; margin: 0.5rem 0 0; padding: 0; overflow: auto; list-style: none; color: var(--ink-muted); }
 
-	.wolves { position: fixed; inset: 0; z-index: 15; display: grid; align-content: end; justify-items: center; gap: 0.5rem; padding: 1rem 1rem 14vh; background: #03050e; text-align: center; pointer-events: none; overflow: hidden; }
+	/* The pack covers the landscape only, so the torches, the load and the players stay in sight. */
+	.wolves { position: absolute; inset: 0; z-index: 6; container-type: size; display: grid; align-content: end; justify-items: center; gap: 0.5rem; padding: 1rem 1rem 1.5rem; border-radius: 16px; background: #03050e; text-align: center; pointer-events: none; overflow: hidden; }
 	.wolves__pack { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgb(3 5 14 / 0.92) 88%), url("/games/kaamoskuume/art/wolves.webp") center / cover no-repeat; animation: kaamoskuume-pounce 2.4s ease-out both; }
 	.wolves > :not(.wolves__pack) { position: relative; text-shadow: 0 2px 8px #000; }
-	.wolves__title { color: #ffd9d0; font: clamp(2rem, 6vw, 4rem)/1.1 var(--display); }
+	.wolves__title { color: #ffd9d0; font: clamp(1.6rem, min(8cqw, 15cqh), 4rem)/1.1 var(--display); }
 
 	.modal .results__title { display: flex; align-items: end; aspect-ratio: 8 / 3; margin: -1.5rem -1.5rem 0; padding: 1rem 1.5rem; background: linear-gradient(0deg, rgb(7 13 32 / 0.75), transparent 45%), var(--scene) center / cover no-repeat; font-size: clamp(1.4rem, 5vw, 2rem); text-shadow: 0 2px 6px #000; }
 	.results__title--home { --scene: url("/games/kaamoskuume/art/home-safe.webp"); }
@@ -486,6 +487,9 @@
 		.camp { grid-template: "status" auto "trail" auto "turn" auto "people" auto / minmax(0, 1fr); }
 		.camp > .camp__status { position: sticky; top: 0; z-index: 6; padding: 0.35rem 0; }
 		.camp > .camp__turn { position: sticky; bottom: 0.5rem; z-index: 6; }
+		/* The turn panel lies over the landscape's lower part, so the title goes to the top. */
+		.wolves { align-content: start; }
+		.wolves__pack { background-image: linear-gradient(0deg, transparent 55%, rgb(3 5 14 / 0.92) 92%), url("/games/kaamoskuume/art/wolves.webp"); }
 		/* Above the trail, so that the turn controls at the bottom never cover what just happened. */
 		.caption { order: -1; }
 		.diggers { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }

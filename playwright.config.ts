@@ -2,12 +2,16 @@ import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
+import { GAMES, HUB } from "./ops/e2e-projects.ts";
+
+/** One project for the front page and one for each game: `npm run test:e2e -- --project viela` runs a single game. */
+const projects = [{ name: HUB, testDir: "apps/web/tests/e2e" }, ...GAMES.map(game => ({ name: game, testDir: `games/${game}/tests/e2e` }))];
 
 export default defineConfig({
-	testDir: ".",
-	testMatch: ["**/games/*/tests/e2e/**/*.spec.ts", "**/apps/web/tests/e2e/**/*.spec.ts"],
+	projects,
 	timeout: 60000,
-	workers: 1,
+	// Spec files run side by side. They share a server, but every test has rooms of its own.
+	workers: 4,
 	use: { baseURL: "http://127.0.0.1:5184", channel: "chrome", trace: "retain-on-failure" },
 	webServer: { command: "npm run dev", url: "http://127.0.0.1:5184", reuseExistingServer: false, env: { PORT: "3012", TAKAHUONE_WEB_PORT: "5184", TAKAHUONE_DB: join(tmpdir(), `takahuone-e2e-${randomUUID()}.sqlite`), TAKAHUONE_COUNTDOWN_MS: "50", TAKAHUONE_COMPUTER_DELAY_MS: "40", TAKAHUONE_TEST_DICE: "1" } }
 });

@@ -93,7 +93,7 @@ Before a player rolls, the table SHALL show them the fewest and the most steps t
 - **THEN** the player sees a warning before choosing
 
 ### Requirement: What happened is shown to everyone
-After each action, every viewer SHALL see the dice and the move that followed, what was taken or dropped, and when the wolves attacked. When an expedition ends, the table SHALL show what each player brought back, with values, and what they lost, until the viewer closes it. A picture SHALL show at a glance whether anyone brought gold home.
+After each action, every viewer SHALL see the dice and the move that followed, what was taken or dropped, and when the wolves attacked. The picture of the wolves SHALL cover only the landscape, so that the torches, the load, the players and the turn stay in sight. When an expedition ends, the table SHALL show what each player brought back, with values, and what they lost, until the viewer closes it. A picture SHALL show at a glance whether anyone brought gold home.
 
 #### Scenario: Another player's roll
 - **WHEN** another player rolls and moves

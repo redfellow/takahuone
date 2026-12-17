@@ -198,12 +198,12 @@
 		text-decoration: none;
 		font-size: 14px;
 		font-weight: 700;
-		transition: background .15s, transform .15s;
+		transition: background .15s;
 	}
 
+	/* No lift: a pointer on the edge would lose the button, get it back and lose it again without end. */
 	.button:hover:not(:disabled) {
 		background: #424b32;
-		transform: translateY(-1px);
 	}
 
 	.button--primary {
@@ -816,160 +816,68 @@
 		padding: 12px 16px;
 	}
 
-	.avatar {
-		width: 37px;
-		height: 40px;
-		color: #25291e;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		flex-direction: column;
-		flex-shrink: 0;
+	.player-coaster {
+		--size: 42px;
 		position: relative;
-		overflow: hidden;
-		transform: rotate(-4deg);
-		border: 2px solid #ffffff22;
-		box-shadow: inset 0 0 0 1px #0000001a;
-	}
-
-	.avatar--round {
-		border-radius: 42% 42% 30% 30% / 40% 40% 28% 28%;
-	}
-
-	.avatar--square {
-		border-radius: 12px;
-	}
-
-	.avatar--oval {
-		border-radius: 999px;
-	}
-
-	.avatar--diamond {
-		border-radius: 18%;
-		transform: rotate(-7deg);
-	}
-
-	.avatar--hex {
-		clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
-		border-radius: 0;
-	}
-
-	.avatar--triangle {
-		clip-path: polygon(50% 0, 100% 100%, 0 100%);
-		border-radius: 0;
-		transform: rotate(-4deg) translateY(4%);
-	}
-
-	.avatar__eyes {
-		position: absolute;
-		inset: 0;
-		pointer-events: none;
-	}
-
-	.avatar__eye {
-		position: absolute;
-		top: 13px;
-		width: 5px;
-		height: 6px;
+		display: inline-grid;
+		flex: none;
+		width: var(--size);
+		height: var(--size);
+		padding: 3px;
 		border-radius: 50%;
-		background: #1d1d1a;
-		box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .08);
+		background: var(--player-colour);
+		box-shadow: 0 0 0 1px #0000004d, 0 2px 5px #00000059;
 	}
 
-	.avatar__eye--left {
-		left: 9px;
+	.player-coaster img {
+		width: 100%;
+		height: 100%;
+		border-radius: 50%;
+		object-fit: cover;
 	}
 
-	.avatar__eye--right {
-		right: 9px;
+	.coaster-picker {
+		min-width: 0;
+		margin: 20px 0;
+		padding: 0;
+		border: 0;
 	}
 
-	.avatar__mouth {
-		position: absolute;
-		left: 50%;
-		bottom: 7px;
-		transform: translateX(-50%);
-		z-index: 1;
+	.coaster-picker legend {
+		padding: 0 0 8px;
+		font-weight: 700;
 	}
 
-	.avatar__mouth svg {
-		display: block;
-		width: 20px;
-		height: 12px;
-		overflow: visible;
+	.coaster-picker__choices {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 6px;
 	}
 
-	.avatar__mouth path {
-		fill: none;
-		stroke: #1d1d1a;
-		stroke-width: 2.5;
-		stroke-linecap: round;
-		stroke-linejoin: round;
+	.coaster-picker__choice {
+		padding: 2px;
+		border: 3px solid transparent;
+		border-radius: 50%;
+		background: transparent;
+		line-height: 0;
+		cursor: pointer;
 	}
 
-	.avatar--square .avatar__mouth svg,
-	.avatar--diamond .avatar__mouth svg,
-	.avatar--hex .avatar__mouth svg,
-	.avatar--triangle .avatar__mouth svg {
-		width: 18px;
+	.coaster-picker__choice .player-coaster {
+		--size: 48px;
 	}
 
-	.avatar--square .avatar__eye,
-	.avatar--diamond .avatar__eye,
-	.avatar--hex .avatar__eye,
-	.avatar--triangle .avatar__eye {
-		width: 4px;
-		height: 5px;
+	.coaster-picker__choice:not([aria-pressed="true"]) {
+		opacity: 0.8;
 	}
 
-	.avatar--square .avatar__eye--left,
-	.avatar--diamond .avatar__eye--left,
-	.avatar--hex .avatar__eye--left,
-	.avatar--triangle .avatar__eye--left {
-		left: 10px;
+	.coaster-picker__choice:hover:enabled {
+		border-color: #ffffff40;
+		opacity: 1;
 	}
 
-	.avatar--square .avatar__eye--right,
-	.avatar--diamond .avatar__eye--right,
-	.avatar--hex .avatar__eye--right,
-	.avatar--triangle .avatar__eye--right {
-		right: 10px;
-	}
-
-	.avatar--triangle .avatar__eyes {
-		transform: translateY(2px);
-	}
-
-	.avatar--triangle .avatar__mouth {
-		transform: translateX(-50%) translateY(-1px);
-	}
-
-	.avatar__hat {
-		position: absolute;
-		z-index: 3;
-		top: -1px;
-		left: 50%;
-		width: 25px;
-		height: 7px;
-		border-radius: 2px 2px 0 0;
-		background: #17110f;
-		transform: translateX(-50%);
-		box-shadow: 0 5px 0 -1px #17110f;
-	}
-
-	.avatar__hat::before {
-		content: "";
-		position: absolute;
-		left: 5px;
-		bottom: 2px;
-		width: 15px;
-		height: 11px;
-		border-radius: 3px 3px 1px 1px;
-		background: #17110f;
-	}
-
-	.avatar--gentleman {
-		overflow: visible;
+	.coaster-picker__choice[aria-pressed="true"] {
+		border-color: var(--lime);
 	}
 
 	.lobby__aside .theme-picker {
@@ -1307,8 +1215,8 @@
 		animation: roachlike-thinking-dots 1.5s steps(3, end) infinite;
 	}
 
-	.seat--active .avatar {
-		animation: roachlike-thinking-avatar 2.25s ease-in-out infinite;
+	.seat--active .player-coaster {
+		animation: roachlike-thinking-coaster 2.25s ease-in-out infinite;
 		transform-origin: 50% 100%;
 	}
 
@@ -3754,9 +3662,8 @@
 			font-size: 8px;
 		}
 
-		.seat__identity .avatar {
-			width: 28px;
-			height: 31px;
+		.seat__identity .player-coaster {
+			--size: 30px;
 		}
 
 		.seat__count {
@@ -4331,7 +4238,7 @@
 	}
 }
 
-@keyframes roachlike-thinking-avatar {
+@keyframes roachlike-thinking-coaster {
 
 	0%,
 	100% {

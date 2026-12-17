@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { activeOf, choose, createRoom, join, MOTION, playTurn, rollWith, startGame } from "./helpers";
+import { activeOf, choose, createRoom, forceDice, join, MOTION, playTurn, rollWith, startGame } from "./helpers";
 
 test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuningas, with a spectator and a refresh", async function ({ browser, request }) {
 	// Full motion throws the dice before every choice, so this long match needs more time.
@@ -12,17 +12,16 @@ test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuni
 		await startGame([host.page, guest.page]);
 		const first = await activeOf([host.page, guest.page]);
 		const second = first === host.page ? guest.page : host.page;
-		await expect(second.getByRole("button", { name: "Tilaa kalja" })).toHaveCount(0);
 
 		// Options show their dice pairs instead of a separate dice row.
-		await rollWith(request, first, roomId, [3, 4, 1, 5], "Tilaa kalja");
+		await rollWith(request, first, roomId, [3, 4, 1, 5], "first");
 		const option = first.getByRole("button", { name: /^7 ja 6:/ });
 		await expect(option.locator(".option__pair")).toHaveCount(2);
 		await expect(option).toContainText("Plevna");
 		await expect(option).toContainText("Telakka");
 		await expect(first.locator(".turn-controls .dice")).toHaveCount(0);
 		// Pointing at an option previews its pints; the waiting player sees the same options without controls.
-		// The options appear where the roll button was; the preview follows the pointer once it moves.
+		// The options may appear under the pointer; the preview follows it once it moves.
 		await first.mouse.move(0, 0);
 		await option.hover();
 		await expect(first.locator(".pub--7.pub--preview")).toBeVisible();
@@ -72,7 +71,7 @@ test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuni
 		await expect(watcher.page.locator(".pub--2 .pub__shutter")).toBeVisible();
 		await expect(watcher.page.locator(".pub--2 .pub__sign .pub__pin")).toBeVisible();
 		await expect(watcher.page.locator(".pub--2 .pub__rounds .coaster")).toHaveCount(0);
-		await expect(watcher.page.getByRole("button", { name: "Tilaa kalja" })).toHaveCount(0);
+		await expect(watcher.page.locator(".turn-controls__actions button")).toHaveCount(0);
 
 		// A refresh keeps the seat.
 		await first.reload();
@@ -198,13 +197,13 @@ test("a player picks a drink in the lobby and the lanes pour it for everyone dur
 				await expect(glass).toHaveAttribute("data-glass", drink === "siideri" ? "stemmed" : "pint");
 			}
 		}
-		await rollWith(request, first, roomId, [3, 4, 1, 5], "Tilaa kalja");
+		await rollWith(request, first, roomId, [3, 4, 1, 5], "first");
 		await choose(first, "7 ja 6");
 		await poured(expected);
 		await first.getByRole("button", { name: "Taksi!", exact: true }).click();
 		const second = first === host.page ? phone.page : host.page;
 		await expect(second.locator(".table--my-turn")).toBeVisible();
-		await rollWith(request, second, roomId, [3, 4, 1, 5], "Tilaa kalja");
+		await rollWith(request, second, roomId, [3, 4, 1, 5], "first");
 		await choose(second, "7 ja 6");
 		await poured(expected === "stout" ? "siideri" : "stout");
 	}
@@ -226,7 +225,7 @@ test("gin pours as clear as vodka, with a lemon wheel at the surface", async fun
 		const look: Record<string, { background: string; lemon: string }> = {};
 		for (let turn = 0; turn < 2; turn++) {
 			const active = await activeOf([gin.page, vodka.page]);
-			await rollWith(request, active, roomId, [3, 4, 1, 5], "Tilaa kalja");
+			await rollWith(request, active, roomId, [3, 4, 1, 5], "first");
 			await choose(active, "7 ja 6");
 			const beer = vodka.page.locator(".pub--7 .pub__beer");
 			look[active === gin.page ? "gin" : "vodka"] = await beer.evaluate(element => ({ background: getComputedStyle(element).backgroundImage, lemon: getComputedStyle(element, "::after").opacity }));
@@ -275,9 +274,8 @@ test("the phone layout has no horizontal scroll and keeps the controls reachable
 		await expect(phone.page.locator(".table--my-turn")).toBeVisible();
 		const widths = await phone.page.evaluate(function () { return { scroll: document.documentElement.scrollWidth, client: document.documentElement.clientWidth }; });
 		expect(widths.scroll).toBeLessThanOrEqual(widths.client);
-		await expect(phone.page.getByRole("button", { name: "Tilaa kalja" })).toBeInViewport();
 		await expect(phone.page.locator(".pub")).toHaveCount(11);
-		await rollWith(request, phone.page, roomId, [1, 2, 3, 4], "Tilaa kalja");
+		await rollWith(request, phone.page, roomId, [1, 2, 3, 4], "first");
 		await expect(phone.page.locator(".turn-controls__live .option").first()).toBeInViewport();
 	}
 	finally { await phone.context.close(); await desktop.context.close(); }
@@ -322,7 +320,7 @@ test("the host copies the invite link and ends a match early, and reduced motion
 		await expect(host.page.locator(".app--reduced")).toHaveCount(0);
 		await startGame([host.page, guest.page]);
 		// The dice tumble in the option buttons, except for the player whose system prefers reduced motion.
-		await rollWith(request, await activeOf([host.page, guest.page]), roomId, [3, 4, 1, 5], "Tilaa kalja");
+		await rollWith(request, await activeOf([host.page, guest.page]), roomId, [3, 4, 1, 5], "first");
 		await expect(host.page.locator(".options--rolling")).toHaveCount(1);
 		await expect(guest.page.locator(".turn-controls__live .option").first()).toBeVisible();
 		await expect(guest.page.locator(".options--rolling")).toHaveCount(0);
@@ -388,7 +386,7 @@ test("confirms a double in two hops and keeps the result for players and spectat
 			});
 		}
 
-		await rollWith(request, active, roomId, [6, 4, 5, 5], "Tilaa kalja");
+		await rollWith(request, active, roomId, [6, 4, 5, 5], "first");
 		await choose(active, "10 ja 10");
 		for (const page of [active, other, spectator.page]) {
 			const moved = page.locator('.pub--10 [data-round="2"].pub__round--moved .pint');
@@ -441,14 +439,15 @@ test("confirms a double in two hops and keeps the result for players and spectat
 	}
 });
 
-test("a double-click on Tilaa kalja does not also pick the option that appears under it", async function ({ browser, request }) {
+test("a double-click on Vielä yhdet does not also pick the option that appears under it", async function ({ browser, request }) {
 	const roomId = await createRoom(request);
 	const host = await join(browser, roomId, "Isäntä");
 	const guest = await join(browser, roomId, "Vieras");
 	try {
 		await startGame([host.page, guest.page]);
 		const page = await activeOf([host.page, guest.page]);
-		expect((await request.post("/api/test/dice", { data: { roomId, dice: [3, 4, 1, 5] } })).ok()).toBe(true);
+		await playTurn(request, page, roomId, [[[1, 2, 3, 4], "3 ja 7"]]);
+		await forceDice(request, roomId, [3, 4, 1, 5]);
 		// Click the roll button, then click whatever option appears first, as fast as the page can.
 		await page.evaluate(function () {
 			const observer = new MutationObserver(function () {
@@ -456,7 +455,7 @@ test("a double-click on Tilaa kalja does not also pick the option that appears u
 				if (option) { observer.disconnect(); option.click(); }
 			});
 			observer.observe(document.body, { childList: true, subtree: true });
-			[...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "Tilaa kalja")?.click();
+			[...document.querySelectorAll<HTMLButtonElement>("button")].find(button => button.textContent === "Vielä yhdet!")?.click();
 		});
 		await expect(page.locator(".options--armed")).toBeVisible();
 		await expect(page.locator(".turn-controls__live .option")).not.toHaveCount(0);

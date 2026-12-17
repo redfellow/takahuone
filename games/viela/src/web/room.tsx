@@ -94,6 +94,8 @@ function useRoomClass(room: RoomView): string {
 }
 
 export const room = gameRoom({
+	quickRules: FI.quickRules,
+	tutorial: true,
 	texts: { heading: FI.lobby.heading, lede: FI.lobby.lede, countdown: FI.lobby.countdown },
 	Badge: ({ room, member, size }: { room: RoomView; member: RoomView["members"][number]; size: "normal" | "small" }) => <Coaster look={room.lobby.looks[member.id]!} size={size} />,
 	PlayerChoices,

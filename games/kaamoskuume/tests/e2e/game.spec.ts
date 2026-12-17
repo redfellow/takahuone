@@ -1,5 +1,7 @@
 import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
-import { activeOf, addComputers, createRoom, forceDice, join, startGame } from "./helpers";
+import { activeOf, addComputers, closeAll, createRoom, forceDice, join, startGame } from "./helpers";
+
+test.afterEach(closeAll);
 
 test("the front page offers the game and the lobby lets players choose a character", async function ({ browser, request, page }) {
 	await page.goto("/");
@@ -152,6 +154,9 @@ test("the wolves come when the torches run out, and the caught players bury thei
 	await startGame(pages);
 	await digUntilWolves(request, room, pages);
 	for (const page of pages) { await expect(page.locator(".wolves")).toContainText("Sudet hyökkäävät!"); }
+	// The pack takes over the landscape, not the whole table.
+	const [pack, view] = [await pages[0]!.locator(".wolves").boundingBox(), await pages[0]!.locator(".camp__view").boundingBox()];
+	expect(pack).toEqual(view);
 	for (let burials = 0; burials < 2; burials++) {
 		const results = pages[0]!.getByRole("heading", { name: "Retki 1 on ohi" });
 		const burying = pages.map(page => page.getByRole("button", { name: "Hautaa", exact: true }));
