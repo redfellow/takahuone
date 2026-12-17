@@ -1,17 +1,20 @@
 import type { ReactElement } from "react";
-import type { ControlProps, GameRoom } from "./contract";
+import type { ControlProps, GameRoom, GameWeb } from "./contract";
+import { GameSwitch } from "./GameSwitch";
 import { InviteCopy } from "./InviteCopy";
 import { FI } from "./strings.fi";
 import { SoundSettings, type SoundSettingsProps } from "./ui";
 
 interface LobbyProps extends ControlProps {
 	game: GameRoom; time: number;
+	/** Every hosted game; the host may change the room to any other of them. */
+	games: readonly GameWeb[];
 	askConfirmation: (question: string, accept: () => void) => void; reduced: boolean; setReduced: (value: boolean) => void;
 	soundSettings: SoundSettingsProps;
 	onError: (message: string) => void;
 }
 /** The lobby every game shares. The game fills in the members' badges, its own choices and its texts. */
-export function Lobby({ game, room, command, busy, changingRoomSetting, time, askConfirmation, reduced, setReduced, soundSettings, onError }: LobbyProps): ReactElement {
+export function Lobby({ game, games, room, command, busy, changingRoomSetting, time, askConfirmation, reduced, setReduced, soundSettings, onError }: LobbyProps): ReactElement {
 	const { Badge, LobbyActions, PlayerChoices, TableChoices, texts } = game;
 	const controls = { room, command, busy, changingRoomSetting };
 	const me = room.members.find(m => m.id === room.me)!;
@@ -21,7 +24,10 @@ export function Lobby({ game, room, command, busy, changingRoomSetting, time, as
 	return <main className="lobby">
 		<section className="lobby__main">
 			<p className="eyebrow">{FI.lobby.eyebrow}</p>
-			<div className="lobby__heading"><h1>{texts.heading}</h1>{host && <button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.lobby.closeConfirm, function () { void command({ kind: "close-lobby" }); }); }}>{FI.lobby.closeLobby}</button>}</div>
+			<div className="lobby__heading"><h1>{texts.heading}</h1>{host && <div className="lobby__host-actions">
+				<GameSwitch room={room} games={games} command={command} busy={busy} askConfirmation={askConfirmation} />
+				<button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.lobby.closeConfirm, function () { void command({ kind: "close-lobby" }); }); }}>{FI.lobby.closeLobby}</button>
+			</div>}</div>
 			<p className="lede">{texts.lede}</p>
 			<div className="lobby__players">{seated.map(m => <div className={`lobby-player${m.ready ? " lobby-player--ready" : ""}`} key={m.id}>
 				<Badge room={room} member={m} size="normal" />

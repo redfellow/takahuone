@@ -6,7 +6,7 @@ import { Server, type Socket } from "socket.io";
 import { randomInt, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { GameError, requireCondition, type Random } from "../index";
-import { commandSchema, createRoomSchema, joinSchema, SKIP_AFTER_MS, type Command, type OpenRoomView, type Reply, type RoomInfo, type RoomView, type VoteView } from "../protocol";
+import { commandSchema, createRoomSchema, joinSchema, SKIP_AFTER_MS, type Command, type GameOption, type OpenRoomView, type Reply, type RoomInfo, type RoomView, type VoteView } from "../protocol";
 import type { ChoiceContext, GameServer, MatchSeat, Step } from "./contract";
 import { Store } from "./store";
 
@@ -19,6 +19,8 @@ interface Room {
 	waitingSeatId: string | null; vote: VoteView | null; promptAt: number | null;
 	/** Each game's own state in this room, by game: its settings and its players' looks. */
 	lobbies: Record<string, unknown>;
+	/** For each game the room has left, who was a member then. Those who joined later get a look when the room returns to it. */
+	lobbyMembers?: Record<string, string[]>;
 }
 export interface Runtime { app: FastifyInstance; io: Server; store: Store; close: () => Promise<void> }
 export interface RuntimeOptions {
@@ -78,14 +80,19 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 				if (lobby === null) { continue; }
 				const { id, revision, seated, hostId, open, notice, lastActivityAt } = stored;
 				const members = stored.members.filter(member => !member.computer).map(({ id, name, token }) => ({ id, name, token }));
-				return { id, gameId: game.id, revision, members, seated, ready: [], hostId, countdownAt: null, match: stored.game ?? null, waitingSeatId: null, vote: null, promptAt: null, open, notice, lastActivityAt, lobbies: { [game.id]: lobby } };
+				return { id, gameId: game.id, revision, members, seated, ready: [], hostId, countdownAt: null, match: stored.game ?? null, waitingSeatId: null, vote: null, promptAt: null, open, notice, lastActivityAt, lobbies: { [game.id]: lobby }, lobbyMembers: {} };
 			}
 			console.warn(`takahuone: discarded room ${stored.id}, which no game recognizes`);
 			return null;
 		}
 		const game = gamesById.get(stored.gameId);
 		if (!game) { console.warn(`takahuone: discarded room ${stored.id}, whose game ${stored.gameId} is not hosted`); return null; }
-		stored.lobbies[game.id] = game.restoreLobby(stored.lobbies[game.id]);
+		// Every hosted game's state is brought up to date, so the host can change back to a game the room left before the restart.
+		for (const [id, lobby] of Object.entries(stored.lobbies)) {
+			const hosted = gamesById.get(id);
+			if (hosted) { stored.lobbies[id] = hosted.restoreLobby(lobby); }
+		}
+		stored.lobbyMembers ??= {};
 		return stored;
 	}
 	for (const state of store.all()) {
@@ -98,6 +105,9 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		rooms.set(room.id, room); store.save(room.id, JSON.stringify(room));
 	}
 	function gameOf(room: Room): GameServer { return gamesById.get(room.gameId)!; }
+	const gameOptions: GameOption[] = games.map(game => ({ id: game.id, seats: { min: game.seats.min, max: game.seats.max }, computers: game.computers !== undefined }));
+	/** The game's own ready key behind the game's identifier, so a ready mark made for another game never matches. */
+	function readyKeyOf(room: Room): string { return `${room.gameId}:${gameOf(room).readyKey(lobbyOf(room))}`; }
 	function lobbyOf(room: Room): unknown { return room.lobbies[room.gameId]; }
 	function contextOf(room: Room, personId: string): ChoiceContext {
 		return { personId, host: personId === room.hostId, seated: room.seated, playing: room.match !== null, countdownAt: room.countdownAt };
@@ -178,8 +188,8 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 				};
 			}),
 			countdownAt: room.countdownAt, match: room.match === null ? null : game.viewMatch(room.match, me), running: running(room), lobby: game.viewLobby(lobbyOf(room), contextOf(room, me)),
-			readyKey: game.readyKey(lobbyOf(room)), open: room.open, notice: room.notice, serverTime: now(),
-			waitingSeatId: room.waitingSeatId, vote: room.vote, promptAt: room.promptAt
+			readyKey: readyKeyOf(room), open: room.open, notice: room.notice, serverTime: now(),
+			waitingSeatId: room.waitingSeatId, vote: room.vote, promptAt: room.promptAt, games: gameOptions
 		};
 	}
 	function broadcast(room: Room): void {
@@ -299,6 +309,50 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		room.seated.push(id); room.countdownAt = null;
 		room.notice = `${name} lisättiin pöytään.`;
 	}
+	/** Drops a person who left from every game's state in the room. */
+	function forget(room: Room, personId: string): void {
+		for (const [gameId, lobby] of Object.entries(room.lobbies)) { gamesById.get(gameId)?.leave(lobby, personId); }
+	}
+	function listNames(names: readonly string[]): string {
+		return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ja ${names.at(-1)!}`;
+	}
+	/**
+	 * Moves the room to another game. Seats are trimmed to what that game allows, and its lobby state is created or picked up where the room left it.
+	 * Members who joined meanwhile get a look as if they had just joined, then everyone seated settles clashes in the order they sat down.
+	 */
+	function changeGame(room: Room, next: GameServer): void {
+		const notices = ["Isäntä vaihtoi peliä. Ilmoittaudu uudelleen valmiiksi."];
+		room.lobbyMembers = { ...room.lobbyMembers, [room.gameId]: memberIds(room) };
+		const computers = next.computers ? [] : room.members.filter(member => member.computer);
+		if (computers.length > 0) {
+			room.members = room.members.filter(member => !member.computer);
+			room.seated = room.seated.filter(id => room.members.some(member => member.id === id));
+			for (const computer of computers) { forget(room, computer.id); }
+			notices.push(computers.length === 1 ? `Tietokonepelaaja ${computers[0]!.name} lähti, koska tässä pelissä ei ole tietokonepelaajia.` : `Tietokonepelaajat ${listNames(computers.map(computer => computer.name))} lähtivät, koska tässä pelissä ei ole tietokonepelaajia.`);
+		}
+		const standing = room.seated.slice(next.seats.max);
+		if (standing.length > 0) {
+			room.seated = room.seated.slice(0, next.seats.max);
+			const names = listNames(standing.map(id => room.members.find(member => member.id === id)!.name));
+			notices.push(`${names} ${standing.length === 1 ? "siirtyi" : "siirtyivät"} katsomoon, koska pöytään mahtuu ${COUNT_WORDS[next.seats.max] ?? next.seats.max}.`);
+		}
+		room.ready = []; room.countdownAt = null;
+		room.gameId = next.id;
+		const stored = room.lobbies[next.id];
+		const lobby = stored === undefined ? next.newLobby() : stored;
+		room.lobbies[next.id] = lobby;
+		const before = stored === undefined ? [] : room.lobbyMembers[next.id] ?? [];
+		delete room.lobbyMembers[next.id];
+		const members = memberIds(room);
+		for (const id of before.filter(id => !members.includes(id))) { next.leave(lobby, id); }
+		const known = members.filter(id => before.includes(id));
+		for (const id of members.filter(id => !before.includes(id))) {
+			next.welcome(lobby, id, known, room.seated.filter(seated => known.includes(seated)));
+			known.push(id);
+		}
+		room.seated.forEach(function (id, index) { next.seat(lobby, id, members, room.seated.slice(0, index + 1)); });
+		room.notice = notices.join(" ");
+	}
 	/** A lobby choice that concerns only its sender, by the game's own account. */
 	function isOwnChoice(room: Room, command: Command): boolean {
 		if (command.action.kind !== "choice") { return false; }
@@ -323,7 +377,11 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			}
 			else {
 				requireCondition(room.seated.includes(actor), "Katsoja ei voi ilmoittautua valmiiksi.");
-				requireCondition(!action.ready || action.key === undefined || action.key === game.readyKey(lobbyOf(room)), "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen.");
+				if (action.ready && action.key !== undefined && action.key !== readyKeyOf(room)) {
+					const key = action.key;
+					requireCondition(!games.some(other => other.id !== room.gameId && key.startsWith(`${other.id}:`)), "Isäntä vaihtoi juuri peliä. Katso uusi peli ja ilmoittaudu uudelleen.");
+					throw new GameError("Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen.");
+				}
 				room.ready = room.ready.filter(id => id !== actor);
 				if (action.ready) { room.ready.push(actor); }
 				else { room.countdownAt = null; }
@@ -338,6 +396,15 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		}
 		if (action.kind === "request-seat") { requestSeat(room, actor, action.seatId); return; }
 		if (action.kind === "vote") { voteOnSeat(room, actor, action.approve); return; }
+		if (action.kind === "set-game") {
+			requireCondition(isHost, "Vain isäntä voi vaihtaa peliä.");
+			requireCondition(match === null, "Peliä voi vaihtaa vain aulassa. Palaa ensin aulaan.");
+			const next = gamesById.get(action.gameId);
+			requireCondition(next, "Tätä peliä ei ole tarjolla.");
+			requireCondition(next.id !== room.gameId, "Tämä peli on jo valittu.");
+			changeGame(room, next);
+			return;
+		}
 		if (action.kind === "choice") {
 			const choice = game.choiceSchema.safeParse(action.choice);
 			requireCondition(choice.success, "Virheellinen toiminto.");
@@ -359,7 +426,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			room.members = room.members.filter(m => m.id !== actor);
 			room.seated = room.seated.filter(id => id !== actor);
 			room.ready = room.ready.filter(id => id !== actor);
-			for (const [gameId, lobby] of Object.entries(room.lobbies)) { gamesById.get(gameId)?.leave(lobby, actor); }
+			forget(room, actor);
 			room.countdownAt = null;
 			if (room.vote?.requesterId === actor) { room.vote = null; }
 			if (room.hostId === actor) { room.hostId = room.members.find(member => !member.computer)?.id ?? ""; }
@@ -411,7 +478,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			room.members = room.members.filter(m => m.id !== target.id);
 			room.seated = room.seated.filter(id => id !== target.id);
 			room.ready = room.ready.filter(id => id !== target.id);
-			for (const [gameId, lobby] of Object.entries(room.lobbies)) { gamesById.get(gameId)?.leave(lobby, target.id); }
+			forget(room, target.id);
 			room.countdownAt = null;
 			room.notice = `${target.name} poistettiin pöydästä.`;
 			return;
@@ -456,7 +523,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		if (!body.success) { return reply.code(400).send({ error: "Valitse peli." }); }
 		const game = gamesById.get(body.data.gameId);
 		if (!game) { return reply.code(400).send({ error: "Tuntematon peli." }); }
-		const room: Room = { id: createRoomCode(), gameId: game.id, revision: 0, members: [], seated: [], ready: [], hostId: "", countdownAt: null, match: null, waitingSeatId: null, vote: null, promptAt: null, open: true, notice: game.notices.welcome, lastActivityAt: now(), lobbies: { [game.id]: game.newLobby() } };
+		const room: Room = { id: createRoomCode(), gameId: game.id, revision: 0, members: [], seated: [], ready: [], hostId: "", countdownAt: null, match: null, waitingSeatId: null, vote: null, promptAt: null, open: true, notice: game.notices.welcome, lastActivityAt: now(), lobbies: { [game.id]: game.newLobby() }, lobbyMembers: {} };
 		save(room); return { id: room.id };
 	});
 	for (const { testHook } of testHooks ? games : []) {
@@ -532,6 +599,10 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 				const original = rooms.get(identity.roomId);
 				requireCondition(original, "Pöytää ei löytynyt.");
 				if (store.hasReceipt(original.id, identity.personId, command.id)) { acknowledge({ ok: true }); socket.emit("state", publicView(original, identity.personId)); return; }
+				if (command.action.kind === "choice" && command.action.game !== undefined && command.action.game !== original.gameId) {
+					socket.emit("state", publicView(original, identity.personId));
+					throw new GameError("Isäntä vaihtoi juuri peliä. Tee valintasi uudelleen.");
+				}
 				if (original.revision !== command.revision && !REVISION_FREE.has(command.action.kind) && !isOwnChoice(original, command)) {
 					socket.emit("state", publicView(original, identity.personId));
 					throw new GameError("Tilanne muuttui. Tarkista valinta ja yritä uudelleen.");

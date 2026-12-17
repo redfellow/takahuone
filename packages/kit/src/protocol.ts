@@ -10,7 +10,8 @@ export const nameSchema = z.string().trim().transform(s => s.normalize("NFC"))
 export const commandSchema = z.object({
 	id, revision: z.number().int().nonnegative(), action: z.discriminatedUnion("kind", [
 		z.object({ kind: z.literal("game"), action: z.unknown() }),
-		z.object({ kind: z.literal("choice"), choice: z.unknown() }),
+		// `game` names the game the choice was made for; one made for a game the host has since changed is refused.
+		z.object({ kind: z.literal("choice"), choice: z.unknown(), game: id.optional() }),
 		// `key` is the ready key the player saw when tapping ready; a stale one is refused, so nobody readies for a game the host has since changed.
 		z.object({ kind: z.literal("ready"), ready: z.boolean(), key: z.string().max(200).optional() }),
 		z.object({ kind: z.literal("sit") }),
@@ -25,7 +26,8 @@ export const commandSchema = z.object({
 		z.object({ kind: z.literal("request-seat"), seatId: id }),
 		z.object({ kind: z.literal("vote"), approve: z.boolean() }),
 		z.object({ kind: z.literal("add-computer") }),
-		z.object({ kind: z.literal("skip-turn") })
+		z.object({ kind: z.literal("skip-turn") }),
+		z.object({ kind: z.literal("set-game"), gameId: id })
 	])
 });
 export type Command = z.infer<typeof commandSchema>;
@@ -33,18 +35,22 @@ export type Command = z.infer<typeof commandSchema>;
 export type RoomAction<Action = unknown, Choice = unknown> =
 	| Exclude<Command["action"], { kind: "game" | "choice" }>
 	| { kind: "game"; action: Action }
-	| { kind: "choice"; choice: Choice };
+	| { kind: "choice"; choice: Choice; game?: string };
 export const joinSchema = z.object({ roomId: id, name: nameSchema, token: z.string().max(200).optional() });
 export const createRoomSchema = z.object({ gameId: id.refine(value => value.trim().length > 0) });
 
 export interface MemberView { id: string; name: string; online: boolean; seated: boolean; ready: boolean; computer: boolean }
 export interface VoteView { seatId: string; requesterId: string; voters: string[]; approvals: string[]; rejected: string[] }
 export interface SeatLimits { readonly min: number; readonly max: number }
+/** A game the room can change to, as far as the host needs to know before changing. */
+export interface GameOption { id: string; seats: SeatLimits; computers: boolean }
 /** One person's view of a room. `match` and `lobby` hold what the room's game has prepared for that person; `running` is false once the match has ended. */
 export interface RoomView<MatchView = unknown, LobbyView = unknown> {
 	id: string; gameId: string; revision: number; me: string; hostId: string; members: MemberView[]; seats: SeatLimits;
 	countdownAt: number | null; match: MatchView | null; running: boolean; lobby: LobbyView; readyKey: string; open: boolean; notice: string; serverTime: number;
 	waitingSeatId: string | null; vote: VoteView | null; promptAt: number | null;
+	/** Every hosted game, the room's own included. */
+	games: GameOption[];
 }
 export interface OpenRoomView { id: string; gameId: string; hostName: string; seatedCount: number; spectatorCount: number; playing: boolean }
 export interface RoomInfo { id: string; gameId: string; appearance?: unknown }

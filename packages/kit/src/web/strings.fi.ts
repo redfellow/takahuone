@@ -56,6 +56,22 @@ export const FI = {
 		inviteHint: "Kopioi napauttamalla",
 		inviteCopied: "Kopioitu!",
 	},
+	switchGame: {
+		open: "Vaihda peliä",
+		title: "Vaihda peliä",
+		lede: "Linkki, seura ja isäntä pysyvät. Jokainen ilmoittautuu uudelleen valmiiksi.",
+		seats: (min: number, max: number): string => `${min}–${max} pelaajaa`,
+		computers: "Tietokonepelaajat mukana",
+		confirm: function (name: string, computers: number, standing: number): string {
+			const parts = [`Vaihdetaanko peliksi ${name}?`];
+			if (computers > 0) { parts.push(computers === 1 ? "Tietokonepelaaja lähtee pöydästä." : `${computers} tietokonepelaajaa lähtee pöydästä.`); }
+			if (standing > 0) { parts.push(standing === 1 ? "Yksi pelaaja siirtyy katsomoon." : `${standing} pelaajaa siirtyy katsomoon.`); }
+			return parts.join(" ");
+		},
+		loading: "Vaihdetaan peliä…",
+		failed: "Uuden pelin lataaminen epäonnistui.",
+		retry: "Yritä uudelleen",
+	},
 	error: {
 		serverUnavailable: "Palvelin ei vastaa.",
 		commandTimeout: "Palvelin ei vastannut ajoissa. Yritä uudelleen.",
