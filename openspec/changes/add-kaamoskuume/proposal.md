@@ -13,6 +13,7 @@ Takahuone needs a third game, and a push-your-luck race around one shared, shrin
 - Short comments from the prospectors. Some of them twist well-known lines from the film *Kummeli Kultakuume*; none repeats a line word for word.
 - Humorous achievements in the final standings.
 - Short sounds: synthesized at first, then recordings that the group picks.
+- Quick rules in the lobby and a tutorial during the match, built in the kit so that other games can use them.
 - Computer players, so that one person can try the game and small groups can fill the table.
 - A painted look: scenes for the join page, the lobby, the table, the wolves and the winner, and painted gold, torches and dice. The trail is a landscape that the view travels through, and its light fades from day to night as the torches burn. The portraits are the group's existing characters.
 - A game can set how quickly its computer players act, because a turn here takes up to two actions.

@@ -8,7 +8,7 @@ The rules follow the group's own Finnish rulebook, softened after playing it. It
 
 - `src/rules/index.ts`: the rules. `view.ts` builds what everyone may see, `forecast.ts` the estimates shown on a player's turn, and `computer.ts` the computer prospectors, which decide from the same public view.
 - `src/server.ts`: the game as the kit's server sees it.
-- `src/web`: the lobby and the table. `playback.ts` plays the match's event log as dice, steps, wolves and results. `sound.ts` synthesizes every sound, so there are no audio files.
+- `src/web`: the lobby and the table. `playback.ts` plays the match's event log as dice, steps, wolves and results. `sound.ts` plays the recordings in [`public/audio`](public/audio/SOURCES.md) and synthesizes the steps, the turn bell and the countdown. `lessons.ts` decides when the tutorial tells what.
 
 With `TAKAHUONE_TEST_DICE=1`, `POST /api/test/kaamos-dice {roomId, dice}` forces the next dice, each 1–3.
 

@@ -56,6 +56,13 @@ export const FI = {
 		inviteHint: "Kopioi napauttamalla",
 		inviteCopied: "Kopioitu!",
 	},
+	tutorial: {
+		label: "Opastus",
+		quickRules: "Säännöt lyhyesti",
+		choice: "Opasta minua pelin aikana",
+		learnt: "Selvä",
+		stop: "Lopeta opastus",
+	},
 	switchGame: {
 		open: "Vaihda peliä",
 		title: "Vaihda peliä",

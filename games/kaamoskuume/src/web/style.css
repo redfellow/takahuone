@@ -223,6 +223,11 @@
 	.torches__flame--doomed { filter: drop-shadow(0 0 4px #ff5a36) hue-rotate(-22deg) saturate(1.5); animation: kaamoskuume-gutter 0.9s ease-in-out infinite alternate; }
 	.torches__burn { color: var(--danger); font: 1.1rem/1 var(--display); animation: kaamoskuume-burn 2.6s ease-out both; }
 	.torches__count { min-width: 2ch; color: var(--accent); font: 1.25rem/1 var(--display); text-align: end; }
+	.torches__flame--dying { animation: kaamoskuume-die 0.6s ease-in both; }
+	.torches--low { border-color: var(--accent); box-shadow: 0 0 12px rgb(255 157 51 / 0.45); }
+	.torches--dire { border-color: var(--danger); box-shadow: 0 0 16px rgb(255 90 54 / 0.7); }
+	.torches--dire .torches__count { color: var(--danger); }
+	.torches--burning .torches__count { animation: kaamoskuume-gutter 0.3s ease-in-out infinite alternate; }
 	.camp--last-turn .torches { border-color: var(--danger); }
 	.camp--last-turn .torches__count { color: var(--danger); }
 
@@ -288,6 +293,9 @@
 	/* A mitten holds the torch at the coaster's edge, and the gear is worn on it. */
 	.trail__torch { position: absolute; right: -25px; top: 8px; width: 34px; height: 68px; background: url("/games/kaamoskuume/art/torch-held.webp") center / contain no-repeat; filter: drop-shadow(0 0 10px #ff9d33); }
 	.trail__torch--out { background-image: url("/games/kaamoskuume/art/torch-held-out.webp"); filter: none; }
+	.trail__torch--burning { animation: kaamoskuume-sputter 0.75s ease-in-out infinite; }
+	.trail__burnt { position: absolute; left: 50%; top: calc(100% + 34px); display: flex; align-items: center; gap: 2px; margin-inline: -60px; width: max-content; padding: 2px 9px; border: 2px solid #14203c; border-radius: 999px; background: #ffe3d8; color: #a32a10; font: 24px/1.2 var(--display); white-space: nowrap; animation: kaamoskuume-smoke 1.3s ease-out both; }
+	.trail__burnt img { height: 26px; }
 	.trail__hat { position: absolute; left: 50%; top: -38px; width: 68px; aspect-ratio: 4 / 3; translate: -50% 0; background: url("/games/kaamoskuume/art/pipa.webp") center / contain no-repeat; }
 	.trail__shoes { position: absolute; left: 50%; bottom: -14px; width: 78px; aspect-ratio: 2; translate: -50% 0; background: url("/games/kaamoskuume/art/lumikengat.webp") center / contain no-repeat; }
 	.trail__digger--shoes .trail__pin { bottom: 26px; }
@@ -299,6 +307,7 @@
 	.trail__digger--turned .trail__heading path { fill: var(--home); }
 	.trail__load { position: absolute; left: -8px; bottom: 14px; min-width: 1.5em; padding: 0 0.3em; border: 2px solid #14203c; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 1rem/1.4 var(--display); text-align: center; }
 
+	.trail__digger:has(.trail__burnt) { z-index: 940 !important; }
 	.trail__digger:has(.trail__remark) { z-index: 950 !important; }
 	.trail__remark { position: absolute; left: 50%; bottom: calc(100% + 34px); display: flex; align-items: center; gap: 8px; width: max-content; max-width: 250px; padding: 8px 14px; border: 2px solid #14203c; border-radius: 16px; background: #fff; box-shadow: 0 6px 16px rgb(6 10 30 / 0.45); color: #14203c; font-size: 21px; font-weight: 700; line-height: 1.2; translate: -50% 0; transform-origin: 50% 100%; animation: kaamoskuume-remark 4s ease-out both; }
 	.trail__digger--hat .trail__remark { bottom: calc(100% + 74px); }
@@ -322,6 +331,11 @@
 	.trail__dot--stash { --gold: #b06a2c; width: min(12px, 100% / var(--spaces)); box-shadow: 0 0 0 1.5px var(--accent); }
 	.trail__mini { top: 3px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; translate: -50% 0; }
 
+	/* Lessons hang in the sky above the trail, beside its controls. */
+	.camp__view { position: relative; min-width: 0; }
+	.lesson-holder { position: absolute; left: 0.6rem; top: 0.6rem; z-index: 5; width: min(23rem, 100% - 7rem); font-size: 0.92rem; pointer-events: none; }
+	.lesson { background: rgb(12 21 48 / 0.95); pointer-events: auto; animation: kaamoskuume-lesson 0.25s ease-out; }
+	.lesson__title { color: var(--accent); font: 1.05rem/1.2 var(--display); }
 	.caption { min-height: 2.9em; margin: 0; padding: 0.4rem 0.8rem; border-radius: var(--radius); background: rgb(10 17 39 / 0.85); }
 	.caption__quote { color: var(--accent); font-style: italic; }
 
@@ -504,6 +518,11 @@
 }
 
 @keyframes kaamoskuume-blink { 0%, 92%, 100% { scale: 1 1; } 95% { scale: 1 0.05; } }
+@keyframes kaamoskuume-lesson { from { opacity: 0; translate: 0 -8px; } }
+/* A torch flares, shrinks and is left black. */
+@keyframes kaamoskuume-die { 0% { filter: none; } 25% { scale: 1.45; filter: brightness(1.7) drop-shadow(0 0 6px #ff9d33); } 70% { scale: 0.75; filter: brightness(0.7); background-image: url("/games/kaamoskuume/art/torch.webp"); } 71%, 100% { scale: 1; filter: none; opacity: 0.55; background-image: url("/games/kaamoskuume/art/torch-out.webp"); } }
+@keyframes kaamoskuume-sputter { 0%, 100% { filter: drop-shadow(0 0 10px #ff9d33); } 40% { filter: brightness(1.5) drop-shadow(0 0 18px #ff9d33); } 70% { filter: brightness(0.45); } }
+@keyframes kaamoskuume-smoke { 0% { opacity: 0; translate: 0 18px; scale: 0.5; } 18% { opacity: 1; translate: 0 0; scale: 1.15; } 30%, 80% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -16px; } }
 @keyframes kaamoskuume-gutter { from { opacity: 1; } to { opacity: 0.5; scale: 0.9; } }
 @keyframes kaamoskuume-burn { 0% { opacity: 0; translate: 0 10px; scale: 0.6; } 15% { opacity: 1; translate: 0 0; scale: 1.5; } 40%, 75% { opacity: 1; scale: 1; } 100% { opacity: 0; } }
 @keyframes kaamoskuume-glow { from { box-shadow: 0 0 0 2px #ffc45c, 0 0 6px 2px #ff9d33; } to { box-shadow: 0 0 0 4px #ffc45c, 0 0 16px 8px #ff9d33; } }

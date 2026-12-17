@@ -1,16 +1,17 @@
 // The expedition as everyone sees it: the trail, the torches, the turn and the prospectors' hauls.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
-import type { TableProps } from "@takahuone/kit/web";
+import { Tutorial, type TableProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, PlayerLook } from "../protocol";
 import { landings } from "../rules/forecast";
 import { weightOf, type GameAction } from "../rules/index";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { describe, journalLine, saying } from "./describe";
 import { GearIcons } from "./Gear";
+import { LESSONS } from "./lessons";
 import { LoadPanel } from "./LoadPanel";
 import { Nugget } from "./Nugget";
-import { usePlayback } from "./playback";
+import { BURN_MS, usePlayback, type Stage } from "./playback";
 import { colourOf, Prospector } from "./Prospector";
 import { ExpeditionResults, FinalStandings } from "./Results";
 import { FI } from "./strings.fi";
@@ -19,10 +20,14 @@ import { TurnPanel } from "./TurnPanel";
 
 const JOURNAL_LINES = 40;
 
-/** The torches left. `doomed` of them burn at the start of the viewer's next turn. */
-function TorchGauge({ left, full, doomed, burn }: { left: number; full: number; doomed: number; burn: { number: number; burnt: number } | undefined }): ReactElement {
-	return <div className="torches" role="meter" aria-label={FI.table.torches} aria-valuemin={0} aria-valuemax={full} aria-valuenow={left} aria-valuetext={FI.table.torchesLeft(left)} title={FI.table.torchesLeft(left)}>
-		<span className="torches__flames" aria-hidden="true">{Array.from({ length: full }, (_, index) => <i key={index} className={`torches__flame${index >= left ? " torches__flame--out" : index >= left - doomed ? " torches__flame--doomed" : ""}`} />)}</span>
+/** With a third of the torches left the gauge starts to worry, and with this few it is an emergency. */
+const DIRE_TORCHES = 5;
+/** The torches left. `doomed` of them burn at the start of the viewer's next turn, and those in `dying` go out now, one by one. */
+function TorchGauge({ left, full, doomed, burn, dying }: { left: number; full: number; doomed: number; dying: Stage["burn"]; burn: { number: number; burnt: number } | undefined }): ReactElement {
+	const alarm = left <= DIRE_TORCHES ? " torches--dire" : left <= full / 3 ? " torches--low" : "";
+	const lit = left + (dying?.burnt ?? 0);
+	return <div className={`torches${alarm}${dying ? " torches--burning" : ""}`} role="meter" aria-label={FI.table.torches} aria-valuemin={0} aria-valuemax={full} aria-valuenow={left} aria-valuetext={FI.table.torchesLeft(left)} title={FI.table.torchesLeft(left)}>
+		<span className="torches__flames" aria-hidden="true">{Array.from({ length: full }, (_, index) => <i key={index} className={`torches__flame${index >= lit ? " torches__flame--out" : index >= left ? " torches__flame--dying" : index >= left - doomed ? " torches__flame--doomed" : ""}`} style={index >= left && index < lit ? { animationDelay: `${(lit - 1 - index) * BURN_MS}ms` } : undefined} />)}</span>
 		{burn && burn.burnt > 0 && <b key={burn.number} className="torches__burn" aria-hidden="true">−{burn.burnt}</b>}
 		<strong className="torches__count" aria-hidden="true">{left}</strong>
 	</div>;
@@ -51,7 +56,7 @@ function PlayerCard({ seat, burns, look, active, mine, online, winner, ended, re
 	</li>;
 }
 
-export function Table({ room, command, busy, reduced, serverOffset, askConfirmation }: TableProps<PublicMatch, LobbyView, GameAction, LobbyChoice>): ReactElement {
+export function Table({ room, command, busy, reduced, serverOffset, askConfirmation, tutorial, stopTutorial }: TableProps<PublicMatch, LobbyView, GameAction, LobbyChoice>): ReactElement {
 	const latest = room.match!;
 	const mySeat = latest.seats.find(seat => seat.personId === room.me && !seat.removed);
 	const { shown, stage, closeResults } = usePlayback(latest, reduced, mySeat?.id);
@@ -85,10 +90,13 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 
 	return <main ref={camp} className={`camp${myTurn ? " camp--my-turn" : ""}${running ? "" : " camp--ended"}${shown.lastTurn ? " camp--last-turn" : ""}`} style={{ "--dark": running ? 1 - shown.torches / shown.fullTorches : 0 } as CSSProperties}>
 		<div className="camp__night" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-		{running && <div className="camp__status"><strong className="camp__expedition">{FI.table.expedition(shown.expedition, shown.expeditions)}</strong>{shown.gear > 0 && <GearIcons steps={shown.gear} />}<TorchGauge left={shown.torches} full={shown.fullTorches} doomed={weightOf(carrier?.load.length ?? 0, shown.pocket)} burn={shown.log.findLast(event => event.type === "turn")} /></div>}
+		{running && <div className="camp__status"><strong className="camp__expedition">{FI.table.expedition(shown.expedition, shown.expeditions)}</strong>{shown.gear > 0 && <GearIcons steps={shown.gear} />}<TorchGauge left={shown.torches} full={shown.fullTorches} doomed={weightOf(carrier?.load.length ?? 0, shown.pocket)} dying={stage.burn} burn={shown.log.findLast(event => event.type === "turn")} /></div>}
 		<div className="camp__trail">
 			{!running && <FinalStandings match={shown} lookOf={lookOf} host={host} busy={busy} rematch={() => void command({ kind: "rematch" })} lobby={() => void command({ kind: "lobby" })} />}
-			{running && <Trail match={shown} walker={stage.walker} lookOf={lookOf} mySeatId={mySeat?.id} reduced={reduced} reach={reach} />}
+			{running && <div className="camp__view">
+				<Trail match={shown} walker={stage.walker} burn={stage.burn} lookOf={lookOf} mySeatId={mySeat?.id} reduced={reduced} reach={reach} />
+				{tutorial && mySeat && carrier && <Tutorial lessons={LESSONS} context={{ match: shown, seat: carrier, mine: myTurn && caughtUp }} moment={myTurn && caughtUp ? `${shown.turn.phase}-${shown.log.at(-1)?.number ?? 0}` : ""} matchId={shown.id} stop={stopTutorial} />}
+			</div>}
 			{running && <Caption match={shown} nameOf={nameOf} />}
 		</div>
 		{running && <div className="camp__turn"><TurnPanel match={shown} active={active} mine={myTurn} watching={!mySeat} busy={busy || !caughtUp} roll={stage.roll} act={act}>

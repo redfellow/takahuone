@@ -38,6 +38,13 @@ The table SHALL always show the number of torches left and the number of the exp
 - **WHEN** the torch supply reaches 0 at the start of a turn
 - **THEN** the table tells everyone that this is the last turn before the wolves come
 
+### Requirement: Torches go out in sight
+When a turn burns torches, everyone SHALL see them go out one by one at its start, and see whose load burns them. The gauge SHALL warn when a third of the torches are left, and more strongly when five are left.
+
+#### Scenario: A load burns torches
+- **WHEN** the turn of a player whose load burns two torches starts
+- **THEN** every viewer sees two torches go out one after the other, with the number of them shown at that player
+
 ### Requirement: The cost of a load
 The table SHALL show the viewer what their load costs: the torches it burns at the start of each turn and the steps it takes from each roll. When they stand on gold, it SHALL show both costs as they would be after taking it. The throw SHALL be shown as a sum: the dice and the gear, less the load, make the steps. The viewer SHALL be told that the first piece costs nothing.
 
@@ -142,8 +149,15 @@ The rules SHALL be available in Finnish on the join page, in the lobby and durin
 - **WHEN** a player opens the rules during a match
 - **THEN** they see the rules in Finnish and the match goes on behind them
 
+### Requirement: Tutorial
+The game SHALL offer the shared tutorial. Its lessons SHALL cover the goal, the roll, the levels of gold, the free first piece, the cost of the next ones, turning back, pits, stashes, the burning torches, running late, the last turn, the burial and the gear, each when the match first gives a reason to. A lesson SHALL leave the choices of the turn usable.
+
+#### Scenario: The second piece of gold
+- **WHEN** a learner who carries one piece first stands on another
+- **THEN** the tutorial tells that from now on each piece costs a step of every roll and a torch on every turn, and the learner can take or leave the gold without dismissing the lesson
+
 ### Requirement: Sounds follow the volume setting
-The game SHALL play short sounds for rolling, walking, taking gold, the viewer's turn, the wolves and the end of the match, and the night SHALL be heard when the torches sink to 15 and to 5. They SHALL follow the shared sound and volume settings. The game SHALL be fully playable without sound.
+The game SHALL play short sounds for rolling, walking, taking gold, the viewer's turn, the wolves and the end of the match, and for the start of the match and the torches that go out, and the night SHALL be heard when the torches sink to 15 and to 5. They SHALL follow the shared sound and volume settings. The game SHALL be fully playable without sound.
 
 #### Scenario: Sound turned off
 - **WHEN** a player has turned sound off

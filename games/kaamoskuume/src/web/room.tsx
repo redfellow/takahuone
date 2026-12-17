@@ -43,6 +43,9 @@ function TableChoices({ room }: Controls): ReactElement {
 }
 
 export const room = gameRoom<PublicMatch, LobbyView, GameAction, LobbyChoice>({
+	footerCredit: FI.credit,
+	quickRules: FI.quickRules,
+	tutorial: true,
 	texts: { heading: FI.lobby.heading, lede: FI.lobby.lede, countdown: FI.lobby.countdown },
 	Badge: ({ room, member, size }) => <Prospector look={room.lobby.looks[member.id] ?? { colour: 0, character: 0 }} size={size} />,
 	PlayerChoices,

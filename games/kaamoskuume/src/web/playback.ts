@@ -7,6 +7,9 @@ const ROLL_MS = 650;
 const READ_MS = 400;
 export const STEP_MS = 210;
 const TAKE_MS = 250;
+/** The torches of a turn go out one after another, and then the last one's smoke hangs for a moment. */
+export const BURN_MS = 260;
+const SMOKE_MS = 550;
 export const WOLVES_MS = 2400;
 /** The night makes itself heard when the torches sink to these. */
 const WINDY_TORCHES = 15;
@@ -23,11 +26,13 @@ export interface Stage {
 	roll: { dice: readonly number[]; rolling: boolean; key: number } | null;
 	/** Where a moving prospector is now, in place of where the shown state has them. */
 	walker: { seatId: string; place: number | null } | null;
+	/** The torches that go out at the start of the turn just begun, while everyone watches. The shown state no longer counts them. */
+	burn: { seatId: string; burnt: number } | null;
 	wolves: readonly string[] | null;
 	/** The expedition whose results wait to be read. */
 	results: number | null;
 }
-const EMPTY: Stage = { roll: null, walker: null, wolves: null, results: null };
+const EMPTY: Stage = { roll: null, walker: null, burn: null, wolves: null, results: null };
 
 /**
  * Plays the events that arrive with each new state, then shows that state. What was there when the table opened is not replayed.
@@ -57,7 +62,7 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 		function wait(ms: number): Promise<void> { return new Promise(function (done) { setTimeout(done, still() ? 0 : ms); }); }
 		/** Actions that the table rushes through stay silent, so that their sounds do not pile up. */
 		function sound(name: SoundName): void { if (!behind()) { play(name); } }
-		async function playEvent(event: LoggedEvent): Promise<void> {
+		async function playEvent(event: LoggedEvent, next: PublicMatch): Promise<void> {
 			if (event.type === "roll") {
 				sound("dice");
 				if (!still()) { change({ roll: { dice: event.dice, rolling: true, key: event.number } }); await wait(ROLL_MS); }
@@ -74,7 +79,7 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 			else if (event.type === "drop") { sound("drop"); await wait(TAKE_MS); }
 			else if (event.type === "home") { sound("home"); }
 			else if (event.type === "wolves") {
-				sound("howl");
+				sound("wolves");
 				change({ wolves: event.seatIds });
 				clearTimeout(wolvesTimer.current);
 				wolvesTimer.current = window.setTimeout(() => change({ wolves: null }), WOLVES_MS);
@@ -83,7 +88,12 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 			else if (event.type === "results") { change({ results: event.expedition }); }
 			else if (event.type === "turn") {
 				const before = event.torches + event.burnt;
-				if (before > FEW_TORCHES && event.torches <= FEW_TORCHES) { sound("distantHowl"); }
+				if (event.burnt > 0 && !still()) {
+					setShown(next); change({ walker: null, burn: { seatId: event.seatId, burnt: event.burnt } });
+					sound("burn");
+					await wait(event.burnt * BURN_MS + SMOKE_MS);
+				}
+				if (before > FEW_TORCHES && event.torches <= FEW_TORCHES) { sound("farHowl"); }
 				else if (before > WINDY_TORCHES && event.torches <= WINDY_TORCHES) { sound("wind"); }
 				if (event.seatId === settings.current.mySeatId) { play("turn"); }
 			}
@@ -110,12 +120,12 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 				const frame = queue.current.shift()!;
 				const missed = missedTurns(frame.events);
 				if (missed) { catchUp(frame.events); }
-				else { for (const event of frame.events) { await playEvent(event); if (!alive.current) { break; } } }
+				else { for (const event of frame.events) { await playEvent(event, frame.match); if (!alive.current) { break; } } }
 				if (!alive.current) { break; }
 				// A match that was cut short has nothing to celebrate.
 				if (frame.match.endReason === "finished" && frame.events.some(event => event.type === "end")) { play("win"); }
 				call(frame.match, missed);
-				setShown(frame.match); change({ walker: null });
+				setShown(frame.match); change({ walker: null, burn: null });
 			}
 			playing.current = false;
 		}

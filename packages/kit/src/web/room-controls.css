@@ -320,3 +320,49 @@
 	align-items: center;
 	gap: 0.6rem;
 }
+
+/* The rules in short, in the lobby. */
+.quick-rules {
+	margin-block: 0.75rem;
+	padding: 0.6rem 0.9rem;
+	border: 1px solid var(--line);
+	border-radius: var(--room-control-radius);
+	background: var(--room-control-surface);
+	color: var(--room-control-ink);
+}
+
+.quick-rules__title {
+	font-weight: 750;
+	cursor: pointer;
+}
+
+.quick-rules__lines {
+	display: grid;
+	gap: 0.35rem;
+	margin: 0.6rem 0;
+	padding-inline-start: 1.3rem;
+}
+
+/* A lesson of the tutorial. Each game decides where its holder sits. */
+.lesson {
+	display: grid;
+	gap: 0.35rem;
+	padding: 0.7rem 0.9rem;
+	border: 2px solid var(--room-control-accent);
+	border-radius: var(--room-control-radius);
+	background: var(--room-control-surface);
+	color: var(--room-control-ink);
+	box-shadow: 0 8px 24px rgb(0 0 0 / 0.45);
+}
+
+.lesson__text {
+	margin: 0;
+	line-height: 1.35;
+}
+
+.lesson__actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 1rem;
+}

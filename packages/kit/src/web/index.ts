@@ -2,4 +2,6 @@ export { gameRoom, gameWeb, type ControlProps, type GameRoom, type GameWeb, type
 export { RoomPage } from "./RoomPage";
 export { canResume, forgetRoom, InternalLink, Modal, navigate, SoundVolume, rememberName, roomName, stored, useNumberPreference, usePathname, usePreference, type SoundSettingsProps } from "./ui";
 
+export { Tutorial } from "./Tutorial";
+export type { Lesson } from "./lessons";
 export { HeaderBrand, TakahuoneBrand } from "./HeaderBrand";

@@ -6,8 +6,9 @@ export async function createRoom(request: APIRequestContext): Promise<string> {
 	expect(response.ok()).toBe(true);
 	return (await response.json() as { id: string }).id;
 }
-export async function join(browser: Browser, roomId: string, name: string, options: BrowserContextOptions = {}): Promise<Page> {
+export async function join(browser: Browser, roomId: string, name: string, options: BrowserContextOptions = {}, tutorial = false): Promise<Page> {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 820 }, reducedMotion: "reduce", ...options });
+	if (!tutorial) { await context.addInitScript(() => localStorage.setItem("kaamoskuume:tutorial", "false")); }
 	const page = await context.newPage();
 	await page.goto(`/r/${roomId}`);
 	await page.getByLabel("Millä nimellä kaivat?").fill(name);

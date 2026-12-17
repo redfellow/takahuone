@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { PlayerLook } from "../protocol";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { CABIN, darkness, daylight, follow, HORIZON, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Spot, type View } from "./landscape";
+import { asset } from "./assets";
 import { remarkOf, type Remark } from "./describe";
 import { Level, Nugget, StashDots } from "./Nugget";
 import { STEP_MS, type Stage } from "./playback";
@@ -41,9 +42,9 @@ function SpeechBubble({ remark }: { remark: Remark }): ReactElement | null {
 	return <span className="trail__remark" style={{ animationDuration: `${remarkMs(remark.line)}ms` }}>{remark.levels && <Nugget levels={remark.levels} />}<q>{remark.line}</q></span>;
 }
 
-interface DiggerProps { /** The steps that the gear they wear adds to each roll. */ gear: number; remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean }
+interface DiggerProps { /** How many torches their load burns right now. */ burnt: number; /** The steps that the gear they wear adds to each roll. */ gear: number; remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean }
 /** A prospector on the trail. When the place changes, they hop there from where they stood. */
-function TrailDigger({ gear, remark, seat, look, place, spot, active, mine, lit, reduced }: DiggerProps): ReactElement {
+function TrailDigger({ burnt, gear, remark, seat, look, place, spot, active, mine, lit, reduced }: DiggerProps): ReactElement {
 	const element = useRef<HTMLSpanElement>(null);
 	const last = useRef<{ place: number | null; spot: Spot } | null>(null);
 	useLayoutEffect(function () {
@@ -64,7 +65,8 @@ function TrailDigger({ gear, remark, seat, look, place, spot, active, mine, lit,
 			{gear > 1 && <i className="trail__shoes" />}
 			<Prospector look={look} />
 			{gear > 0 && <i className="trail__hat" />}
-			{place !== null && <i className={`trail__torch${lit ? "" : " trail__torch--out"}`} />}
+			{place !== null && <i className={`trail__torch${burnt ? " trail__torch--burning" : lit ? "" : " trail__torch--out"}`} />}
+			{burnt > 0 && <b className="trail__burnt">−{burnt}<img src={asset("art/torch-out.webp")} alt="" /></b>}
 			{place !== null && <svg className="trail__heading" viewBox="0 0 10 10"><path d="M2 1l6 4-6 4z" /></svg>}
 			{place !== null && seat.load.length > 0 && <span className="trail__load">{seat.load.length}</span>}
 			{remark && <SpeechBubble key={remark.number} remark={remark} />}
@@ -100,9 +102,9 @@ function paintLight(canvas: HTMLCanvasElement, view: View, camera: Camera, left:
 	torches.forEach((spot, index) => glow(spot.x, spot.y - 14, torchReach(left) * (1 + Math.sin(flicker * 2.3 + index * 1.9) * 0.05 + Math.sin(flicker * 5.1 + index) * 0.03), (left > 0 ? 1 : 0.3) * dark));
 }
 
-interface TrailProps { match: PublicMatch; walker: Stage["walker"]; lookOf: (seat: PublicSeat) => PlayerLook; mySeatId: string | undefined; reduced: boolean; /** Where the viewer's next roll can end. */ reach: ReadonlySet<number | null> }
+interface TrailProps { match: PublicMatch; walker: Stage["walker"]; /** The torches going out now; they go out in the hands of the one who burns them. */ burn: Stage["burn"]; lookOf: (seat: PublicSeat) => PlayerLook; mySeatId: string | undefined; reduced: boolean; /** Where the viewer's next roll can end. */ reach: ReadonlySet<number | null> }
 /** The trail as a landscape that runs from the cabin on the left into the wild. The camera follows the prospectors until the viewer takes it over. */
-export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: TrailProps): ReactElement {
+export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }: TrailProps): ReactElement {
 	const seats = match.seats.filter(seat => !seat.removed);
 	function placeOf(seat: PublicSeat): number | null { return walker?.seatId === seat.id ? walker.place : seat.place; }
 	const home = seats.filter(seat => placeOf(seat) === null);
@@ -244,7 +246,7 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 						{piece && (piece.length > 1 ? <StashDots levels={piece} /> : <Level level={piece[0]!} />)}
 					</div>;
 				})}
-				{seats.map(seat => <TrailDigger key={seat.id} gear={match.gear} remark={remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
+				{seats.map(seat => <TrailDigger key={seat.id} burnt={burn?.seatId === seat.id ? burn.burnt : 0} gear={match.gear} remark={remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
 			</div>
 			<div className="trail__controls" onPointerDown={event => event.stopPropagation()}>
 				{!following && <button type="button" className="button button--compact" onClick={function () { own.current = null; setFollowing(true); }}>{FI.table.followCamera}</button>}

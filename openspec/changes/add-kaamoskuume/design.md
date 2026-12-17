@@ -84,7 +84,11 @@ The trail is a CSS grid whose rows run in alternating directions from the cabin,
 
 ### Looks, portraits and sounds are copied, not shared
 
-The head pictures used by Vielä yhdet are copied to the game's `public/heads` (about 0.7 MB) because games may not depend on each other. Dice are drawn in CSS, and sounds are a small set of synthesized voices. If the game stays, a later change can move the portraits, the 3D dice and the sound engine into the kit and delete the copies.
+The head pictures used by Vielä yhdet are copied to the game's `public/heads` (about 0.7 MB) because games may not depend on each other. Dice are drawn in CSS, and the steps, the turn bell and the countdown are synthesized. The other sounds are recordings that the user picked, evened by perceived loudness rather than by peak, because equal peaks left them up to 25 dB apart. If the game stays, a later change can move the portraits, the 3D dice and the sound engine into the kit and delete the copies.
+
+### Teaching is shared, lessons are the game's
+
+The kit keeps the two preferences (`<id>:played`, `<id>:tutorial`), draws the quick rules and shows one lesson at a time. A game supplies `quickRules`, `tutorial: true` and a list of lessons, each with a condition on its own view, and puts `Tutorial` where its table has room. Lessons do not block the table, because a dialog would hide the thing it explains and hold up a call. The lessons seen are kept per match in the session storage, so a reload does not start over and a rematch can teach again. Örkkipokka keeps its own older hints for now; its lobby shows no quick rules.
 
 ### Name and identifier
 

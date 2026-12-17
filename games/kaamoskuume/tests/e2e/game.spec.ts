@@ -97,6 +97,41 @@ test("a second piece of gold costs a torch and a step, and the next expedition b
 	}
 });
 
+test("the tutorial teaches a newcomer step by step, and the lobby remembers who has played", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino", {}, true), await join(browser, room, "Eero", {}, true)];
+	const choice = { name: "Opasta minua pelin aikana" };
+	for (const page of pages) {
+		await expect(page.locator(".quick-rules")).toHaveAttribute("open", "");
+		await expect(page.getByRole("checkbox", choice)).toBeChecked();
+	}
+	await pages[1]!.getByRole("checkbox", choice).uncheck();
+	await startGame(pages);
+	await expect(pages[0]!.locator(".lesson")).toContainText("Tervetuloa kultaretkelle");
+	await expect(pages[1]!.locator(".lesson")).toHaveCount(0);
+	await pages[0]!.getByRole("button", { name: "Selvä" }).click();
+	let learner = await activeOf(pages);
+	if (learner !== pages[0]) {
+		await expect(pages[0]!.locator(".lesson")).toHaveCount(0);
+		await forceDice(request, room, [1, 1]);
+		await learner.getByRole("button", { name: "Lähde hankeen" }).click();
+		await learner.getByRole("button", { name: "En ota" }).click();
+		learner = pages[0]!;
+	}
+	// A lesson about a choice goes away when the choice has been made.
+	await expect(learner.locator(".lesson")).toContainText("Lähde hankeen");
+	await forceDice(request, room, [3, 2]);
+	await learner.getByRole("button", { name: "Lähde hankeen" }).click();
+	await expect(learner.locator(".lesson")).toContainText("Löysit kultaa");
+	await learner.getByRole("button", { name: "Lopeta opastus" }).click();
+	await expect(learner.locator(".lesson")).toHaveCount(0);
+
+	// A match cut short does not count as played, but the choice to stop the tutorial stays.
+	await learner.reload();
+	await expect(learner.locator(".camp")).toBeVisible();
+	await expect(learner.locator(".lesson")).toHaveCount(0);
+});
+
 /** Both players dig deeper and take whatever they can, until the torches are out. */
 async function digUntilWolves(request: APIRequestContext, room: string, pages: readonly Page[]): Promise<void> {
 	for (let action = 0; action < 80; action++) {

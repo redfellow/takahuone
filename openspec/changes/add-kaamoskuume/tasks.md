@@ -30,10 +30,12 @@
 - [x] 3.10 Add achievements to the final standings; verify with unit tests for sole leaders, shared deeds and unfinished matches
 - [x] 3.11 Turn the trail into a landscape with a following camera, zoom, dragging, an overview and light that follows the torches; verify with unit tests for the camera and the light and with a browser test for zooming
 - [x] 3.12 Put the painted landscape from `games/kaamoskuume/docs/visual-brief-board.md` in place; verify in day, dusk and night light on desktop and phone
-- [ ] 3.13 Replace the synthesized sounds with the recordings the user picks from `games/kaamoskuume/docs/audio-variants`; verify their volumes and the sound setting
+- [x] 3.13 Replace the synthesized sounds with the recordings the user picks from `games/kaamoskuume/docs/audio-variants`; verify their volumes and the sound setting
 - [x] 3.14 Show the prospectors' comments as speech bubbles on the trail, with more lines for gold, and give the final standings the full width; verify with unit tests, in the browser tests and on desktop and phone
 - [x] 3.15 Let the first gold be free, add the beanie and the snowshoes for the later expeditions, and grow the trail and the torches with the group; verify with unit tests, including a match saved under the old rules, and by simulating matches against the computer players
 - [x] 3.16 Put the gear and the held torch from `games/kaamoskuume/docs/visual-brief-gear.md` on the prospectors; verify on desktop and phone, also with six players
+- [x] 3.17 Let the torches of a turn go out one by one at its start, and warn when few are left; verify on desktop and phone and that reduced motion skips it
+- [x] 3.18 Add quick rules and a tutorial to the kit as optional parts of a game, and give Kaamoskuume its lessons; verify with unit tests for the order of lessons, in the browser tests and on desktop and phone
 
 ## 4. Browser tests and deployment
 

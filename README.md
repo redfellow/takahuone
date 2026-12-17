@@ -76,7 +76,7 @@ docker compose up -d --build
 
 The app answers on port 18890. For published images, see the [Takahuone release and deployment guide](games/roachlike/docs/releasing.md).
 
-Takahuone deployments with the current Örkkipokka audio are noncommercial only. See [sound effects by elevenlabs.io](games/roachlike/SOURCES.md#sound-effects-by-elevenlabsio) for attribution and terms.
+Takahuone deployments with the current Örkkipokka and Kaamoskuume audio are noncommercial only. See the sound effects by elevenlabs.io in [Örkkipokka](games/roachlike/SOURCES.md#sound-effects-by-elevenlabsio) and [Kaamoskuume](games/kaamoskuume/public/audio/SOURCES.md) for attribution and terms.
 
 ### Moving from the old Vielä yhdet deployment
 
