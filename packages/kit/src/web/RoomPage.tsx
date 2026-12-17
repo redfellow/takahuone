@@ -5,6 +5,7 @@ import { HeaderBrand } from "./HeaderBrand";
 import { InviteCopy } from "./InviteCopy";
 import { Lobby } from "./Lobby";
 import { FI } from "./strings.fi";
+import { TutorialChoice, useTeaching } from "./Tutorial";
 import { InternalLink, Modal, navigate, SoundSettings, SoundVolume, useConfirmation, useNumberPreference, usePreference } from "./ui";
 import { useRoomSession, type RoomSession } from "./useRoomSession";
 
@@ -65,6 +66,8 @@ function OpenRoom({ web, game, games, room, session, switching }: { web: GameWeb
 	const previewVolume = sound ? game.sound.previewVolume : undefined;
 	const soundSettings = { sound, setSound, volume, setVolume, previewVolume };
 	const volumeOnly = game.sound.volumeOnly;
+	const seated = room.members.some(member => member.id === room.me && member.seated);
+	const teaching = useTeaching(web.id, seated && room.match !== null && !room.running);
 	// Only the lobby countdown ticks. The deadline check also covers the first display after a long-idle lobby.
 	const countdownAt = room.match === null ? room.countdownAt : null;
 	const [clock, setClock] = useState<{ deadline: number; time: number } | null>(null);
@@ -131,10 +134,10 @@ function OpenRoom({ web, game, games, room, session, switching }: { web: GameWeb
 		{switching && (switching.failed
 			? <div role="alert" className="error error--banner game-switch__status game-switch__status--failed">{FI.switchGame.failed}<button type="button" className="button button--compact" onClick={switching.retry}>{FI.switchGame.retry}</button></div>
 			: <div role="status" className="game-switch__status">{FI.switchGame.loading}</div>)}
-		{room.match !== null ? <game.Table room={room} command={command} busy={busy} reduced={reduced} serverOffset={session.serverOffset} askConfirmation={askConfirmation} />
-			: <Lobby game={game} games={games} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} soundSettings={soundSettings} onError={setError} />}
+		{room.match !== null ? <game.Table room={room} command={command} busy={busy} reduced={reduced} serverOffset={session.serverOffset} askConfirmation={askConfirmation} tutorial={teaching.tutorial} stopTutorial={() => teaching.setTutorial(false)} />
+			: <Lobby game={game} games={games} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} soundSettings={soundSettings} teaching={teaching} onError={setError} />}
 		<footer className="app__footer"><span aria-live="polite">{room.notice}</span>{game.footerCredit && <small className="app__credit">{game.footerCredit}</small>}</footer>
-		{rules && <Modal close={() => setRules(false)}><web.RulesHelp room={room} /><label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> {FI.common.reducedMotion}</label>{!volumeOnly && <SoundSettings {...soundSettings} />}</Modal>}
+		{rules && <Modal close={() => setRules(false)}><web.RulesHelp room={room} />{game.tutorial && <TutorialChoice teaching={teaching} />}<label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> {FI.common.reducedMotion}</label>{!volumeOnly && <SoundSettings {...soundSettings} />}</Modal>}
 		{confirmationDialog}
 	</div>;
 }

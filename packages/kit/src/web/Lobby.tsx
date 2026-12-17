@@ -3,6 +3,7 @@ import type { ControlProps, GameRoom, GameWeb } from "./contract";
 import { GameSwitch } from "./GameSwitch";
 import { InviteCopy } from "./InviteCopy";
 import { FI } from "./strings.fi";
+import { QuickRules, type Teaching } from "./Tutorial";
 import { SoundSettings, type SoundSettingsProps } from "./ui";
 
 interface LobbyProps extends ControlProps {
@@ -11,10 +12,11 @@ interface LobbyProps extends ControlProps {
 	games: readonly GameWeb[];
 	askConfirmation: (question: string, accept: () => void) => void; reduced: boolean; setReduced: (value: boolean) => void;
 	soundSettings: SoundSettingsProps;
+	teaching: Teaching;
 	onError: (message: string) => void;
 }
 /** The lobby every game shares. The game fills in the members' badges, its own choices and its texts. */
-export function Lobby({ game, games, room, command, busy, changingRoomSetting, time, askConfirmation, reduced, setReduced, soundSettings, onError }: LobbyProps): ReactElement {
+export function Lobby({ game, games, room, command, busy, changingRoomSetting, time, askConfirmation, reduced, setReduced, soundSettings, teaching, onError }: LobbyProps): ReactElement {
 	const { Badge, LobbyActions, PlayerChoices, TableChoices, texts } = game;
 	const controls = { room, command, busy, changingRoomSetting };
 	const me = room.members.find(m => m.id === room.me)!;
@@ -29,6 +31,7 @@ export function Lobby({ game, games, room, command, busy, changingRoomSetting, t
 				<button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.lobby.closeConfirm, function () { void command({ kind: "close-lobby" }); }); }}>{FI.lobby.closeLobby}</button>
 			</div>}</div>
 			<p className="lede">{texts.lede}</p>
+			{game.quickRules && <QuickRules lines={game.quickRules} teaching={teaching} tutorial={game.tutorial === true} />}
 			<div className="lobby__players">{seated.map(m => <div className={`lobby-player${m.ready ? " lobby-player--ready" : ""}`} key={m.id}>
 				<Badge room={room} member={m} size="normal" />
 				<span className="lobby-player__text"><strong>{m.name}{m.id === room.me ? FI.lobby.self : ""}{m.computer ? FI.lobby.computer : ""}</strong><small>{!m.online ? FI.lobby.offline : m.ready ? FI.lobby.ready : FI.lobby.notReady}</small></span>

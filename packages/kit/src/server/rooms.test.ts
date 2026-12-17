@@ -199,6 +199,22 @@ describe("games in rooms", function () {
 		expect(await act(b, { kind: "ready", ready: true, key: seen })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen." });
 		expect((await act(b, { kind: "ready", ready: true, key: "cards:5" })).ok).toBe(true);
 	});
+	it.each([
+		["the game's own pace", 700, undefined, 700],
+		["4300 ms when the game sets none", undefined, undefined, 4300],
+		["the deployment's pace over the game's", 700, 90, 90]
+	])("lets computers act at %s", async function (_name, delayMs, computerDelayMs, expected) {
+		const quick = { ...cards, computers: { names: ["Robo"], fallbackName: String, delayMs, action: () => ({ type: "pass" }) } } as GameServer;
+		const timeouts = vi.spyOn(globalThis, "setTimeout");
+		const runtime = await createRuntime(":memory:", [quick], { countdownMs: 20, computerDelayMs }); runtimes.push(runtime);
+		const host = await connect(await runtime.app.listen({ port: 0, host: "127.0.0.1" }), await createRoom(runtime, quick.id), "Aino");
+		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: true });
+		await startGame([host]);
+		timeouts.mockClear();
+		expect(await act(host, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
+		expect(timeouts.mock.calls.map(call => call[1])).toContain(expected);
+		timeouts.mockRestore();
+	});
 	it("refuses to add a computer to a game without computer players", async function () {
 		const { runtime, url } = await start([cards]);
 		const host = await connect(url, await createRoom(runtime, cards.id), "A");

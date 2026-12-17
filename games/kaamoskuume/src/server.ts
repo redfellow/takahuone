@@ -1,0 +1,111 @@
+// Kaamoskuume as the kit's server sees it: the rules, the players' looks and the computer prospectors.
+import { requireCondition } from "@takahuone/kit";
+import type { ChoiceContext, GameServer } from "@takahuone/kit/server";
+import { CHARACTERS, gameActionSchema, lobbyChoiceSchema, PLAYER_COLOURS, type LobbyChoice, type LobbyView, type PlayerLook } from "./protocol";
+import { chooseAction } from "./rules/computer";
+import { activeSeat, applyAction, createMatch, endMatch, isEnded, MAX_SEATS, MIN_SEATS, removeSeat, skipTurn, type GameAction, type Match } from "./rules/index";
+import { publicView } from "./rules/view";
+
+interface Lobby { looks: Record<string, PlayerLook> }
+
+/** The least-used value that no seated player holds. */
+function pickFree(count: number, seated: readonly number[], all: readonly number[]): number {
+	const free = Array.from({ length: count }, (_, value) => value).filter(value => !seated.includes(value));
+	const uses = free.map(value => all.filter(taken => taken === value).length);
+	return free[uses.indexOf(Math.min(...uses))]!;
+}
+function looksOf(lobby: Lobby, people: readonly string[]): PlayerLook[] { return people.map(id => lobby.looks[id]).filter(look => look !== undefined); }
+function assignLook(lobby: Lobby, members: readonly string[], seated: readonly string[]): PlayerLook {
+	const near = looksOf(lobby, seated);
+	const all = looksOf(lobby, members);
+	return {
+		colour: pickFree(PLAYER_COLOURS.length, near.map(look => look.colour), all.map(look => look.colour)),
+		character: pickFree(CHARACTERS.length, near.map(look => look.character), all.map(look => look.character))
+	};
+}
+function characterChoices(lobby: Lobby, { personId, seated, playing }: ChoiceContext): number[] {
+	if (playing || !seated.includes(personId)) { return []; }
+	const taken = looksOf(lobby, seated.filter(id => id !== personId)).map(look => look.character);
+	return CHARACTERS.map((_, index) => index).filter(index => !taken.includes(index));
+}
+/** What the footer says after the match moved from `before` to `after`. */
+function noticeOf(before: Match, after: Match): string | undefined {
+	// The footer changes before the table has played the last turn, so it does not tell who won.
+	if (after.endReason === "finished") { return "Viimeinen retki on ohi. Kullat punnitaan kämpällä."; }
+	const last = before.log.at(-1)?.number ?? 0;
+	const fresh = after.log.filter(event => event.number > last);
+	if (fresh.some(event => event.type === "wolves")) { return "Soihdut sammuivat ja sudet hyökkäsivät!"; }
+	if (fresh.some(event => event.type === "results")) {
+		// The wolves came before the burial orders were chosen, so their visit was already told.
+		return after.results.at(-1)!.seats.some(seat => seat.lost > 0) ? "Kullat on haudattu hankeen. Uudelle retkelle!" : "Kaikki ehtivät kämpälle. Sudet jäivät nälkäisiksi.";
+	}
+	const home = fresh.find(event => event.type === "home");
+	if (home) { return `${after.seats.find(seat => seat.id === home.seatId)!.name} ehti kämpälle.`; }
+	return undefined;
+}
+
+export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
+	id: "kaamoskuume",
+	seats: { min: MIN_SEATS, max: MAX_SEATS },
+	actionSchema: gameActionSchema,
+	choiceSchema: lobbyChoiceSchema,
+	ownChoices: new Set<LobbyChoice["kind"]>(["set-character"]),
+	notices: { welcome: "Tervetuloa kämpälle. Sulje ovi, sudet tulevat muuten perässä.", lobby: "Kamiina on taas lämmin. Ilmoittaudu valmiiksi." },
+
+	newLobby: () => ({ looks: {} }),
+	restoreLobby: stored => stored,
+	welcome: function (lobby, personId, members, seated) { lobby.looks[personId] = assignLook(lobby, members, seated); },
+	seat: function (lobby, personId, members, seated) {
+		const others = seated.filter(id => id !== personId);
+		const look = lobby.looks[personId];
+		const clash = !look || looksOf(lobby, others).some(other => other.colour === look.colour || other.character === look.character);
+		if (clash) { lobby.looks[personId] = assignLook(lobby, members.filter(id => id !== personId), others); }
+	},
+	leave: function (lobby, personId) { delete lobby.looks[personId]; },
+	choose: function (lobby, choice, context) {
+		requireCondition(!context.playing && context.seated.includes(context.personId), "Valitse hahmo istumalla pöytään aulassa.");
+		requireCondition(characterChoices(lobby, context).includes(choice.character), "Toinen pelaaja valitsi jo tämän hahmon.");
+		lobby.looks[context.personId]!.character = choice.character;
+		return {};
+	},
+	readyKey: () => "kaamoskuume",
+	viewLobby: (lobby, viewer): LobbyView => ({ looks: lobby.looks, characterChoices: characterChoices(lobby, viewer) }),
+
+	start: (id, people, _lobby, random, now) => ({ match: createMatch(id, people, random, now), notice: "Soihdut palavat. Kultaa kohti!" }),
+	apply: function (match, seatId, action, random, now) {
+		const next = applyAction(match, seatId, action, random, now);
+		return { match: next, notice: noticeOf(match, next) };
+	},
+	/** Values of gold stay hidden from everyone, so players and spectators see the same. */
+	viewMatch: match => publicView(match),
+	seatsOf: match => match.seats,
+	activeSeat,
+	isEnded,
+	lastActionAt: match => match.turn.lastActionAt,
+	removeSeat: function (match, seatId, _random, now) {
+		const next = removeSeat(match, seatId, now);
+		const name = match.seats.find(seat => seat.id === seatId)?.name ?? "";
+		return next.endReason === "too-few-players"
+			? { kind: "ended", match: next, notice: `${name} poistettiin. Kullankaivajia ei ole enää tarpeeksi.` }
+			: { kind: "removed", match: next, notice: `${name} poistettiin pelistä.` };
+	},
+	end: (match, now) => ({ match: endMatch(match, now), notice: "Isäntä keskeytti retken. Kulta jäi hankeen." }),
+	skipTurn: function (match, now) {
+		const next = skipTurn(match, now);
+		return { match: next, notice: noticeOf(match, next) ?? "Vuoro ohitettiin." };
+	},
+	computers: {
+		names: ["🤖 Vaskooli-Veke", "🤖 Hanki-Heimo", "🤖 Pororobotti", "🤖 Lapio-Late", "🤖 Termos-Tero", "🤖 Pakkas-Pirkko", "🤖 Kamiina-Kaisa", "🤖 Lumikenkä-Liisa"],
+		fallbackName: index => `🤖 Kullankaivuukone ${index}`,
+		/** A turn takes up to two actions, so computers act quicker than in a game of one. */
+		delayMs: 2200,
+		action: (match, personId) => chooseAction(publicView(match), match.seats.find(seat => seat.personId === personId && !seat.removed)!.id)
+	},
+	testHook: {
+		name: "kaamos-dice",
+		values: function (body) {
+			const dice = Array.isArray(body.dice) ? body.dice.filter((value): value is number => value === 1 || value === 2 || value === 3) : [];
+			return dice.map(face => (face - 1) / 3 + 0.01);
+		}
+	}
+};

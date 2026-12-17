@@ -25,6 +25,7 @@ interface Room {
 export interface Runtime { app: FastifyInstance; io: Server; store: Store; close: () => Promise<void> }
 export interface RuntimeOptions {
 	countdownMs?: number;
+	/** Sets the pace of computer players in every game, in place of the games' own. */
 	computerDelayMs?: number;
 	now?: () => number;
 	random?: Random;
@@ -36,6 +37,8 @@ export interface RuntimeOptions {
 const ROOM_CODE_FIRST = ["kuohuva", "vaahtoava", "humalainen", "kostea", "ahnas", "janoinen", "hilpea", "kiero", "sumea", "aanekas", "nuhjuinen", "ylpea"] as const;
 const ROOM_CODE_SECOND = ["kulmakapakan", "terassin", "tiskin", "nurkkapoydan", "baarin", "klubin", "kellarin", "kuppilan", "pubin", "ravintolan", "kantapaikan", "oluthuoneen"] as const;
 const ROOM_CODE_THIRD = ["tuoppi", "alunen", "pullo", "korkki", "vaahto", "kippis", "portsari", "taksi", "laatta", "kantis", "humala", "mallas"] as const;
+/** How long a computer player waits before each action when neither the deployment nor the game says otherwise. */
+const COMPUTER_DELAY_MS = 4300;
 const roomInactivityMs = 30 * 60 * 1000;
 function cryptoRandom(): number { return randomInt(0, 2 ** 32) / 2 ** 32; }
 function normalizeName(name: string): string {
@@ -55,7 +58,6 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	const now = options.now ?? Date.now;
 	const baseRandom = options.random ?? cryptoRandom;
 	const countdownMs = options.countdownMs ?? 5000;
-	const computerDelayMs = options.computerDelayMs ?? 4300;
 	const computerTimers = new Map<string, NodeJS.Timeout>();
 	const gamesById = new Map(games.map(game => [game.id, game]));
 	const testHooks = Boolean(options.testHooks) && process.env.NODE_ENV !== "production";
@@ -253,7 +255,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 				touch(next); save(next); broadcast(next); scheduleComputerTurn(next);
 			}
 			catch (error) { console.error(`takahuone: computer action failed in room ${roomId}`, error); }
-		}, computerDelayMs);
+		}, options.computerDelayMs ?? computers.delayMs ?? COMPUTER_DELAY_MS);
 		computerTimers.set(roomId, timer);
 	}
 	function requestSeat(room: Room, actor: string, seatId: string): void {
