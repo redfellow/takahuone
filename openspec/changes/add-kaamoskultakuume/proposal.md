@@ -11,12 +11,14 @@ Takahuone needs a third game, and a push-your-luck race around one shared, shrin
 - The value of a gold piece stays hidden from everyone, its carrier included, until the expedition that brought it home has ended.
 - Advice on the player's own turn: the steps the load leaves, the spaces the next roll can reach, and a warning when the way home is likely to outlast the torches.
 - Short comments from the prospectors. Some of them twist well-known lines from the film *Kummeli Kultakuume*; none repeats a line word for word.
+- Humorous achievements in the final standings.
+- Short sounds: synthesized at first, then recordings that the group picks.
 - Computer players, so that one person can try the game and small groups can fill the table.
-- A painted look: scenes for the join page, the lobby, the table, the wolves and the winner, and painted gold, torches, dice and trail. Sounds are synthesized, and the portraits are the group's existing characters.
+- A painted look: scenes for the join page, the lobby, the table, the wolves and the winner, and painted gold, torches and dice. The trail is a landscape that the view travels through, and its light fades from day to night as the torches burn. The portraits are the group's existing characters.
 - A game can set how quickly its computer players act, because a turn here takes up to two actions.
 
 Out of scope:
-- Recorded sounds, and new portraits of the characters in arctic clothes.
+- New portraits of the characters in arctic clothes.
 - Rule variants and lobby settings for the rules, such as fog over the far end, more or fewer torches, a trail that shifts during an expedition, and turn timers. The numbers are kept in one place so that a variant can change them later.
 - Characters, names or likenesses from the Kummeli films. The repository is public and the rights are not ours, so the prospectors are the group's own characters.
 - Moving Vielä yhdet's 3D dice and sound engine into the kit. That is worth doing only if this game stays.
