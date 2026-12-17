@@ -7,6 +7,11 @@ test("the front page offers the game and the lobby lets players choose a charact
 	const room = await createRoom(request);
 	const aino = await join(browser, room, "Aino");
 	const eero = await join(browser, room, "Eero");
+	// The expedition grows with the group.
+	await expect(aino.locator(".supplies")).toContainText("32 kultaa");
+	await join(browser, room, "Satu");
+	await expect(aino.locator(".supplies")).toContainText("30 soihtua");
+	await expect(aino.locator(".supplies")).toContainText("40 kultaa");
 	await eero.getByRole("button", { name: "Hahmo 12", exact: true }).click();
 	await expect(eero.getByRole("button", { name: "Hahmo 12", exact: true })).toHaveAttribute("aria-pressed", "true");
 	await expect(aino.getByRole("button", { name: "Hahmo 12", exact: true })).toHaveCount(0);
@@ -32,6 +37,7 @@ test("two players see each other's rolls, finds and turns", async function ({ br
 	await expect(second.locator(".dice--rolling")).toBeVisible();
 	for (const page of pages) { await expect(page.getByRole("listitem", { name: `5. kulta, taso 1, ${name}, matkalla syvemmälle` })).toBeVisible(); }
 	await expect(second.locator(".caption")).toContainText(`${name} heitti: 2 + 3 = 5.`);
+	await expect(first.getByRole("button", { name: "Ota kulta" })).toContainText("mahtuu taskuun");
 	await first.getByRole("button", { name: "Ota kulta" }).click();
 	// Everyone sees the digger say something about the gold, for a moment.
 	const remark = second.locator(`[data-seat="${name}"] .trail__remark`);
@@ -41,19 +47,54 @@ test("two players see each other's rolls, finds and turns", async function ({ br
 	await expect(second.getByRole("listitem", { name: `5. tyhjä kuoppa, ${name}, matkalla syvemmälle` })).toBeVisible();
 	await expect(second.getByRole("img", { name: "Kantaa: 1 kulta: kulta, taso 1" })).toBeVisible();
 
-	// The second player jumps over the first, and then the first turns back with a burnt torch.
+	// The second player jumps over the first, and then the first turns back with the gold that fits in a pocket.
 	await forceDice(request, room, [2, 3]);
 	await (await activeOf(pages)).getByRole("button", { name: "Lähde hankeen" }).click();
 	await second.getByRole("button", { name: "En ota" }).click();
 	await expect.poll(() => activeOf(pages).then(page => page === first)).toBe(true);
-	await expect(first.locator(".turn")).toContainText("Vuoron alussa paloi 1 soihtu.");
-	await expect(first.locator(".throw")).toContainText("−1");
-	await expect(first.locator(".throw")).toContainText("1–5");
+	await expect(first.locator(".turn")).not.toContainText("paloi");
+	await expect(first.locator(".throw")).toContainText("2–6");
 	await expect(first.getByRole("region", { name: "Kuormasi" })).toContainText("soihtua jokaisen vuoron alussa");
-	await expect(first.getByRole("meter", { name: "Soihtuja" })).toHaveAttribute("aria-valuenow", "24");
+	await expect(first.getByRole("meter", { name: "Soihtuja" })).toHaveAttribute("aria-valuenow", "25");
 	await forceDice(request, room, [3, 3]);
 	await first.getByRole("button", { name: "Nyt käännytään kämpälle!" }).click();
 	for (const page of pages) { await expect(page.locator(".caption")).toContainText(`${name} toi kämpälle: 1 kulta.`); }
+});
+
+test("a second piece of gold costs a torch and a step, and the next expedition brings a beanie", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino"), await join(browser, room, "Eero")];
+	await startGame(pages);
+	for (const name of ["Lähde hankeen", "Lähde hankeen", "Syvemmälle!", "Syvemmälle!"]) {
+		const page = await activeOf(pages);
+		await forceDice(request, room, [3, 3]);
+		await page.getByRole("button", { name }).click();
+		const take = page.getByRole("button", { name: "Ota kulta" });
+		if (name === "Syvemmälle!") { await expect(take).toContainText("joka vuoro −1 soihtu ja −1 askel"); }
+		await take.click();
+		await expect(take).toHaveCount(0);
+	}
+	const page = await activeOf(pages);
+	await expect(page.locator(".turn")).toContainText("Vuoron alussa paloi 1 soihtu.");
+	await expect(page.locator(".throw")).toContainText("1–5");
+	await expect(page.getByRole("meter", { name: "Soihtuja" })).toHaveAttribute("aria-valuenow", "24");
+	await expect(page.locator(".trail__hat")).toHaveCount(0);
+
+	await expect(async function () {
+		for (const each of pages) {
+			const homewards = each.locator(".turn--mine").getByRole("button", { name: /kämpälle|^En ota|^Pidän/ });
+			if (await homewards.count() === 0) { continue; }
+			await forceDice(request, room, [3, 3]);
+			await homewards.first().click({ timeout: 1000 });
+		}
+		await expect(pages[0]!.getByRole("heading", { name: "Retki 1 on ohi" })).toBeVisible({ timeout: 300 });
+	}).toPass({ timeout: 25000 });
+	for (const each of pages) { await each.getByRole("dialog").getByRole("button", { name: "Jatketaan" }).click(); }
+	for (const each of pages) {
+		await expect(each.locator(".camp__status").getByRole("img", { name: "Pipa: +1 askel joka heittoon." })).toBeVisible();
+		await expect(each.locator(".trail__hat")).toHaveCount(2);
+		await expect(each.locator(".throw")).toContainText("3–7");
+	}
 });
 
 /** Both players dig deeper and take whatever they can, until the torches are out. */

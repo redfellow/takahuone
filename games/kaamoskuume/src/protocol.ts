@@ -3,13 +3,15 @@ import type { RoomAction as KitRoomAction, RoomView as KitRoomView } from "@taka
 import type { GameAction } from "./rules/index";
 import type { PublicMatch } from "./rules/view";
 
-const piece = z.number().int().min(0).max(31);
+/** The longest trail, for six players, has this much gold. */
+const MOST_GOLD = 64;
+const piece = z.number().int().min(0).max(MOST_GOLD - 1);
 export const gameActionSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("roll"), turnBack: z.boolean() }),
 	z.object({ type: z.literal("take") }),
 	z.object({ type: z.literal("drop"), piece }),
 	z.object({ type: z.literal("leave") }),
-	z.object({ type: z.literal("bury"), order: z.array(piece).max(32) })
+	z.object({ type: z.literal("bury"), order: z.array(piece).max(MOST_GOLD) })
 ]);
 /** The group's own characters, named as their pictures in `public/heads`. */
 export const CHARACTERS = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;

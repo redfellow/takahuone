@@ -24,7 +24,7 @@ Three facts about the kit shape the design:
 
 ### The numbers live in one object that the match carries
 
-`RULES` holds the torches, expeditions, dice faces, levels, values and stash size. A match stores the object it started with, and the engine reads only that copy. A later variant then changes numbers without touching the engine, and a match saved before the change still finishes under its own rules.
+`RULES` holds the torches, expeditions, dice faces, levels, values, stash size, pocket and gear for two players, and `rulesFor` adds what a bigger group brings. A match stores the object it started with, and the engine reads only that copy. A later variant then changes numbers without touching the engine, and a match saved before the change still finishes under its own rules.
 
 *Alternative:* module constants. Rejected because the user already plans rule changes.
 
@@ -62,6 +62,18 @@ The computer's action is chosen by a function that takes the public view and the
 
 *Alternative:* an exact chance of getting home. Rejected because it depends on what the others pick up, so an exact number would promise too much.
 
+### Kinder than the rulebook, on purpose
+
+Playing showed that three pieces of gold almost never came home. A simulation of a player who turns back with the third piece, dug up from space 5 on, gave 3–7% with one computer opponent, because the load slows the walk and burns the light at once. Four or more pieces never came home. Three changes fix it together:
+
+- **The first piece fits in the pocket** and costs nothing. This moves the cliff by one piece.
+- **Gear** adds a step to each roll on the second expedition and two on the third, so daring grows during a match.
+- **Each player after the second** adds eight pieces of gold and five torches. Everyone burns the same torches, so a longer trail alone did not help six players, and 32 pieces ran out before their last expedition.
+
+The same player then brings three pieces home 71%, 95% and 98% of the time with two at the table, and 28%, 68% and 73% with six. A fourth piece is the new gamble: 1%, 3% and 15%.
+
+*Alternatives:* more torches or gear alone. 35 torches left a deep trip with three pieces near 0%, and gear alone did nothing for the first expedition. A trail in two directions was put off, because the camera, the overview and the burial all assume one line.
+
 ### Pace of computer players
 
 `computers.delayMs` is optional in the contract. The order is: deployment setting, the game's own pace, 4300 ms. `apps/server` and `compose.yaml` currently always set 4300, which would override every game. Both must leave it unset by default, and the server must read an empty value as unset, because Compose passes one. This game uses 2200 ms, because a turn takes up to two actions and the roll is animated.
@@ -82,7 +94,7 @@ The name is Kaamoskuume. The user's rulebook and the first builds called the gam
 
 - [Hidden values leak through a new field] → The view is built from public facts, and a test searches every view in full matches.
 - [Waiting on a call with six players: a rough simulation gave about 90 turns per match] → A turn needs at most two taps, computer players act quickly, and animations stay under about two seconds.
-- [Two players hardly empty 25 torches: 4% of dives failed in the simulation, against 40–60% with three or more] → Allowed as the rulebook says. The number is in `RULES`, and playtests decide.
+- [The kinder rules may be too kind to big groups: computer players in a match of six are caught on 3% of their expeditions, and 13–18% in a match of two] → People take more risks than the computers. The numbers are in `RULES` and `rulesFor`, and playtests decide.
 - [An absent player can hold up the burial] → The host can skip it after the shared idle time.
 - [A match could last forever if nobody carries anything and nobody turns back] → Accepted: it needs every human to choose it, and the host can end the match. Computer players always turn back.
 - [The copied portraits add 0.7 MB] → Accepted for the trial, and removable when they move to the kit.

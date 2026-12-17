@@ -18,7 +18,7 @@ The trail SHALL run from the cabin on the left to its far end on the right, thro
 - **THEN** it zooms around the pointer, the page does not scroll, and a button returns the view to following the game
 
 ### Requirement: Day turns into night
-The light of the landscape SHALL follow the torches left: full daylight when an expedition starts, dusk at about half and night when they run out. Each prospector on the trail SHALL carry a torch that lights the snow around them, and its light SHALL shrink as the last torches burn. Prospectors, gold levels and marked spaces SHALL stay readable in every light.
+The light of the landscape SHALL follow the torches left: full daylight when an expedition starts, dusk at about half and night when they run out. Each prospector on the trail SHALL hold a torch in a mitten that lights the snow around them, and its light SHALL shrink as the last torches burn. Prospectors, gold levels and marked spaces SHALL stay readable in every light.
 
 #### Scenario: Few torches left
 - **WHEN** five of 25 torches are left
@@ -39,11 +39,22 @@ The table SHALL always show the number of torches left and the number of the exp
 - **THEN** the table tells everyone that this is the last turn before the wolves come
 
 ### Requirement: The cost of a load
-The table SHALL show the viewer what their load costs: the torches it burns at the start of each turn and the steps it takes from each roll. When they stand on gold, it SHALL show both costs as they would be after taking it. The throw SHALL be shown as a sum: the dice, less the load, make the steps.
+The table SHALL show the viewer what their load costs: the torches it burns at the start of each turn and the steps it takes from each roll. When they stand on gold, it SHALL show both costs as they would be after taking it. The throw SHALL be shown as a sum: the dice and the gear, less the load, make the steps. The viewer SHALL be told that the first piece costs nothing.
 
 #### Scenario: About to take a third piece
 - **WHEN** a player who carries two pieces stands on gold
-- **THEN** they see that each turn would burn three torches instead of two and each roll lose three steps instead of two
+- **THEN** they see that each turn would burn two torches instead of one and each roll lose two steps instead of one
+
+### Requirement: Gear is seen
+The prospectors on the trail SHALL wear the gear of the expedition, and the table SHALL show the gear and the steps it adds beside the number of the expedition. The lobby SHALL tell the torches and the gold of a match with the players seated now.
+
+#### Scenario: Second expedition
+- **WHEN** the second expedition starts
+- **THEN** every prospector wears a beanie and the throw shows one step more
+
+#### Scenario: A third player sits down
+- **WHEN** a third player takes a seat in the lobby
+- **THEN** the lobby tells of 30 torches and 40 pieces of gold
 
 ### Requirement: Burial shows its result
 A player who buries gold SHALL see the stashes it forms at the far end of the trail while they choose the order, and the results of the expedition SHALL list all new stashes.

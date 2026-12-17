@@ -1,6 +1,6 @@
 // What players and spectators may know. The view is built from public facts, never copied from the match, so a hidden value has no way in.
 import { achievements, type Award } from "./achievements";
-import { standings, type EndReason, type ExpeditionResult, type Gold, type LoggedEvent, type Match, type Piece, type Turn } from "./index";
+import { gearOf, standings, type EndReason, type ExpeditionResult, type Gold, type LoggedEvent, type Match, type Piece, type Turn } from "./index";
 
 /** A piece as everyone sees it: the levels of its gold. */
 export type PublicPiece = number[];
@@ -15,8 +15,12 @@ export interface PublicSeat {
 export interface PublicMatch {
 	id: string; startedAt: number; endedAt: number | null;
 	expedition: number; expeditions: number; torches: number; fullTorches: number;
-	/** The least and the most the dice can show together. */
+	/** The least and the most steps of a roll without a load: the dice and the gear together. */
 	rollRange: [number, number];
+	/** The steps that the gear of this expedition adds to each roll. */
+	gear: number;
+	/** How many pieces are carried for free. */
+	pocket: number;
 	trail: (PublicPiece | null)[];
 	/** Stashes laid so far while the caught players bury their gold. */
 	buried: PublicPiece[]; stashSize: number;
@@ -32,10 +36,12 @@ function levels(piece: Piece): PublicPiece { return piece.map(gold => gold.level
 
 export function publicView(match: Match): PublicMatch {
 	const ended = match.results.length;
+	const gear = gearOf(match);
 	return {
 		id: match.id, startedAt: match.startedAt, endedAt: match.endedAt,
 		expedition: match.expedition, expeditions: match.rules.expeditions, torches: match.torches, fullTorches: match.rules.torches,
-		rollRange: [Math.min(...match.rules.dieFaces) * match.rules.dice, Math.max(...match.rules.dieFaces) * match.rules.dice],
+		rollRange: [Math.min(...match.rules.dieFaces) * match.rules.dice + gear, Math.max(...match.rules.dieFaces) * match.rules.dice + gear],
+		gear, pocket: match.rules.pocket ?? 0,
 		trail: match.trail.map(space => space && levels(space)),
 		buried: match.ending?.buried.map(levels) ?? [], stashSize: match.rules.stashSize,
 		seats: match.seats.map(function ({ id, personId, name, removed, digger }) {

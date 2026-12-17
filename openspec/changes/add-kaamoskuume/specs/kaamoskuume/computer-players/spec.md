@@ -25,4 +25,4 @@ A computer player SHALL always make a legal choice. It SHALL weigh its distance 
 
 #### Scenario: Computers alone
 - **WHEN** computer players play whole matches with 2–6 seats
-- **THEN** every choice is legal and every match ends after its expeditions with all 32 gold pieces accounted for
+- **THEN** every choice is legal and every match ends after its expeditions with all gold pieces accounted for

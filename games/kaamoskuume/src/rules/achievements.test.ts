@@ -40,6 +40,7 @@ describe("achievements", function () {
 		expect(holders(match, "gravel")).toEqual(["s0"]);
 		expect(holders(match, "jackpot")).toEqual(["s1"]);
 		expect(holders(match, "lateBloomer")).toEqual(["s1"]);
+		expect(holders(ended([{}, {}]), "lateBloomer")).toEqual([]);
 	});
 	it("are not given before the match has been played to its end", function () {
 		const match = ended([{ tally: { farEnd: true } }, {}]);

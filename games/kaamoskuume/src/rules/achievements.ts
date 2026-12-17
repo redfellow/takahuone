@@ -55,6 +55,6 @@ export function achievements(match: Match): Award[] {
 	each("ballast", seat => tally(seat).dropped >= 3);
 	each("tourist", seat => tally(seat).emptyReturns > 0);
 	each("coward", seat => results(seat).length === match.rules.expeditions && results(seat).every(entry => entry.gold.length > 0));
-	each("lateBloomer", seat => match.winnerSeatIds.includes(seat.id) && match.results.length > 1 && results(seat).slice(0, -1).every(entry => entry.gold.length === 0));
+	each("lateBloomer", seat => match.winnerSeatIds.includes(seat.id) && match.results.length > 1 && results(seat).at(-1)!.gold.length > 0 && results(seat).slice(0, -1).every(entry => entry.gold.length === 0));
 	return awards;
 }

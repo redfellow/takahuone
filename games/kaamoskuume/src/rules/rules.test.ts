@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyAction, createMatch, endMatch, isEnded, removeSeat, RULES, skipTurn, standings, walk, type GameAction, type Gold, type Match, type Piece } from "./index";
+import { applyAction, createMatch, endMatch, isEnded, removeSeat, RULES, rulesFor, skipTurn, standings, walk, type GameAction, type Gold, type Match, type Piece } from "./index";
 import { chooseAction } from "./computer";
 import { forecast, landings, stepRange } from "./forecast";
 import { publicView } from "./view";
@@ -38,11 +38,23 @@ function allGold(state: Match): Gold[] {
 function digger(state: Match, seat: number): Match["seats"][number]["digger"] { return state.seats[seat]!.digger; }
 
 describe("setup", function () {
-	it("lays 32 hidden gold pieces in level order, every value twice", function () {
-		const state = match(4);
+	it("lays 32 hidden gold pieces in level order for two, every value twice", function () {
+		const state = match(2);
 		expect(state.trail.map(space => space![0]!.level)).toEqual([1, 2, 3, 4].flatMap(level => Array<number>(8).fill(level)));
 		const values = allGold(state).map(piece => piece.value).sort((a, b) => a - b);
 		expect(values).toEqual(Array.from({ length: 32 }, (_, index) => index >> 1));
+	});
+	it("brings 8 more gold pieces and 5 more torches for each player after the second", function () {
+		for (let count = 2; count <= 6; count++) {
+			const state = match(count);
+			expect(state.torches).toBe(15 + 5 * count);
+			for (const level of [1, 2, 3, 4]) {
+				const values = allGold(state).filter(piece => piece.level === level).map(piece => piece.value);
+				expect(values).toHaveLength(4 + 2 * count);
+				expect(values.reduce((sum, value) => sum + value, 0) / values.length).toBe(level * 4 - 2.5);
+			}
+			expect(state.trail.map(space => space![0]!.level)).toEqual([1, 2, 3, 4].flatMap(level => Array<number>(4 + 2 * count).fill(level)));
+		}
 	});
 	it("shuffles each level and chooses the first player at random", function () {
 		expect(match(2, 1).trail).not.toEqual(match(2, 2).trail);
@@ -51,7 +63,7 @@ describe("setup", function () {
 	});
 	it("starts with full torches and everyone in the cabin", function () {
 		const state = match(3);
-		expect(state).toMatchObject({ expedition: 1, torches: 25 });
+		expect(state).toMatchObject({ expedition: 1, torches: 30 });
 		expect(state.seats.every(seat => seat.digger.place === null && !seat.digger.turned && seat.digger.load.length === 0)).toBe(true);
 	});
 	it("needs 2–6 different players", function () {
@@ -62,18 +74,23 @@ describe("setup", function () {
 });
 
 describe("torches", function () {
-	it("burn at the start of a turn by the pieces carried", function () {
+	it("burn at the start of a turn by the pieces carried, less the one in the pocket", function () {
 		const state = match();
 		state.torches = 10;
 		put(state, 1, 5, [gold(1), gold(2), gold(1)]);
 		const next = act(act(state, { type: "roll", turnBack: false }, 1, 1), { type: "leave" });
 		expect(next.turn).toMatchObject({ seatId: "s1", phase: "roll" });
-		expect(next.torches).toBe(7);
-		expect(next.log.at(-1)).toMatchObject({ type: "turn", burnt: 3, torches: 7 });
+		expect(next.torches).toBe(8);
+		expect(next.log.at(-1)).toMatchObject({ type: "turn", burnt: 2, torches: 8 });
+	});
+	it("do not burn for a single piece", function () {
+		const state = match();
+		put(state, 1, 5, [gold(4)]);
+		expect(act(act(state, { type: "roll", turnBack: false }, 1, 1), { type: "leave" }).torches).toBe(25);
 	});
 	it("do not fall below 0, and the turn that empties them is the last", function () {
 		const state = match();
-		state.torches = 2;
+		state.torches = 1;
 		put(state, 1, 5, [gold(1), gold(1), gold(1)]);
 		const last = act(act(state, { type: "roll", turnBack: false }, 1, 1), { type: "leave" });
 		expect(last.torches).toBe(0);
@@ -100,10 +117,32 @@ describe("moving", function () {
 		expect(() => act(turned, { type: "roll", turnBack: true }, 1, 1)).toThrow("jo kääntynyt");
 		expect(digger(act(turned, { type: "roll", turnBack: false }, 1, 1), 0).place).toBe(5);
 	});
-	it("subtracts the load from the roll", function () {
+	it("subtracts the load from the roll, but not the piece in the pocket", function () {
 		const state = match();
 		put(state, 0, 4, [gold(1), gold(1), gold(1)]);
-		expect(digger(act(state, { type: "roll", turnBack: false }, 1, 3), 0).place).toBe(5);
+		const next = act(state, { type: "roll", turnBack: false }, 1, 3);
+		expect(digger(next, 0).place).toBe(6);
+		expect(next.log.findLast(event => event.type === "roll")).toMatchObject({ load: 2, gear: 0 });
+		put(state, 0, 4, [gold(4)]);
+		expect(digger(act(state, { type: "roll", turnBack: false }, 1, 3), 0).place).toBe(8);
+	});
+	it("goes one step further with a beanie and two with snowshoes as well", function () {
+		const state = match();
+		put(state, 0, 4, [gold(1), gold(1)]);
+		for (const [expedition, place] of [[1, 5], [2, 6], [3, 7]] as const) {
+			state.expedition = expedition;
+			expect(digger(act(state, { type: "roll", turnBack: false }, 1, 1), 0).place).toBe(place);
+		}
+	});
+	it("keeps the old costs in a match saved before the pocket and the gear", function () {
+		const { torches, expeditions, dieFaces, dice: count, levels, stashSize } = RULES;
+		const state = createMatch("old", people(2), () => 0, 0, { torches, expeditions, dieFaces, dice: count, levels, stashSize });
+		state.expedition = 3;
+		put(state, 0, 4, [gold(1), gold(1), gold(1)]); put(state, 1, 9, [gold(1)]);
+		const next = act(state, { type: "roll", turnBack: false }, 1, 3);
+		expect(digger(next, 0).place).toBe(5);
+		expect(act(next, { type: "leave" }).torches).toBe(24);
+		expect(stepRange(publicView(state), 3)).toEqual([0, 3]);
 	});
 	it("lets a player too heavy to move still dig", function () {
 		const state = match();
@@ -153,7 +192,7 @@ describe("digging", function () {
 		const state = match();
 		put(state, 0, 4, [gold(1), gold(3), gold(2)]);
 		state.trail[5] = null;
-		const there = act(state, { type: "roll", turnBack: false }, 1, 3);
+		const there = act(state, { type: "roll", turnBack: false }, 1, 2);
 		expect(() => act(there, { type: "take" })).toThrow("ei ole kultaa");
 		expect(() => act(there, { type: "drop", piece: 3 })).toThrow("tätä kultaa");
 		const next = act(there, { type: "drop", piece: 1 });
@@ -248,9 +287,9 @@ describe("the end of an expedition", function () {
 		put(state, 0, 0, [gold(4, 15)], true); digger(state, 1).back = true;
 		expect(act(state, { type: "roll", turnBack: false }, 3, 3)).toMatchObject({ endReason: "finished", expedition: 1 });
 	});
-	it("makes a stash cost one torch and one step", function () {
+	it("makes a stash cost as much as a single piece", function () {
 		const state = match();
-		put(state, 1, 4, [[...gold(1), ...gold(1), ...gold(1)]]);
+		put(state, 1, 4, [gold(2), [...gold(1), ...gold(1), ...gold(1)]]);
 		const next = act(act(state, { type: "roll", turnBack: false }, 1, 1), { type: "leave" });
 		expect(next.torches).toBe(24);
 		expect(digger(act(next, { type: "roll", turnBack: false }, 1, 2), 1).place).toBe(6);
@@ -324,14 +363,17 @@ describe("advice", function () {
 		const view = publicView(state);
 		const seat = view.seats[0]!;
 		expect(stepRange(view, 0)).toEqual([2, 6]);
-		expect(stepRange(view, 3)).toEqual([0, 3]);
+		expect(stepRange(view, 1)).toEqual([2, 6]);
+		expect(stepRange(view, 3)).toEqual([0, 4]);
 		expect(stepRange(view, 7)).toEqual([0, 0]);
-		expect(landings(view, seat, false)).toEqual([3, 4, 6, 7]);
+		expect(landings(view, seat, false)).toEqual([3, 4, 6, 7, 8]);
 		expect(landings(view, seat, true)).toEqual([3, 2, 0, null]);
+		state.expedition = 3;
+		expect(stepRange(publicView(state), 3)).toEqual([2, 6]);
 	});
 	it("warns when the torches are likely to run out on the way home", function () {
 		const state = match();
-		put(state, 0, 15, [gold(1), gold(1)]); put(state, 1, 4, [gold(1)]);
+		put(state, 0, 15, [gold(1), gold(1), gold(1)]); put(state, 1, 4, [gold(1), gold(1)]);
 		state.torches = 24;
 		expect(forecast(publicView(state), publicView(state).seats[0]!)).toEqual({ distance: 16, turns: 8, rounds: 9, late: false });
 		state.torches = 6;
@@ -364,7 +406,7 @@ describe("whole matches", function () {
 			while (!isEnded(state) && actions < 5000) {
 				const actionsNow = legalActions(state);
 				state = applyAction(state, state.turn.seatId, actionsNow[Math.floor(random() * actionsNow.length)]!, random, ++actions);
-				if (!isEnded(state)) { expect(allGold(state)).toHaveLength(32); }
+				if (!isEnded(state)) { expect(allGold(state)).toHaveLength(rulesFor(state.seats.length).levels.flat().length); }
 				const view = publicView(state);
 				const revealed = state.results.flatMap(result => result.seats.flatMap(seat => seat.gold.map(piece => piece.value)));
 				expect(valuesIn({ ...view, results: [] }).sort()).toEqual(revealed.sort());

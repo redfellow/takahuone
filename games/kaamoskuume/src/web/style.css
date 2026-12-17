@@ -285,16 +285,23 @@
 	.trail__pin::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 16px; height: 18px; translate: -50% 0; background: #fff; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 	.trail__pin .prospector { --size: 76px; box-shadow: 0 0 0 3px #fff, 0 4px 10px rgb(6 10 30 / 0.6); }
 	.trail__digger--active .prospector { animation: kaamoskuume-glow 1.4s ease-in-out infinite alternate; }
-	.trail__torch { position: absolute; right: -26px; bottom: 0; width: 30px; height: 68px; background: url("/games/kaamoskuume/art/torch.webp") center bottom / contain no-repeat; filter: drop-shadow(0 0 10px #ff9d33); }
-	.trail__torch--out { background-image: url("/games/kaamoskuume/art/torch-out.webp"); filter: none; }
+	/* A mitten holds the torch at the coaster's edge, and the gear is worn on it. */
+	.trail__torch { position: absolute; right: -25px; top: 8px; width: 34px; height: 68px; background: url("/games/kaamoskuume/art/torch-held.webp") center / contain no-repeat; filter: drop-shadow(0 0 10px #ff9d33); }
+	.trail__torch--out { background-image: url("/games/kaamoskuume/art/torch-held-out.webp"); filter: none; }
+	.trail__hat { position: absolute; left: 50%; top: -38px; width: 68px; aspect-ratio: 4 / 3; translate: -50% 0; background: url("/games/kaamoskuume/art/pipa.webp") center / contain no-repeat; }
+	.trail__shoes { position: absolute; left: 50%; bottom: -14px; width: 78px; aspect-ratio: 2; translate: -50% 0; background: url("/games/kaamoskuume/art/lumikengat.webp") center / contain no-repeat; }
+	.trail__digger--shoes .trail__pin { bottom: 26px; }
+	.trail__digger--shoes .trail__pin::after { content: none; }
 	.trail__heading { position: absolute; left: 50%; top: -24px; width: 24px; height: 24px; margin-left: -12px; }
 	.trail__heading path { fill: #fff; stroke: #14203c; stroke-width: 1.2; stroke-linejoin: round; }
+	.trail__digger--hat .trail__heading { top: -64px; }
 	.trail__digger--turned .trail__heading { rotate: 180deg; }
 	.trail__digger--turned .trail__heading path { fill: var(--home); }
 	.trail__load { position: absolute; left: -8px; bottom: 14px; min-width: 1.5em; padding: 0 0.3em; border: 2px solid #14203c; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 1rem/1.4 var(--display); text-align: center; }
 
 	.trail__digger:has(.trail__remark) { z-index: 950 !important; }
 	.trail__remark { position: absolute; left: 50%; bottom: calc(100% + 34px); display: flex; align-items: center; gap: 8px; width: max-content; max-width: 250px; padding: 8px 14px; border: 2px solid #14203c; border-radius: 16px; background: #fff; box-shadow: 0 6px 16px rgb(6 10 30 / 0.45); color: #14203c; font-size: 21px; font-weight: 700; line-height: 1.2; translate: -50% 0; transform-origin: 50% 100%; animation: kaamoskuume-remark 4s ease-out both; }
+	.trail__digger--hat .trail__remark { bottom: calc(100% + 74px); }
 	.trail__remark::after { content: ""; position: absolute; left: 50%; top: 100%; width: 18px; height: 12px; translate: -50% -1px; background: #14203c; clip-path: polygon(0 0, 100% 0, 50% 100%); }
 	.trail__remark q { font-style: italic; }
 	.trail__remark .nugget { width: 50px; }
@@ -306,13 +313,13 @@
 	.trail__overview { position: relative; height: 30px; background: #0c1530; cursor: pointer; }
 	.trail__overview > * { position: absolute; }
 	.trail__shown { inset-block: 2px; border: 1.5px solid rgb(238 244 255 / 0.65); border-radius: 8px; background: rgb(238 244 255 / 0.1); }
-	.trail__dot { top: 50%; width: 8px; height: 8px; border-radius: 50%; translate: -50% -50%; background: var(--gold); }
+	.trail__dot { top: 50%; width: min(8px, 75% / var(--spaces)); aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; background: var(--gold); }
 	.trail__dot--1 { --gold: #efe3c8; }
 	.trail__dot--2 { --gold: #ffd23e; }
 	.trail__dot--3 { --gold: #ff9a2e; }
 	.trail__dot--4 { --gold: #ff5a36; }
 	.trail__dot--pit { --gold: transparent; box-shadow: inset 0 0 0 1.5px rgb(219 232 247 / 0.4); }
-	.trail__dot--stash { --gold: #b06a2c; width: 12px; height: 12px; box-shadow: 0 0 0 1.5px var(--accent); }
+	.trail__dot--stash { --gold: #b06a2c; width: min(12px, 100% / var(--spaces)); box-shadow: 0 0 0 1.5px var(--accent); }
 	.trail__mini { top: 3px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; translate: -50% 0; }
 
 	.caption { min-height: 2.9em; margin: 0; padding: 0.4rem 0.8rem; border-radius: var(--radius); background: rgb(10 17 39 / 0.85); }
@@ -340,6 +347,10 @@
 	.throw__part { display: grid; justify-items: center; color: var(--ink-muted); line-height: 1.1; }
 	.throw__part strong { font: 1.7rem/1.1 var(--display); white-space: nowrap; }
 	.throw__part small { font-size: 0.78rem; }
+	.gear { display: inline-flex; align-items: center; gap: 3px; }
+	.gear img { width: auto; height: 22px; }
+	.throw__part--gear strong { color: var(--home); }
+	.throw__part--gear .gear img { height: 16px; }
 	.throw__part--load strong { color: var(--danger); }
 	.throw__part--steps strong { color: var(--accent); }
 
@@ -486,6 +497,9 @@
 		.dice__die { width: 34px; height: 34px; }
 		.turn__choices .button--large { padding-inline: 0.5rem; font-size: 0.88rem; }
 		.logo > span { font-size: 0.85rem; }
+		/* In two rows the flames of a big group are still flames. */
+		.torches__flames { display: grid; grid: repeat(2, 17px) / auto-flow minmax(0, 1fr); gap: 1px; }
+		.torches__flame { height: 17px; }
 	}
 }
 

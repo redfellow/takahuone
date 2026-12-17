@@ -32,6 +32,8 @@
 - [x] 3.12 Put the painted landscape from `games/kaamoskuume/docs/visual-brief-board.md` in place; verify in day, dusk and night light on desktop and phone
 - [ ] 3.13 Replace the synthesized sounds with the recordings the user picks from `games/kaamoskuume/docs/audio-variants`; verify their volumes and the sound setting
 - [x] 3.14 Show the prospectors' comments as speech bubbles on the trail, with more lines for gold, and give the final standings the full width; verify with unit tests, in the browser tests and on desktop and phone
+- [x] 3.15 Let the first gold be free, add the beanie and the snowshoes for the later expeditions, and grow the trail and the torches with the group; verify with unit tests, including a match saved under the old rules, and by simulating matches against the computer players
+- [x] 3.16 Put the gear and the held torch from `games/kaamoskuume/docs/visual-brief-gear.md` on the prospectors; verify on desktop and phone, also with six players
 
 ## 4. Browser tests and deployment
 

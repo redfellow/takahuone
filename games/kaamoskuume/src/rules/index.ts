@@ -12,12 +12,36 @@ export interface Rules {
 	/** The gold values of each level, nearest the cabin first. */
 	readonly levels: readonly (readonly number[])[];
 	readonly stashSize: number;
+	/** How many pieces fit in the pocket, where they neither slow anyone down nor burn torches. Missing from matches saved before there were pockets. */
+	readonly pocket?: number;
+	/** The steps that the gear adds to each roll, by expedition. Missing from matches saved before there was gear. */
+	readonly gear?: readonly number[];
 }
+/** The rules for two players. */
 export const RULES: Rules = {
 	torches: 25, expeditions: 3, dieFaces: [1, 1, 2, 2, 3, 3], dice: 2,
 	levels: [[0, 0, 1, 1, 2, 2, 3, 3], [4, 4, 5, 5, 6, 6, 7, 7], [8, 8, 9, 9, 10, 10, 11, 11], [12, 12, 13, 13, 14, 14, 15, 15]],
-	stashSize: 3
+	stashSize: 3, pocket: 1, gear: [0, 1, 2]
 };
+/** What each player after the second brings along, so that a bigger group has enough light and gold. */
+const TORCHES_PER_EXTRA = 5;
+const GOLD_PER_EXTRA = 2;
+/** The rules for a group: each player after the second adds torches, and two pieces to every level, in turn its extreme and its middle values. */
+export function rulesFor(players: number): Rules {
+	const extra = Math.max(0, players - MIN_SEATS);
+	return {
+		...RULES, torches: RULES.torches + extra * TORCHES_PER_EXTRA,
+		levels: RULES.levels.map(function (values) {
+			const each = [...new Set(values)];
+			const added = Array.from({ length: extra * GOLD_PER_EXTRA }, (_, index) => [each[0]!, each[3]!, each[1]!, each[2]!][index % 4]!);
+			return [...values, ...added].sort((a, b) => a - b);
+		})
+	};
+}
+/** What a load costs, in torches each turn and in steps each roll: the pieces that do not fit in the pocket. */
+export function weightOf(pieces: number, pocket = 0): number { return Math.max(0, pieces - pocket); }
+/** The steps that the gear of this expedition adds to each roll. */
+export function gearOf(match: Match): number { return match.rules.gear?.[match.expedition - 1] ?? 0; }
 
 /** One gold piece. Its level is public and its value is hidden until the expedition that brings it home has ended. */
 export interface Gold { level: number; value: number }
@@ -34,9 +58,11 @@ export interface Turn { seatId: string; phase: Phase; lastActionAt: number }
 
 /** What everyone saw happen. Events hold levels but never hidden values. */
 export type GameEvent =
-	| { type: "expedition"; expedition: number }
+	/** `gear` is the steps that the gear adds to each roll; older events lack it. */
+	| { type: "expedition"; expedition: number; gear?: number }
 	| { type: "turn"; seatId: string; burnt: number; torches: number }
-	| { type: "roll"; seatId: string; dice: number[]; load: number; turned: boolean; from: number | null; path: (number | null)[] }
+	/** `load` is the steps that the gold costs, and `gear` those that the gear adds. */
+	| { type: "roll"; seatId: string; dice: number[]; load: number; gear?: number; turned: boolean; from: number | null; path: (number | null)[] }
 	| { type: "home"; seatId: string; pieces: number }
 	| { type: "take"; seatId: string; levels: number[] }
 	| { type: "drop"; seatId: string; levels: number[] }
@@ -107,7 +133,7 @@ function nextSeat(match: Match, fromSeatId: string, wanted: (seat: Seat) => bool
 	return null;
 }
 
-export function createMatch(id: string, people: readonly Person[], random: Random, now: number, rules: Rules = RULES): Match {
+export function createMatch(id: string, people: readonly Person[], random: Random, now: number, rules: Rules = rulesFor(people.length)): Match {
 	requireCondition(people.length >= MIN_SEATS && people.length <= MAX_SEATS, "Peliin tarvitaan 2–6 pelaajaa.");
 	requireCondition(new Set(people.map(person => person.id)).size === people.length, "Pelaajat eivät saa toistua.");
 	const starter = Math.min(people.length - 1, Math.floor(random() * people.length));
@@ -128,13 +154,13 @@ function startExpedition(match: Match, starterId: string, now: number): void {
 	match.torches = match.rules.torches;
 	match.lastBack = null;
 	for (const seat of match.seats) { seat.digger = freshDigger([...seat.digger.banked, []]); }
-	record(match, { type: "expedition", expedition: match.expedition });
+	record(match, { type: "expedition", expedition: match.expedition, gear: gearOf(match) });
 	const starter = seatById(match, starterId);
 	startTurn(match, starter.removed ? nextSeat(match, starterId, () => true)! : starter, now);
 }
 /** Passes the turn and burns the torches that the player's load costs. */
 function startTurn(match: Match, seat: Seat, now: number): void {
-	const burnt = Math.min(match.torches, seat.digger.load.length);
+	const burnt = Math.min(match.torches, weightOf(seat.digger.load.length, match.rules.pocket));
 	match.torches -= burnt;
 	tallyOf(seat).burnt += burnt;
 	match.turn = { seatId: seat.id, phase: "roll", lastActionAt: now };
@@ -183,9 +209,11 @@ function roll(match: Match, seat: Seat, turnBack: boolean, random: Random, now: 
 		digger.turned = true;
 	}
 	const dice = Array.from({ length: match.rules.dice }, () => rollDie(match.rules, random));
-	const steps = Math.max(0, dice.reduce((sum, die) => sum + die, 0) - digger.load.length);
+	const load = weightOf(digger.load.length, match.rules.pocket);
+	const gear = gearOf(match);
+	const steps = Math.max(0, dice.reduce((sum, die) => sum + die, 0) + gear - load);
 	const path = walk(digger.place, steps, digger.turned, takenSpaces(match, seat.id), match.trail.length);
-	record(match, { type: "roll", seatId: seat.id, dice, load: digger.load.length, turned: digger.turned, from: digger.place, path });
+	record(match, { type: "roll", seatId: seat.id, dice, load, gear, turned: digger.turned, from: digger.place, path });
 	const end = path.at(-1);
 	if (steps === 0) { tallyOf(seat).stuck++; }
 	if (end === match.trail.length - 1) { tallyOf(seat).farEnd = true; }

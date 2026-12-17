@@ -1,8 +1,9 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { forecast, stepRange } from "../rules/forecast";
-import { layOnto, type GameAction } from "../rules/index";
+import { layOnto, weightOf, type GameAction } from "../rules/index";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { asset } from "./assets";
+import { GearIcons } from "./Gear";
 import { Nugget } from "./Nugget";
 import type { Stage } from "./playback";
 import { FI } from "./strings.fi";
@@ -19,11 +20,13 @@ function Throw({ match, active, roll }: { match: PublicMatch; active: PublicSeat
 	const turnBegan = match.log.findLast(event => event.type === "turn" || event.type === "expedition")?.number ?? 0;
 	const thrown = roll && roll.key > turnBegan ? roll : null;
 	const load = match.log.findLast(event => event.type === "roll" && event.number === thrown?.key);
-	const weight = load?.type === "roll" ? load.load : active.load.length;
-	const [least, most] = stepRange(match, weight);
-	const steps = thrown ? `${Math.max(0, thrown.dice.reduce((sum, die) => sum + die, 0) - weight)}` : `${least}–${most}`;
-	return <div className="throw" role="img" aria-label={FI.table.throwSum(weight, thrown?.rolling ? "?" : steps)}>
+	const weight = load?.type === "roll" ? load.load : weightOf(active.load.length, match.pocket);
+	const gear = load?.type === "roll" ? load.gear ?? 0 : match.gear;
+	const [least, most] = stepRange(match, active.load.length);
+	const steps = thrown ? `${Math.max(0, thrown.dice.reduce((sum, die) => sum + die, 0) + gear - weight)}` : `${least}–${most}`;
+	return <div className="throw" role="img" aria-label={FI.table.throwSum(gear, weight, thrown?.rolling ? "?" : steps)}>
 		<Dice roll={roll} idle={!thrown} />
+		{gear > 0 && <span className="throw__part throw__part--gear"><strong>+{gear}</strong><GearIcons steps={gear} /></span>}
 		<span className={`throw__part${weight ? " throw__part--load" : ""}`}><strong>{weight ? `−${weight}` : "0"}</strong><small>{FI.table.loadWord}</small></span>
 		<span className="throw__part throw__part--steps"><strong>= {thrown?.rolling ? "?" : steps}</strong><small>{FI.table.stepsWord}</small></span>
 	</div>;
@@ -98,7 +101,7 @@ export function TurnPanel({ match, active, mine, watching, busy, roll, act, chil
 		{mine && phase === "dig" && <div className="turn__choices">
 			{here
 				? <>
-					<button type="button" className="button button--primary button--large" disabled={busy} onClick={() => act({ type: "take" })}><Nugget levels={here} /><span>{here.length > 1 ? FI.table.takeStash : FI.table.take}<small className="button__note">{FI.table.takeCost(active.load.length + 1)}</small></span></button>
+					<button type="button" className="button button--primary button--large" disabled={busy} onClick={() => act({ type: "take" })}><Nugget levels={here} /><span>{here.length > 1 ? FI.table.takeStash : FI.table.take}<small className="button__note">{FI.table.takeCost(weightOf(active.load.length + 1, match.pocket))}</small></span></button>
 					<button type="button" className="button button--large" disabled={busy} onClick={() => act({ type: "leave" })}>{FI.table.leave}</button>
 				</>
 				: <>

@@ -5,13 +5,13 @@ import { FI } from "./strings.fi";
 /** Turns log their events at a steady pace, so the number is scrambled; its plain remainder would pick the same line every time. */
 function pick(lines: readonly string[], number: number): string { return lines[(Math.imul(number, 2654435761) >>> 16) % lines.length]!; }
 function steps(event: Extract<LoggedEvent, { type: "roll" }>): string {
-	return FI.table.rollSum(event.dice, event.load, Math.max(0, event.dice.reduce((sum, die) => sum + die, 0) - event.load));
+	return FI.table.rollSum(event.dice, event.gear ?? 0, event.load, Math.max(0, event.dice.reduce((sum, die) => sum + die, 0) + (event.gear ?? 0) - event.load));
 }
 
 /** What happened in one line, or null for events that the table shows by itself. */
 export function describe(event: LoggedEvent, nameOf: (seatId: string) => string): string | null {
 	switch (event.type) {
-		case "expedition": return FI.events.expedition(event.expedition);
+		case "expedition": return FI.events.expedition(event.expedition, event.gear ?? 0);
 		case "roll": {
 			if (event.path.length === 0) { return FI.events.stuck(nameOf(event.seatId), steps(event)); }
 			return (event.turned ? FI.events.turnedRoll : FI.events.roll)(nameOf(event.seatId), steps(event));

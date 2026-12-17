@@ -22,7 +22,7 @@ const LISTEN_MS = 2800;
 function at({ x, y, scale }: Spot): CSSProperties { return { left: x, top: y, "--scale": scale, zIndex: Math.round(y) } as CSSProperties; }
 
 /** Trees, rocks and bushes, always in the same places. */
-const SCENERY: readonly { kind: string; spot: Spot }[] = Array.from({ length: 44 }, function (_, index) {
+const SCENERY: readonly { kind: string; spot: Spot }[] = Array.from({ length: 84 }, function (_, index) {
 	function random(salt: number): number { const value = Math.sin(index * 127.1 + salt * 311.7) * 43758.5453; return value - Math.floor(value); }
 	const front = index % 6 === 5;
 	const y = front ? 575 + random(1) * 40 : 300 + random(1) * 52;
@@ -41,9 +41,9 @@ function SpeechBubble({ remark }: { remark: Remark }): ReactElement | null {
 	return <span className="trail__remark" style={{ animationDuration: `${remarkMs(remark.line)}ms` }}>{remark.levels && <Nugget levels={remark.levels} />}<q>{remark.line}</q></span>;
 }
 
-interface DiggerProps { remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean }
+interface DiggerProps { /** The steps that the gear they wear adds to each roll. */ gear: number; remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean }
 /** A prospector on the trail. When the place changes, they hop there from where they stood. */
-function TrailDigger({ remark, seat, look, place, spot, active, mine, lit, reduced }: DiggerProps): ReactElement {
+function TrailDigger({ gear, remark, seat, look, place, spot, active, mine, lit, reduced }: DiggerProps): ReactElement {
 	const element = useRef<HTMLSpanElement>(null);
 	const last = useRef<{ place: number | null; spot: Spot } | null>(null);
 	useLayoutEffect(function () {
@@ -58,10 +58,12 @@ function TrailDigger({ remark, seat, look, place, spot, active, mine, lit, reduc
 			{ transform: "none" }
 		], { duration: STEP_MS, easing: "ease-in-out" });
 	});
-	const classes = ["trail__digger", place === null && "trail__digger--home", active && "trail__digger--active", mine && "trail__digger--mine", seat.turned && "trail__digger--turned"];
+	const classes = ["trail__digger", place === null && "trail__digger--home", active && "trail__digger--active", mine && "trail__digger--mine", seat.turned && "trail__digger--turned", gear > 0 && "trail__digger--hat", gear > 1 && "trail__digger--shoes"];
 	return <span className={classes.filter(Boolean).join(" ")} style={at(spot)} data-seat={seat.name} aria-hidden="true">
 		<span ref={element} className="trail__pin">
+			{gear > 1 && <i className="trail__shoes" />}
 			<Prospector look={look} />
+			{gear > 0 && <i className="trail__hat" />}
 			{place !== null && <i className={`trail__torch${lit ? "" : " trail__torch--out"}`} />}
 			{place !== null && <svg className="trail__heading" viewBox="0 0 10 10"><path d="M2 1l6 4-6 4z" /></svg>}
 			{place !== null && seat.load.length > 0 && <span className="trail__load">{seat.load.length}</span>}
@@ -242,7 +244,7 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 						{piece && (piece.length > 1 ? <StashDots levels={piece} /> : <Level level={piece[0]!} />)}
 					</div>;
 				})}
-				{seats.map(seat => <TrailDigger key={seat.id} remark={remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
+				{seats.map(seat => <TrailDigger key={seat.id} gear={match.gear} remark={remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
 			</div>
 			<div className="trail__controls" onPointerDown={event => event.stopPropagation()}>
 				{!following && <button type="button" className="button button--compact" onClick={function () { own.current = null; setFollowing(true); }}>{FI.table.followCamera}</button>}
@@ -251,7 +253,7 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 			</div>
 		</div>
 		{/* The whole trail in miniature: a click takes the camera there. */}
-		<div className="trail__overview" aria-hidden="true" onClick={function (event) { const box = event.currentTarget.getBoundingClientRect(); take({ ...current(), x: (event.clientX - box.left) / box.width * worldWidth(spaces) }); }}>
+		<div className="trail__overview" style={{ "--spaces": spaces } as CSSProperties} aria-hidden="true" onClick={function (event) { const box = event.currentTarget.getBoundingClientRect(); take({ ...current(), x: (event.clientX - box.left) / box.width * worldWidth(spaces) }); }}>
 			<span ref={shownPart} className="trail__shown" />
 			{match.trail.map((piece, place) => <i key={place} className={`trail__dot trail__dot--${!piece ? "pit" : piece.length > 1 ? "stash" : piece[0]!}`} style={{ left: `${trailSpot(place).x / worldWidth(spaces) * 100}%` }} />)}
 			{seats.map(seat => <b key={seat.id} className="trail__mini" style={{ left: `${spotOf(seat).x / worldWidth(spaces) * 100}%`, background: colourOf(lookOf(seat)) }} />)}

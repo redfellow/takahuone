@@ -1,8 +1,8 @@
 # Kaamoskuume
 
-A push-your-luck game for 2–6 prospectors. Everyone shares one cabin and one bundle of 25 torches. The more gold you carry, the slower you wade and the faster everyone's light runs out. When the torches are gone, the wolves come, and whoever is still out loses their load.
+A push-your-luck game for 2–6 prospectors. Everyone shares one cabin and one bundle of torches. The first piece of gold fits in the pocket, but the more you carry, the slower you wade and the faster everyone's light runs out. When the torches are gone, the wolves come, and whoever is still out loses their load.
 
-The rules follow the group's own Finnish rulebook, which adapts the structure of the board game Deep Sea Adventure by Jun and Goro Sasaki (Oink Games). The theme, the texts and the drawings are our own.
+The rules follow the group's own Finnish rulebook, softened after playing it. It adapts the structure of the board game Deep Sea Adventure by Jun and Goro Sasaki (Oink Games). The theme, the texts and the drawings are our own.
 
 ## How it is built
 
@@ -14,6 +14,6 @@ With `TAKAHUONE_TEST_DICE=1`, `POST /api/test/kaamos-dice {roomId, dice}` forces
 
 ## Sources
 
-- The paintings in `public/art` were made for this game with an image model, from `docs/visual-brief.md`. `public/art/SOURCES.md` has the prompt of each.
+- The paintings in `public/art` were made for this game with an image model, from the briefs in `docs`. `public/art/SOURCES.md` has the prompt of each.
 - The portraits in `public/heads` are the group's characters from [Vielä yhdet](../viela/README.md), and the same terms apply.
 - Some of the prospectors' comments bow to the film *Kummeli Kultakuume* (1997). None of them is a line from the film word for word.

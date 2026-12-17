@@ -2,7 +2,7 @@
 import type { ReactElement } from "react";
 import { gameRoom, type ControlProps, type TableProps } from "@takahuone/kit/web";
 import { CHARACTERS, type LobbyChoice, type LobbyView } from "../protocol";
-import type { GameAction } from "../rules/index";
+import { rulesFor, type GameAction } from "../rules/index";
 import type { PublicMatch } from "../rules/view";
 import { Prospector } from "./Prospector";
 import { roomSound } from "./sound";
@@ -33,10 +33,11 @@ function LobbyActions({ room, command, busy }: Controls): ReactElement | null {
 }
 
 /** There is nothing to choose about the table; its place tells what the expedition is made of. */
-function TableChoices(): ReactElement {
+function TableChoices({ room }: Controls): ReactElement {
+	const { expeditions, torches, levels } = rulesFor(room.members.filter(member => member.seated).length);
 	return <section className="supplies">
 		<h2 className="supplies__title">{FI.lobby.expeditionTitle}</h2>
-		<ul className="supplies__list">{FI.lobby.expeditionFacts.map(fact => <li key={fact}>{fact}</li>)}</ul>
+		<ul className="supplies__list">{FI.lobby.expeditionFacts(expeditions, torches, levels.flat().length).map(fact => <li key={fact}>{fact}</li>)}</ul>
 		<p className="fineprint">{FI.lobby.threeIsBetter}</p>
 	</section>;
 }

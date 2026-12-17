@@ -4,9 +4,10 @@ import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
 import type { TableProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, PlayerLook } from "../protocol";
 import { landings } from "../rules/forecast";
-import type { GameAction } from "../rules/index";
+import { weightOf, type GameAction } from "../rules/index";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { describe, journalLine, saying } from "./describe";
+import { GearIcons } from "./Gear";
 import { LoadPanel } from "./LoadPanel";
 import { Nugget } from "./Nugget";
 import { usePlayback } from "./playback";
@@ -34,8 +35,8 @@ function Caption({ match, nameOf }: { match: PublicMatch; nameOf: (seatId: strin
 	return <p className="caption" role="status">{event && <span>{describe(event, nameOf)}</span>} {quote && <q className="caption__quote">{quote}</q>}</p>;
 }
 
-interface PlayerProps { seat: PublicSeat; look: PlayerLook; active: boolean; mine: boolean; online: boolean; winner: boolean; ended: boolean; remove?: () => void; busy: boolean }
-function PlayerCard({ seat, look, active, mine, online, winner, ended, remove, busy }: PlayerProps): ReactElement {
+interface PlayerProps { seat: PublicSeat; /** The torches their load burns each turn. */ burns: number; look: PlayerLook; active: boolean; mine: boolean; online: boolean; winner: boolean; ended: boolean; remove?: () => void; busy: boolean }
+function PlayerCard({ seat, burns, look, active, mine, online, winner, ended, remove, busy }: PlayerProps): ReactElement {
 	const where = seat.removed ? FI.table.removed : ended ? "" : seat.back ? FI.table.safe : seat.place === null ? FI.table.inCabin : seat.turned ? FI.table.homeward : FI.table.outward;
 	return <li className={`digger${active ? " digger--active" : ""}${seat.removed ? " digger--removed" : ""}${winner ? " digger--winner" : ""}${mine ? " digger--mine" : ""}`} style={{ "--player-colour": colourOf(look) } as CSSProperties}>
 		<Prospector look={look} />
@@ -43,7 +44,7 @@ function PlayerCard({ seat, look, active, mine, online, winner, ended, remove, b
 		<strong className="digger__score">{FI.table.score(seat.score)}</strong>
 		{!seat.removed && !ended && <div className="digger__haul">
 			{seat.load.length > 0 && <span className="digger__load" role="img" aria-label={`${FI.table.carries(seat.load.length)}: ${seat.load.map(FI.piece).join(", ")}`}>{seat.load.map((piece, index) => <Nugget key={index} levels={piece} />)}</span>}
-			{seat.load.length > 0 && <small>{FI.table.burns(seat.load.length)}</small>}
+			{burns > 0 && <small>{FI.table.burns(burns)}</small>}
 			{seat.safe.length > 0 ? <small className="digger__safe">{FI.table.safeGold(seat.safe.length)}</small> : seat.load.length === 0 && !seat.back && <small>{FI.table.carries(0)}</small>}
 		</div>}
 		{remove && <button type="button" className="button button--danger button--compact" disabled={busy} onClick={remove}>{FI.table.remove(seat.name)}</button>}
@@ -84,7 +85,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 
 	return <main ref={camp} className={`camp${myTurn ? " camp--my-turn" : ""}${running ? "" : " camp--ended"}${shown.lastTurn ? " camp--last-turn" : ""}`} style={{ "--dark": running ? 1 - shown.torches / shown.fullTorches : 0 } as CSSProperties}>
 		<div className="camp__night" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-		{running && <div className="camp__status"><strong className="camp__expedition">{FI.table.expedition(shown.expedition, shown.expeditions)}</strong><TorchGauge left={shown.torches} full={shown.fullTorches} doomed={running ? carrier?.load.length ?? 0 : 0} burn={shown.log.findLast(event => event.type === "turn")} /></div>}
+		{running && <div className="camp__status"><strong className="camp__expedition">{FI.table.expedition(shown.expedition, shown.expeditions)}</strong>{shown.gear > 0 && <GearIcons steps={shown.gear} />}<TorchGauge left={shown.torches} full={shown.fullTorches} doomed={weightOf(carrier?.load.length ?? 0, shown.pocket)} burn={shown.log.findLast(event => event.type === "turn")} /></div>}
 		<div className="camp__trail">
 			{!running && <FinalStandings match={shown} lookOf={lookOf} host={host} busy={busy} rematch={() => void command({ kind: "rematch" })} lobby={() => void command({ kind: "lobby" })} />}
 			{running && <Trail match={shown} walker={stage.walker} lookOf={lookOf} mySeatId={mySeat?.id} reduced={reduced} reach={reach} />}
@@ -96,7 +97,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		<div className="camp__people">
 			{running && shown.turn.phase !== "bury" && carrier && !carrier.back && <LoadPanel match={shown} seat={carrier} mine={carrier.id === mySeat?.id} />}
 			{/* The final standings have everyone's points, unless the match was cut short. */}
-			{shown.ranking.length === 0 && <ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} ended={!running} busy={busy}
+			{shown.ranking.length === 0 && <ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} burns={weightOf(seat.load.length, shown.pocket)} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} ended={!running} busy={busy}
 				remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>}
 			<details className="journal"><summary>{FI.table.journal}</summary><ol className="journal__lines">{journal.map(entry => <li key={entry.number}>{entry.line}</li>)}</ol></details>
 		</div>
