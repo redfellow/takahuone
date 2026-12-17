@@ -21,7 +21,7 @@ export type LobbyChoice = z.infer<typeof lobbyChoiceSchema>;
 /** Bright enough to stand out from the snow at night. */
 export const PLAYER_COLOURS = ["hsl(6 78% 60%)", "hsl(42 90% 56%)", "hsl(108 46% 52%)", "hsl(184 62% 50%)", "hsl(214 80% 66%)", "hsl(276 58% 68%)", "hsl(328 68% 64%)", "hsl(28 46% 52%)"] as const;
 /** A player's look, as places in `PLAYER_COLOURS` and `CHARACTERS`. */
-export interface PlayerLook { colour: number; character: number }
+export interface PlayerLook { coasterId?: string; colour: number; character: number }
 /** The lobby as one person sees it: `looks` by member id, and the characters that person can still pick. */
 export interface LobbyView { looks: Readonly<Record<string, PlayerLook>>; characterChoices: readonly number[] }
 export type RoomView = KitRoomView<PublicMatch, LobbyView>;

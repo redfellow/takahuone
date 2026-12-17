@@ -22,7 +22,7 @@ function PlayerChoices({ room, command, busy }: Controls): ReactElement {
 			<legend>{FI.lobby.pickAvatar}</legend>
 			<div className="avatar-picker__choices">
 				{avatars.map(function (gentleman) {
-					const selected = gentleman === look.gentleman;
+					const selected = !look.coasterId && gentleman === look.gentleman;
 					return <button key={GENTLEMEN[gentleman]} type="button" className="button avatar-picker__choice" aria-pressed={selected} aria-label={FI.lobby.avatarChoice(gentleman + 1)}
 						disabled={busy} onClick={function () { if (!selected) { void command({ kind: "choice", choice: { kind: "set-avatar", gentleman } }); } }}>
 						<Coaster look={{ colour: look.colour, gentleman }} decorative />

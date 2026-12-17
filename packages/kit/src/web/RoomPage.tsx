@@ -13,9 +13,17 @@ import { useRoomSession, type RoomSession } from "./useRoomSession";
 interface Switching { failed: boolean; retry: () => void }
 
 /** Opens a room with its own game. Public appearance gives visitors the right logo even before join is acknowledged. */
-export function RoomPage({ games, roomId, name, info, returnToJoin }: { games: readonly [GameWeb, ...GameWeb[]]; roomId: string; name: string; info?: RoomInfo; returnToJoin: () => void }): ReactElement {
+export function RoomPage({ games, roomId, name, info, returnToJoin, onMatchFinished }: { games: readonly [GameWeb, ...GameWeb[]]; roomId: string; name: string; info?: RoomInfo; returnToJoin: () => void; onMatchFinished?: () => void }): ReactElement {
 	const session = useRoomSession(roomId, name);
 	const { state, error } = session;
+	const wasRunning = useRef(false);
+	const running = state?.running;
+	const hasMatch = state?.match != null;
+	useEffect(function () {
+		if (running === undefined) { return; }
+		if (!running && (wasRunning.current || hasMatch)) { onMatchFinished?.(); }
+		wasRunning.current = running;
+	}, [running, hasMatch, onMatchFinished]);
 	const known = state ? games.find(candidate => candidate.id === state.gameId) : undefined;
 	const [loaded, setLoaded] = useState<Readonly<Record<string, GameRoom>>>({});
 	const [failed, setFailed] = useState(false);

@@ -8,6 +8,7 @@ import Database from "better-sqlite3";
 import type { Reply } from "@takahuone/kit/protocol";
 import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
 import type { PlayerLook, RoomAction, RoomView } from "./protocol";
+import { createMatch, removeSeat } from "./rules/index";
 import { assignLook, viela } from "./server";
 
 interface Client { socket: Socket; state: RoomView | null; token: string; events: string[] }
@@ -731,5 +732,31 @@ describe("game modes", function () {
 		const second = await start(path);
 		const again = await connect(second.url, roomId, "A", a.token);
 		expect(again.state).toMatchObject({ gameId: "viela", hostId: before.hostId, match: before.match, lobby: { mode: "speed", batSignalBackground: true, looks: before.lobby.looks } });
+	});
+});
+
+describe("personal match results", function () {
+	const people = [{ id: "a", name: "A" }, { id: "b", name: "B" }];
+
+	it("records the finishing player as the winner", function () {
+		const match = createMatch("evening", people, () => 0, 0);
+		expect(viela.matchResult!(match)).toBeNull();
+		match.winnerSeatId = match.seats[0]!.id;
+		match.endReason = "won";
+		match.endedAt = 30;
+		expect(viela.matchResult!(match)).toEqual({
+			matchId: "evening",
+			endedAt: 30,
+			participants: [
+				{ personId: "a", name: "A", outcome: "win" },
+				{ personId: "b", name: "B", outcome: "loss" }
+			]
+		});
+	});
+
+	it("records removal and a match without a winner separately", function () {
+		const match = createMatch("evening", people, () => 0, 0);
+		const ended = removeSeat(match, match.seats[1]!.id, 30);
+		expect(viela.matchResult!(ended)?.participants.map(player => player.outcome)).toEqual(["unfinished", "left"]);
 	});
 });

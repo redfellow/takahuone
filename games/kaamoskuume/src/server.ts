@@ -1,6 +1,6 @@
 // Kaamoskuume as the kit's server sees it: the rules, the players' looks and the computer prospectors.
 import { requireCondition } from "@takahuone/kit";
-import type { ChoiceContext, GameServer } from "@takahuone/kit/server";
+import type { ChoiceContext, GameServer, MatchOutcome, MatchResult } from "@takahuone/kit/server";
 import { CHARACTERS, gameActionSchema, lobbyChoiceSchema, PLAYER_COLOURS, type LobbyChoice, type LobbyView, type PlayerLook } from "./protocol";
 import { chooseAction } from "./rules/computer";
 import { activeSeat, applyAction, createMatch, endMatch, isEnded, MAX_SEATS, MIN_SEATS, removeSeat, skipTurn, type GameAction, type Match } from "./rules/index";
@@ -46,6 +46,7 @@ function noticeOf(before: Match, after: Match): string | undefined {
 
 export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	id: "kaamoskuume",
+	profileLooks: CHARACTERS,
 	seats: { min: MIN_SEATS, max: MAX_SEATS },
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,
@@ -54,18 +55,30 @@ export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 
 	newLobby: () => ({ looks: {} }),
 	restoreLobby: stored => stored,
-	welcome: function (lobby, personId, members, seated) { lobby.looks[personId] = assignLook(lobby, members, seated); },
+	welcome: function (lobby, personId, members, seated, profileLook) {
+		const look = assignLook(lobby, members, seated);
+		const preferred = CHARACTERS.findIndex(id => id === profileLook?.builtin);
+		if (preferred >= 0 && !looksOf(lobby, seated).some(other => other.character === preferred)) { look.character = preferred; }
+		if (profileLook?.coasterId) { look.coasterId = profileLook.coasterId; }
+		lobby.looks[personId] = look;
+	},
 	seat: function (lobby, personId, members, seated) {
 		const others = seated.filter(id => id !== personId);
 		const look = lobby.looks[personId];
 		const clash = !look || looksOf(lobby, others).some(other => other.colour === look.colour || other.character === look.character);
-		if (clash) { lobby.looks[personId] = assignLook(lobby, members.filter(id => id !== personId), others); }
+		if (clash) {
+			const next = assignLook(lobby, members.filter(id => id !== personId), others);
+			if (look?.coasterId) { next.coasterId = look.coasterId; }
+			lobby.looks[personId] = next;
+		}
 	},
 	leave: function (lobby, personId) { delete lobby.looks[personId]; },
 	choose: function (lobby, choice, context) {
 		requireCondition(!context.playing && context.seated.includes(context.personId), "Valitse hahmo istumalla pöytään aulassa.");
 		requireCondition(characterChoices(lobby, context).includes(choice.character), "Toinen pelaaja valitsi jo tämän hahmon.");
-		lobby.looks[context.personId]!.character = choice.character;
+		const look = lobby.looks[context.personId]!;
+		look.character = choice.character;
+		delete look.coasterId;
 		return {};
 	},
 	readyKey: () => "kaamoskuume",
@@ -81,6 +94,17 @@ export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	seatsOf: match => match.seats,
 	activeSeat,
 	isEnded,
+	matchResult: function (match): MatchResult | null {
+		if (match.endedAt === null) { return null; }
+		const win = match.winnerSeatIds.length > 1 ? "shared-win" : "win";
+		const participants = match.seats.map(function (seat) {
+			let outcome: MatchOutcome = "unfinished";
+			if (seat.removed) { outcome = "left"; }
+			else if (match.endReason === "finished") { outcome = match.winnerSeatIds.includes(seat.id) ? win : "loss"; }
+			return { personId: seat.personId, name: seat.name, outcome };
+		});
+		return { matchId: match.id, endedAt: match.endedAt, participants };
+	},
 	lastActionAt: match => match.turn.lastActionAt,
 	removeSeat: function (match, seatId, _random, now) {
 		const next = removeSeat(match, seatId, now);

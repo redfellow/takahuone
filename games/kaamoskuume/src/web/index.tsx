@@ -2,6 +2,7 @@
 import { useEffect, useState, type ReactElement } from "react";
 import { gameWeb, HeaderBrand, Modal, SoundVolume, useNumberPreference, type JoinPageProps } from "@takahuone/kit/web";
 import { MAX_SEATS, MIN_SEATS } from "../rules/index";
+import { CHARACTERS } from "../protocol";
 import { asset } from "./assets";
 import { Nugget } from "./Nugget";
 import { roomSound } from "./sound";
@@ -44,6 +45,7 @@ function JoinPage({ name, setName, join, error }: JoinPageProps): ReactElement {
 
 export const kaamoskuume = gameWeb({
 	id: "kaamoskuume",
+	profileLooks: CHARACTERS.map(id => ({ id, image: asset(`heads/${id}.jpg`) })),
 	rootClass: "kaamoskuume",
 	documentTitle: FI.brand.documentTitle,
 	favicon: asset("art/favicon.png"),

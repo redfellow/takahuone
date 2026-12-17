@@ -7,14 +7,19 @@ import { randomInt, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { GameError, requireCondition, type Random } from "../index";
 import { commandSchema, createRoomSchema, joinSchema, SKIP_AFTER_MS, type Command, type GameOption, type OpenRoomView, type Reply, type RoomInfo, type RoomView, type VoteView } from "../protocol";
-import type { ChoiceContext, GameServer, MatchSeat, Step } from "./contract";
+import type { ChoiceContext, GameServer, MatchSeat, ProfileLook, Step } from "./contract";
 import { Store } from "./store";
+import type { OwnedResult, ResultOwner } from "./history-store";
+import { historyRoutes } from "./history";
+import { profileRoutes } from "./profile";
+import { accountRoutes, sameOrigin, type AccountOptions } from "./accounts";
 
-interface HumanMember { id: string; name: string; token: string; computer?: false }
+interface HumanMember { id: string; name: string; token: string; accountId?: string; guestId?: string; computer?: false }
 interface ComputerMember { id: string; name: string; computer: true }
 type Member = HumanMember | ComputerMember;
 interface Room {
 	id: string; gameId: string; revision: number; members: Member[]; seated: string[]; ready: string[]; hostId: string;
+	resultOwners?: Record<string, ResultOwner>;
 	countdownAt: number | null; match: unknown; open: boolean; notice: string; lastActivityAt: number;
 	waitingSeatId: string | null; vote: VoteView | null; promptAt: number | null;
 	/** Each game's own state in this room, by game: its settings and its players' looks. */
@@ -24,6 +29,7 @@ interface Room {
 }
 export interface Runtime { app: FastifyInstance; io: Server; store: Store; close: () => Promise<void> }
 export interface RuntimeOptions {
+	accounts?: AccountOptions;
 	countdownMs?: number;
 	/** Sets the pace of computer players in every game, in place of the games' own. */
 	computerDelayMs?: number;
@@ -54,8 +60,13 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	const io = new Server(app.server, { maxHttpBufferSize: 32768 });
 	const store = new Store(path);
 	const rooms = new Map<string, Room>();
+	const pendingResults = new WeakMap<Room, OwnedResult[]>();
 	const connections = new Map<string, Socket>();
 	const now = options.now ?? Date.now;
+	const accounts = accountRoutes(app, store.accounts, now, options.accounts);
+	historyRoutes(app, store.history, accounts, now);
+	profileRoutes(app, store.accounts, accounts, games);
+	const protectedSockets = new Map<Socket, string>();
 	const baseRandom = options.random ?? cryptoRandom;
 	const countdownMs = options.countdownMs ?? 5000;
 	const computerTimers = new Map<string, NodeJS.Timeout>();
@@ -121,7 +132,8 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	}
 	function save(room: Room, receipt?: { actor: string; commandId: string }): void {
 		room.revision++;
-		store.save(room.id, JSON.stringify(room), receipt);
+		store.save(room.id, JSON.stringify(room), receipt, pendingResults.get(room));
+		pendingResults.delete(room);
 		rooms.set(room.id, room);
 	}
 	function touch(room: Room): void { room.lastActivityAt = now(); }
@@ -140,7 +152,24 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		room.match = step.match;
 		if (step.notice !== undefined) { room.notice = step.notice; }
 		if (game.isEnded(step.match)) {
-			if (wasRunning || previous === null) { game.history?.record(lobbyOf(room), step.match); }
+			if (wasRunning || previous === null) {
+				game.history?.record(lobbyOf(room), step.match);
+				const result = game.matchResult?.(step.match);
+				const owners = room.resultOwners;
+				if (result && owners) {
+					const entries: OwnedResult[] = [];
+					for (const player of result.participants) {
+						const owner = owners[player.personId];
+						if (!owner?.accountId && !owner?.guestId) { continue; }
+						const opponents = result.participants.filter(other => other.personId !== player.personId).map(function (other) {
+							return { name: other.name, computer: owners[other.personId]?.computer === true };
+						});
+						entries.push({ owner, result: { matchId: result.matchId, gameId: game.id, endedAt: result.endedAt, outcome: player.outcome, opponents } });
+					}
+					pendingResults.set(room, entries);
+				}
+				delete room.resultOwners;
+			}
 			room.vote = null; room.waitingSeatId = null; room.promptAt = null;
 		}
 		else if (game.replacement && game.replacement.promptKey(step.match) !== previousPrompt) { room.promptAt = now(); }
@@ -193,10 +222,26 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		};
 	}
 	function broadcast(room: Room): void {
-		for (const member of room.members) { connections.get(member.id)?.emit("state", publicView(room, member.id)); }
+		for (const member of room.members) {
+			const socket = connections.get(member.id);
+			if (!socket) { continue; }
+			const owner = protectedSockets.get(socket);
+			if (!owner || accounts.session(socket.handshake.headers.cookie) === owner) { socket.emit("state", publicView(room, member.id)); }
+		}
+	}
+	function profileLook(member: Member | undefined, gameId: string): ProfileLook | undefined {
+		if (!member || member.computer || !member.accountId) { return undefined; }
+		const profile = store.accounts.profile(member.accountId);
+		const selected = profile?.looks[gameId];
+		return selected === "custom" ? { coasterId: profile?.coasterId ?? undefined } : { builtin: selected };
+	}
+	function resultOwner(member: Member): ResultOwner {
+		return member.computer ? { computer: true } : { accountId: member.accountId, guestId: member.guestId };
 	}
 	function startMatch(room: Room): void {
-		const people = room.seated.map(id => room.members.find(m => m.id === id)!).map(m => ({ id: m.id, name: m.name }));
+		const seated = room.seated.map(id => room.members.find(member => member.id === id)!);
+		const people = seated.map(member => ({ id: member.id, name: member.name }));
+		room.resultOwners = Object.fromEntries(seated.map(member => [member.id, resultOwner(member)]));
 		room.ready = []; room.countdownAt = null; room.match = null;
 		advance(room, gameOf(room).start(randomUUID(), people, lobbyOf(room), roomRandom(room.id), now()));
 	}
@@ -281,7 +326,9 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		if (vote.approvals.length >= majority) {
 			const person = room.members.find(member => member.id === vote.requesterId)!;
 			const old = game.seatsOf(room.match).find(seat => seat.id === vote.seatId)!;
-			advance(room, game.replacement.replace(room.match, old.id, { id: person.id, name: person.name }, now()));
+			const step = game.replacement.replace(room.match, old.id, { id: person.id, name: person.name }, now());
+			if (room.resultOwners) { room.resultOwners[person.id] ??= resultOwner(person); }
+			advance(room, step);
 			room.seated = room.seated.map(id => id === old.personId ? person.id : id);
 			room.waitingSeatId = null; room.vote = null; room.promptAt = now();
 			room.notice = `${person.name} otti pelaajan ${old.name} paikan.`;
@@ -347,7 +394,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		for (const id of before.filter(id => !members.includes(id))) { next.leave(lobby, id); }
 		const known = members.filter(id => before.includes(id));
 		for (const id of members.filter(id => !before.includes(id))) {
-			next.welcome(lobby, id, known, room.seated.filter(seated => known.includes(seated)));
+			next.welcome(lobby, id, known, room.seated.filter(seated => known.includes(seated)), profileLook(room.members.find(member => member.id === id), next.id));
 			known.push(id);
 		}
 		room.seated.forEach(function (id, index) { next.seat(lobby, id, members, room.seated.slice(0, index + 1)); });
@@ -450,7 +497,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			requireCondition(match !== null && (action.endRunning || !running(room)), "Peli on vielä kesken.");
 			requireCondition(isHost, "Vain isäntä voi palata aulaan.");
 			if (running(room)) { advance(room, game.end(match, now())); }
-			room.match = null; room.ready = []; room.countdownAt = null; room.promptAt = null;
+			room.match = null; delete room.resultOwners; room.ready = []; room.countdownAt = null; room.promptAt = null;
 			room.notice = game.notices.lobby;
 			return;
 		}
@@ -538,6 +585,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		});
 	}
 	io.on("connection", function (socket) {
+		const cookie = sameOrigin(socket.handshake) ? socket.handshake.headers.cookie : undefined;
 		let identity: { roomId: string; personId: string } | null = null;
 		let commands = 0;
 		let rateWindow = now();
@@ -555,21 +603,31 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 				requireCondition(existing, "Pöytää ei löytynyt. Tarkista kutsulinkki.");
 				const room = structuredClone(existing);
 				const normalizedName = normalizeName(data.name);
-				let member = data.token ? room.members.find((m): m is HumanMember => !m.computer && m.token === data.token) : undefined;
-				let reclaimed = false;
+				const accountId = accounts.session(cookie);
+				const guestId = accounts.guest(cookie);
+				let member = accountId ? room.members.find((m): m is HumanMember => !m.computer && m.accountId === accountId) : undefined;
+				let reclaimed = Boolean(member);
+				if (!member && data.token) {
+					member = room.members.find((m): m is HumanMember => !m.computer && !m.accountId && m.token === data.token);
+					if (member && accountId && (!member.guestId || member.guestId === guestId)) {
+						member.accountId = accountId;
+						member.token = randomUUID();
+					}
+				}
 				if (!member) {
 					const named = room.members.find(m => normalizeName(m.name) === normalizedName);
 					if (named) {
-						requireCondition(!named.computer && !online(named.id), "Nimi on jo käytössä.");
+						requireCondition(!named.computer && !named.accountId && !online(named.id), "Nimi on jo käytössä.");
 						member = named; member.token = randomUUID(); reclaimed = true;
 					}
 					else {
-						member = { id: randomUUID(), name: data.name, token: randomUUID() };
-						gameOf(room).welcome(lobbyOf(room), member.id, memberIds(room), room.seated);
+						member = { id: randomUUID(), name: data.name, token: randomUUID(), accountId };
+						gameOf(room).welcome(lobbyOf(room), member.id, memberIds(room), room.seated, profileLook(member, room.gameId));
 						room.members.push(member);
 						if (!running(room) && room.seated.length < gameOf(room).seats.max) { room.seated.push(member.id); room.countdownAt = null; }
 					}
 				}
+				member.guestId = member.accountId ? undefined : guestId;
 				if (!room.members.some(m => m.id === room.hostId && !m.computer)) { room.hostId = member.id; }
 				const seat = seatOf(room, member.id);
 				if (room.vote && (room.vote.voters.includes(member.id) || (seat && room.vote.seatId === seat.id))) { room.vote = null; }
@@ -583,6 +641,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 				connections.get(member.id)?.emit("replaced");
 				identity = { roomId: room.id, personId: member.id };
 				connections.set(member.id, socket);
+				if (member.accountId) { protectedSockets.set(socket, member.accountId); }
 				acknowledge({ ok: true, token: member.token }); broadcast(room); scheduleComputerTurn(room);
 			}
 			catch (error) { replyError(error, acknowledge); }
@@ -590,6 +649,8 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		socket.on("command", function (input: unknown, acknowledge: (reply: Reply) => void) {
 			if (typeof acknowledge !== "function") { return; }
 			try {
+				const protectedAccount = protectedSockets.get(socket);
+				requireCondition(!protectedAccount || accounts.session(cookie) === protectedAccount, "Kirjaudu uudelleen.");
 				requireCondition(identity && connections.get(identity.personId) === socket, "Paikkasi on käytössä toisella laitteella.");
 				if (now() - rateWindow > 1000) { rateWindow = now(); commands = 0; }
 				requireCondition(++commands <= 30, "Liian monta toimintoa. Odota hetki.");
@@ -629,6 +690,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			catch (error) { replyError(error, acknowledge); }
 		});
 		socket.on("disconnect", function () {
+			protectedSockets.delete(socket);
 			if (!identity || connections.get(identity.personId) !== socket) { return; }
 			connections.delete(identity.personId);
 			const original = rooms.get(identity.roomId);
@@ -645,7 +707,16 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			catch (error) { console.error(`takahuone: could not record a disconnect in room ${room.id}`, error); }
 		});
 	});
+	let pruneAfter = 0;
 	const timer = setInterval(function () {
+		if (now() >= pruneAfter) {
+			pruneAfter = now() + 60_000;
+			try { store.history.prune(now()); }
+			catch (error) { console.error("takahuone: could not prune guest history", error); }
+		}
+		for (const [socket, owner] of protectedSockets) {
+			if (accounts.session(socket.handshake.headers.cookie) !== owner) { socket.disconnect(); }
+		}
 		for (const original of [...rooms.values()]) {
 			try {
 				if (now() - original.lastActivityAt >= roomInactivityMs) { deleteRoom(original); continue; }

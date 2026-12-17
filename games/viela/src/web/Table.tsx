@@ -1,3 +1,4 @@
+import { CoasterImage } from "@takahuone/kit/web";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { animate } from "motion";
 import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type GameAction, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "../rules/index";
@@ -598,7 +599,7 @@ function TurnSizer({ blocking }: { blocking: boolean }): ReactElement {
 function WinnerBanner({ name, look }: { name: string; look: PlayerLook }): ReactElement {
 	const character = GENTLEMEN[look.gentleman] ?? GENTLEMEN[0];
 	return <section className="outcome--king" aria-labelledby="winner-name">
-		<img className="outcome__portrait" src={asset(`coasters/portraits/${character}.jpg`)} alt="" width="480" height="672" />
+		<CoasterImage className="outcome__portrait" coasterId={look.coasterId} fallback={asset(`coasters/portraits/${character}.jpg`)} alt="" width="480" height="672" />
 		<div className="outcome__winner" role="status">
 			<img className="outcome__crown" src={asset("art/outcome-king.svg")} alt="" width="48" height="40" />
 			<p>{FI.table.king}</p>

@@ -57,3 +57,28 @@ export interface RoomInfo { id: string; gameId: string; appearance?: unknown }
 export type Reply = { ok: true; token?: string } | { ok: false; error: string };
 /** Milliseconds of inactivity after which the host may skip an online player's turn. */
 export const SKIP_AFTER_MS = 60000;
+
+export const COASTER_UPLOAD = { minSide: 257, maxSide: 4096, byteLimit: 512_000 } as const;
+
+export interface PlayerProfile {
+	name: string;
+	looks: Record<string, string>;
+	coasterId: string | null;
+}
+
+export interface AccountState {
+	clientId: string | null;
+	profile: PlayerProfile | null;
+}
+
+export const matchOutcomeSchema = z.enum(["win", "shared-win", "loss", "unfinished", "left"]);
+export type MatchOutcome = z.infer<typeof matchOutcomeSchema>;
+export const personalResultSchema = z.object({
+	matchId: id,
+	gameId: id,
+	endedAt: z.number().int().nonnegative(),
+	outcome: matchOutcomeSchema,
+	opponents: z.array(z.object({ name: nameSchema, computer: z.boolean() }))
+});
+export type PersonalResult = z.infer<typeof personalResultSchema>;
+export interface GuestResult { id: string; receipt: string; result: PersonalResult }

@@ -17,7 +17,7 @@ function PlayerChoices({ room, command, busy }: Controls): ReactElement | null {
 	return <fieldset className="character-picker">
 		<legend>{FI.lobby.pickCharacter}</legend>
 		<div className="character-picker__choices">{room.lobby.characterChoices.map(function (character) {
-			const selected = character === look.character;
+			const selected = !look.coasterId && character === look.character;
 			return <button key={CHARACTERS[character]} type="button" className="character-picker__choice" aria-pressed={selected} aria-label={FI.lobby.characterChoice(character + 1)}
 				disabled={busy} onClick={function () { if (!selected) { void command({ kind: "choice", choice: { kind: "set-character", character } }); } }}>
 				<Prospector look={{ colour: look.colour, character }} />
