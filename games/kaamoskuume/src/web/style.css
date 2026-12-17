@@ -329,7 +329,7 @@
 	.trail__dot--4 { --gold: #ff5a36; }
 	.trail__dot--pit { --gold: transparent; box-shadow: inset 0 0 0 1.5px rgb(219 232 247 / 0.4); }
 	.trail__dot--stash { --gold: #b06a2c; width: min(12px, 100% / var(--spaces)); box-shadow: 0 0 0 1.5px var(--accent); }
-	.trail__mini { top: 3px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; translate: -50% 0; }
+	.trail__mini { top: 3px; width: 13px; height: 13px; border: 2px solid #fff; border-radius: 50%; translate: -50% 0; transition: left 0.22s ease-out; }
 
 	/* Lessons hang in the sky above the trail, beside its controls. */
 	.camp__view { position: relative; min-width: 0; }

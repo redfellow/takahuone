@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import type { LoggedEvent } from "../rules/index";
 import type { PublicMatch } from "../rules/view";
+import { hop, standing } from "./landscape";
 import { play, type SoundName } from "./sound";
 
 const ROLL_MS = 650;
 const READ_MS = 400;
-export const STEP_MS = 210;
 const TAKE_MS = 250;
 /** The torches of a turn go out one after another, and then the last one's smoke hangs for a moment. */
 export const BURN_MS = 260;
@@ -69,10 +69,13 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 				change({ roll: { dice: event.dice, rolling: false, key: event.number } });
 				await wait(READ_MS);
 				if (still()) { return; }
+				const slot = next.seats.findIndex(seat => seat.id === event.seatId);
+				let before = event.from;
 				for (const place of event.path) {
 					change({ walker: { seatId: event.seatId, place } });
+					await wait(hop(standing(before, slot), standing(place, slot)).ms);
 					sound("step");
-					await wait(STEP_MS);
+					before = place;
 				}
 			}
 			else if (event.type === "take") { sound("gold"); await wait(TAKE_MS); }

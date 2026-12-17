@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import type { PlayerLook } from "../protocol";
 import type { PublicMatch, PublicSeat } from "../rules/view";
-import { CABIN, darkness, daylight, follow, HORIZON, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Spot, type View } from "./landscape";
+import { CABIN, darkness, daylight, follow, glide, hop, HORIZON, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Glide, type Spot, type View } from "./landscape";
 import { asset } from "./assets";
 import { remarkOf, type Remark } from "./describe";
 import { Level, Nugget, StashDots } from "./Nugget";
-import { STEP_MS, type Stage } from "./playback";
+import type { Stage } from "./playback";
 import { colourOf, Prospector } from "./Prospector";
 import { FI } from "./strings.fi";
 
@@ -13,6 +13,10 @@ import { FI } from "./strings.fi";
 const LIGHT_SCALE = 0.25;
 const ZOOM_STEP = 1.35;
 const FLICKER_MS = 90;
+/** The part of a hop after which the feet are on the snow; the rest of it gives way under the weight. */
+const LANDED = 0.84;
+/** How quickly the camera catches up with the game and with the viewer's own hand, and the torchlight with its torch. */
+const PACE = { game: 4.5, hand: 24, light: 14 } as const;
 /** How many pixels sideways a pointer moves before it drags the view. A tap or a scroll past the landscape leaves the camera alone. */
 const DRAG_SLOP = 8;
 /** How long a comment stays above its prospector: time to notice it and to read it. */
@@ -45,23 +49,32 @@ function SpeechBubble({ remark }: { remark: Remark }): ReactElement | null {
 interface DiggerProps { /** How many torches their load burns right now. */ burnt: number; /** The steps that the gear they wear adds to each roll. */ gear: number; remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean }
 /** A prospector on the trail. When the place changes, they hop there from where they stood. */
 function TrailDigger({ burnt, gear, remark, seat, look, place, spot, active, mine, lit, reduced }: DiggerProps): ReactElement {
-	const element = useRef<HTMLSpanElement>(null);
+	const ground = useRef<HTMLSpanElement>(null);
+	const pin = useRef<HTMLSpanElement>(null);
 	const last = useRef<{ place: number | null; spot: Spot } | null>(null);
 	useLayoutEffect(function () {
 		const before = last.current;
 		last.current = { place, spot };
 		if (!before || before.place === place || reduced) { return; }
-		const x = before.spot.x - spot.x;
-		const y = before.spot.y - spot.y;
-		element.current!.animate([
-			{ transform: `translate(${x}px, ${y}px)` },
-			{ transform: `translate(${x / 2}px, ${y / 2 - 26}px) rotate(${x > 0 ? -7 : 7}deg)` },
-			{ transform: "none" }
-		], { duration: STEP_MS, easing: "ease-in-out" });
+		const { ms, height } = hop(before.spot, spot);
+		const lean = spot.x > before.spot.x ? 6 : -6;
+		// The way along the snow is measured in the landscape's units and the hop in the pin's own, which grow as the camera backs away.
+		// Both add to a hop that has not quite landed yet, so that steps follow each other without a jump.
+		ground.current!.animate([
+			{ translate: `${before.spot.x - spot.x}px ${before.spot.y - spot.y}px`, easing: "cubic-bezier(0.3, 0.1, 0.7, 0.9)" },
+			{ translate: "0 0", offset: LANDED },
+			{ translate: "0 0" }
+		], { duration: ms, composite: "add" });
+		pin.current!.animate([
+			{ transform: "translateY(0) rotate(0) scale(1, 1)", easing: "cubic-bezier(0.2, 0.6, 0.5, 1)" },
+			{ transform: `translateY(${-height}px) rotate(${lean}deg) scale(0.98, 1.03)`, offset: LANDED / 2, easing: "cubic-bezier(0.5, 0, 0.8, 0.4)" },
+			{ transform: "translateY(0) rotate(0) scale(1.06, 0.92)", offset: LANDED, easing: "ease-out" },
+			{ transform: "translateY(0) rotate(0) scale(1, 1)" }
+		], { duration: ms, composite: "add" });
 	});
 	const classes = ["trail__digger", place === null && "trail__digger--home", active && "trail__digger--active", mine && "trail__digger--mine", seat.turned && "trail__digger--turned", gear > 0 && "trail__digger--hat", gear > 1 && "trail__digger--shoes"];
-	return <span className={classes.filter(Boolean).join(" ")} style={at(spot)} data-seat={seat.name} aria-hidden="true">
-		<span ref={element} className="trail__pin">
+	return <span ref={ground} className={classes.filter(Boolean).join(" ")} style={at(spot)} data-seat={seat.name} aria-hidden="true">
+		<span ref={pin} className="trail__pin">
 			{gear > 1 && <i className="trail__shoes" />}
 			<Prospector look={look} />
 			{gear > 0 && <i className="trail__hat" />}
@@ -108,7 +121,7 @@ export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }:
 	const seats = match.seats.filter(seat => !seat.removed);
 	function placeOf(seat: PublicSeat): number | null { return walker?.seatId === seat.id ? walker.place : seat.place; }
 	const home = seats.filter(seat => placeOf(seat) === null);
-	function spotOf(seat: PublicSeat): Spot { return standing(placeOf(seat), home.indexOf(seat)); }
+	function spotOf(seat: PublicSeat): Spot { return standing(placeOf(seat), match.seats.indexOf(seat)); }
 	const spaces = match.trail.length;
 	const out = seats.filter(seat => placeOf(seat) !== null);
 	/** Comments made before the trail came into view are not repeated. */
@@ -131,8 +144,8 @@ export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }:
 	/** The camera the viewer has set by hand, or null while it follows the game. */
 	const own = useRef<Camera | null>(null);
 	const [following, setFollowing] = useState(true);
-	const now = useRef({ places: [] as (number | null)[], active: null as number | null, torches: [] as Spot[], left: 1, spaces, reduced });
-	now.current = { places: seats.map(placeOf), active: turn ? placeOf(turn) : null, torches: out.map(spotOf), left: match.torches / match.fullTorches, spaces, reduced };
+	const now = useRef({ places: [] as (number | null)[], active: null as number | null, torches: [] as { id: string; spot: Spot }[], left: 1, spaces, reduced });
+	now.current = { places: seats.map(placeOf), active: turn ? placeOf(turn) : null, torches: out.map(seat => ({ id: seat.id, spot: spotOf(seat) })), left: match.torches / match.fullTorches, spaces, reduced };
 
 	function view(): View { return { width: scene.current?.clientWidth || 1, height: scene.current?.clientHeight || 1 }; }
 	function take(next: Camera): void { own.current = settle(next, view(), now.current.spaces); setFollowing(false); }
@@ -145,31 +158,43 @@ export function Trail({ match, walker, burn, lookOf, mySeatId, reduced, reach }:
 		let drawn = 0;
 		let seen = "";
 		let left = now.current.left;
+		let speed = { x: 0, zoom: 0 };
+		/** Where each torch's light is now, by seat. It travels with the torch from space to space. */
+		let lights = new Map<string, Spot>();
 		function draw(time: number): void {
 			frame = requestAnimationFrame(draw);
 			const size = view();
 			const state = now.current;
 			const target = own.current ? settle(own.current, size, state.spaces) : follow(state.places, state.active, size, state.spaces);
 			const passed = Math.min(0.5, (time - drawn) / 1000);
-			const ease = state.reduced || !camera.current ? 1 : 1 - Math.exp(-passed * (own.current ? 14 : 3.2));
+			const still = state.reduced || !camera.current;
+			const pace = own.current ? PACE.hand : PACE.game;
 			const before = camera.current ?? target;
-			const next = { x: before.x + (target.x - before.x) * ease, zoom: before.zoom * (target.zoom / before.zoom) ** ease };
+			function move(from: Glide, to: number): Glide { return still ? { at: to, speed: 0 } : glide(from, to, pace, passed); }
+			const x = move({ at: before.x, speed: speed.x }, target.x);
+			const zoomed = move({ at: Math.log(before.zoom), speed: speed.zoom }, Math.log(target.zoom));
+			const next = { x: x.at, zoom: Math.exp(zoomed.at) };
+			const nextLights = new Map(state.torches.map(function ({ id, spot }): [string, Spot] {
+				const from = lights.get(id);
+				const ease = still || !from ? 1 : 1 - Math.exp(-passed * PACE.light);
+				return [id, from ? { ...spot, x: from.x + (spot.x - from.x) * ease, y: from.y + (spot.y - from.y) * ease } : spot];
+			}));
 			const nextLeft = Math.abs(state.left - left) < 0.002 || state.reduced ? state.left : left + (state.left - left) * Math.min(1, passed * 2.5);
-			const key = [next.x.toFixed(1), next.zoom.toFixed(4), nextLeft.toFixed(3), size.width, size.height, state.torches.map(spot => spot.x).join()].join("|");
+			const key = [next.x.toFixed(1), next.zoom.toFixed(4), nextLeft.toFixed(3), size.width, size.height, [...nextLights.values()].map(spot => spot.x.toFixed(1)).join()].join("|");
 			// A still scene only flickers, and with reduced motion it stands quite still.
 			if (key === seen && (state.reduced || time - drawn < FLICKER_MS)) { return; }
-			seen = key; drawn = time; camera.current = next; left = nextLeft;
-			const { left: x, top: y } = toScreen(next, size);
+			seen = key; drawn = time; camera.current = next; left = nextLeft; speed = { x: x.speed, zoom: zoomed.speed }; lights = nextLights;
+			const { left: shift, top: y } = toScreen(next, size);
 			const { day, night } = skies(left);
 			const style = element.style;
-			style.setProperty("--world", `translate(${x}px, ${y}px) scale(${next.zoom})`);
+			style.setProperty("--world", `translate(${shift}px, ${y}px) scale(${next.zoom})`);
 			style.setProperty("--zoom", `${next.zoom}`);
 			style.setProperty("--shift", `${-next.x * next.zoom}px`);
 			style.setProperty("--horizon", `${y + HORIZON * next.zoom}px`);
 			style.setProperty("--day", `${day}`);
 			style.setProperty("--night", `${night}`);
 			tint.current?.setAttribute("values", daylight(left).map((channel, row) => [0, 1, 2, 3, 4].map(column => column === row ? (channel / 255).toFixed(3) : 0).join(" ")).join(" ") + " 0 0 0 1 0");
-			if (light.current) { paintLight(light.current, size, next, left, state.torches, state.reduced ? 0 : time / 300); }
+			if (light.current) { paintLight(light.current, size, next, left, [...lights.values()], state.reduced ? 0 : time / 300); }
 			const width = worldWidth(state.spaces);
 			const from = Math.max(0, next.x - size.width / 2 / next.zoom) / width;
 			const to = Math.min(1, (next.x + size.width / 2 / next.zoom) / width);

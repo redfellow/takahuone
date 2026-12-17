@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daylight, follow, settle, toScreen, trailSpot, worldWidth, zoomAt, ZOOM } from "./landscape";
+import { daylight, follow, glide, hop, settle, standing, toScreen, trailSpot, worldWidth, zoomAt, ZOOM } from "./landscape";
 
 const WIDE = { width: 900, height: 450 };
 const PHONE = { width: 360, height: 380 };
@@ -25,6 +25,26 @@ describe("the landscape", function () {
 				for (const others of [[], [0], [spaces - 1]]) { expect(shows(follow([place, ...others], place, view, spaces), view, place)).toBe(true); }
 			}
 		}
+	});
+	it("takes a longer and higher hop over another prospector than to the next space", function () {
+		const next = hop(trailSpot(4), trailSpot(5));
+		const over = hop(trailSpot(4), trailSpot(6));
+		expect(over.ms).toBeGreaterThan(next.ms);
+		expect(over.height).toBeGreaterThan(next.height);
+		expect(hop(standing(null, 0), trailSpot(9)).ms).toBeLessThan(next.ms * 2);
+	});
+	it("glides after a moving target without jerks and without overshooting", function () {
+		let camera = { at: 0, speed: 0 };
+		let before = 0;
+		for (let frame = 0; frame < 400; frame++) {
+			camera = glide(camera, frame < 60 ? Math.ceil((frame + 1) / 15) * 118 : 472, 4.5, 1 / 60);
+			expect(Math.abs(camera.speed - before)).toBeLessThan(45);
+			expect(camera.at).toBeLessThanOrEqual(472);
+			before = camera.speed;
+		}
+		expect(camera.at).toBeCloseTo(472, 0);
+		// A long pause between two frames ends in the same place as many short ones.
+		expect(glide({ at: 0, speed: 0 }, 100, 4.5, 1).at).toBeCloseTo(Array.from({ length: 60 }).reduce<{ at: number; speed: number }>(now => glide(now, 100, 4.5, 1 / 60), { at: 0, speed: 0 }).at, 6);
 	});
 	it("keeps the point under the pointer still while zooming, within limits", function () {
 		const before = settle({ x: 2000, zoom: 0.6 }, WIDE, 32);
