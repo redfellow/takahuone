@@ -186,6 +186,8 @@ export const FI = {
 		spectatorsEmpty: "Ei katsojia vielä.",
 		computer: "Tietokone",
 		addComputer: "Lisää tietokonepelaaja",
+		pickCoaster: "Valitse lasinalusesi",
+		coasterChoice: (number: number) => `Lasinalunen ${number}`,
 		closeLobby: "Poista aula",
 		closeConfirm: "Poistetaanko aula pysyvästi? Kaikki pelaajat katkaistaan ja kutsulinkki lakkaa toimimasta.",
 		remove: "Poista",

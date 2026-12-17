@@ -1,17 +1,21 @@
-import { StrictMode, useEffect, useState, type ReactElement } from "react";
+import { StrictMode, useCallback, useEffect, useState, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
-import { nameSchema, type RoomInfo } from "@takahuone/kit/protocol";
-import { canResume, InternalLink, navigate, rememberName, RoomPage, roomName, usePathname } from "@takahuone/kit/web";
+import { nameSchema, type AccountState, type PlayerProfile, type RoomInfo } from "@takahuone/kit/protocol";
+import { canResume, InternalLink, navigate, rememberName, RoomPage, roomName, stored, usePathname } from "@takahuone/kit/web";
 import { GAMES, GAMES_BY_ID } from "./games";
 import { Landing } from "./Landing";
+import { Profile } from "./Profile";
+import { collectGuestHistory, initialAccount } from "./profile-api";
 import { FI } from "./strings.fi";
 import "@fontsource/alfa-slab-one/400.css";
 import "./style.css";
 
 type Lookup = { info: RoomInfo } | { error: string };
 
-function Invite({ roomId, enterImmediately }: { roomId: string; enterImmediately: boolean }): ReactElement {
-	const [name, setName] = useState(() => roomName(roomId));
+function collectResults(): void { void collectGuestHistory().catch(() => undefined); }
+
+function Invite({ roomId, enterImmediately, defaultName }: { roomId: string; enterImmediately: boolean; defaultName?: string }): ReactElement {
+	const [name, setName] = useState(() => stored(`takahuone:name:${roomId}`) || defaultName || roomName(roomId));
 	const [joined, setJoined] = useState(() => enterImmediately || canResume(roomId));
 	const [lookup, setLookup] = useState<Lookup | null>(null);
 	const [error, setError] = useState("");
@@ -46,13 +50,30 @@ function Invite({ roomId, enterImmediately }: { roomId: string; enterImmediately
 		const message = !lookup ? FI.landing.searchingRoom : "error" in lookup ? lookup.error : FI.error.gameUnavailable;
 		return <main className="front-status"><h1>{message}</h1><InternalLink className="front__button" href="/">{FI.landing.back}</InternalLink></main>;
 	}
-	if (joined) { return <RoomPage games={GAMES} roomId={roomId} name={name} info={info} returnToJoin={() => setJoined(false)} />; }
+	if (joined) { return <RoomPage games={GAMES} roomId={roomId} name={name} info={info} returnToJoin={() => setJoined(false)} onMatchFinished={collectResults} />; }
 	return <div className={web.rootClass}><web.JoinPage name={name} setName={setName} join={join} error={error} appearance={info?.appearance} /></div>;
 }
 
 function App(): ReactElement {
-	const roomId = usePathname().match(/^\/r\/([^/]+)/)?.[1] ?? "";
+	const pathname = usePathname();
+	const roomId = pathname.match(/^\/r\/([^/]+)/)?.[1] ?? "";
 	const [created, setCreated] = useState("");
+	const [account, setAccount] = useState<AccountState | null>(null);
+	const updateProfile = useCallback(function (profile: PlayerProfile | null) {
+		setAccount(previous => ({ clientId: previous?.clientId ?? null, profile }));
+	}, []);
+	useEffect(function () {
+		let active = true;
+		void initialAccount().then(function (value) { if (active) { setAccount(value); } });
+		return function () { active = false; };
+	}, []);
+	useEffect(function () {
+		if (!account) { return; }
+		collectResults();
+		const interval = window.setInterval(collectResults, 20_000);
+		window.addEventListener("focus", collectResults);
+		return function () { window.removeEventListener("focus", collectResults); window.clearInterval(interval); };
+	}, [account]);
 	useEffect(function () {
 		document.title = FI.brand.name;
 		const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -64,7 +85,9 @@ function App(): ReactElement {
 		setCreated(id);
 		navigate(`/r/${id}`);
 	}
-	return roomId ? <Invite key={roomId} roomId={roomId} enterImmediately={roomId === created} /> : <Landing onCreated={openCreatedRoom} />;
+	if (!account) { return <main className="front-status" aria-busy="true" />; }
+	if (pathname === "/profiili") { return <Profile account={account} onProfile={updateProfile} />; }
+	return roomId ? <Invite key={roomId} roomId={roomId} enterImmediately={roomId === created} defaultName={account.profile?.name} /> : <Landing onCreated={openCreatedRoom} defaultName={account.profile?.name} />;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

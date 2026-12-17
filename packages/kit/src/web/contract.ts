@@ -22,12 +22,19 @@ export interface TableProps<Match = unknown, Lobby = unknown, Action = unknown, 
 	/** Local clock offset to server time, in milliseconds. */
 	serverOffset: number;
 	askConfirmation: (question: string, accept: () => void) => void;
+	/** The viewer wants the game explained while it is played. Only a game with a `tutorial` needs it. */
+	tutorial: boolean;
+	stopTutorial: () => void;
 }
 
 /** A game's part of an open room. Everything else there, such as seats, readiness and the invite link, is the kit's. */
 export interface GameRoom<Match = unknown, Lobby = unknown, Action = unknown, Choice = unknown> {
 	readonly texts: { readonly heading: string; readonly lede: string; readonly countdown: string };
 	readonly footerCredit?: string;
+	/** The rules in a few lines, for the lobby. */
+	readonly quickRules?: readonly string[];
+	/** The game's table shows a tutorial when `tutorial` in its props is on. */
+	readonly tutorial?: boolean;
 	/** A member's picture beside their name in the lobby. */
 	readonly Badge: ComponentType<{ room: RoomView<Match, Lobby>; member: MemberView; size: "normal" | "small" }>;
 	/** Each player's own choices, under the list of players. */

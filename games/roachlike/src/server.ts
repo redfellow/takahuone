@@ -1,11 +1,13 @@
 import { GameError, requireCondition } from "@takahuone/kit";
-import type { GameServer } from "@takahuone/kit/server";
-import { gameActionSchema, lobbyChoiceSchema, PLAYER_ICON_COLOURS, PLAYER_ICON_SHAPES, ROACHLIKE_SEATS, type LobbyChoice, type LobbyView } from "./protocol";
+import type { ChoiceContext, GameServer, MatchOutcome, MatchResult } from "@takahuone/kit/server";
+import { gameActionSchema, lobbyChoiceSchema, PLAYER_COLOURS, PORTRAITS, ROACHLIKE_SEATS, type LobbyChoice, type LobbyView, type PlayerCoaster } from "./protocol";
 import {
 	applyAction, chooseComputerAction, chooseComputerPrediction, createMatch, DEFAULT_THEME, endMatch,
 	GameError as RulesError, getSeat, lastClaim, projectMatch, recap, removeSeat, replacePerson,
-	type GameAction, type Match
+	type GameAction, type Match, type Recap, type ThemeRef
 } from "./rules/index";
+
+interface Lobby { theme: ThemeRef; history: Recap[]; coasters: Record<string, PlayerCoaster> }
 
 const computerNames = ["🤖 Ruttunen", "🤖 Virtanen", "🤖 Servola", "🤖 Laakeri", "🤖 Raksutin", "🤖 Vieterä", "🤖 Koneisto", "🤖 Roottori"] as const;
 
@@ -20,37 +22,76 @@ function requiredSeat(match: Match): Match["seats"][number] {
 	const id = match.challenge ? lastClaim(match.challenge).receiverId : match.activeSeatId;
 	return match.seats.find(seat => seat.id === id)!;
 }
-function assignIcon(lobby: LobbyView, personId: string): void {
-	const taken = Object.values(lobby.icons);
-	const shapeUses = PLAYER_ICON_SHAPES.map(() => 0);
-	for (const icon of taken) { shapeUses[icon.shape]!++; }
-	const shape = shapeUses.indexOf(Math.min(...shapeUses));
-	const colourUses = PLAYER_ICON_COLOURS.map(() => 0);
-	const usedColours = new Set<number>();
-	for (const icon of taken) {
-		usedColours.add(icon.colour);
-		if (icon.shape === shape) { colourUses[icon.colour]!++; }
+/** The portraits in the order they are given out: those that are not also cards of Herrasmiespokeri come first. */
+const GIVEN = PORTRAITS.map((_, index) => (index + 8) % PORTRAITS.length);
+/** The least-used value of `values` that no seated player holds. */
+function pickFree(values: readonly number[], seated: readonly number[], all: readonly number[]): number {
+	const free = values.filter(value => !seated.includes(value));
+	const uses = free.map(value => all.filter(taken => taken === value).length);
+	return free[uses.indexOf(Math.min(...uses))]!;
+}
+function coastersOf(lobby: Lobby, people: readonly string[]): PlayerCoaster[] { return people.map(id => lobby.coasters[id]).filter(coaster => coaster !== undefined); }
+function assignCoaster(lobby: Lobby, members: readonly string[], seated: readonly string[]): PlayerCoaster {
+	const near = coastersOf(lobby, seated);
+	const all = coastersOf(lobby, members);
+	return {
+		portrait: pickFree(GIVEN, near.map(coaster => coaster.portrait), all.map(coaster => coaster.portrait)),
+		colour: pickFree(PLAYER_COLOURS.map((_, index) => index), near.map(coaster => coaster.colour), all.map(coaster => coaster.colour))
+	};
+}
+function portraitChoices(lobby: Lobby, { personId, seated, playing }: ChoiceContext): number[] {
+	if (playing || !seated.includes(personId)) { return []; }
+	const taken = coastersOf(lobby, seated.filter(id => id !== personId)).map(coaster => coaster.portrait);
+	return PORTRAITS.map((_, index) => index).filter(index => !taken.includes(index));
+}
+/** Rooms saved before players had coasters hold a drawn icon for each member instead. */
+function restoreLobby(stored: Lobby & { icons?: Record<string, unknown> }): Lobby {
+	const { icons, ...lobby } = stored;
+	if (!icons) { return lobby; }
+	const restored: Lobby = { ...lobby, coasters: {} };
+	for (const personId of Object.keys(icons)) {
+		const others = Object.keys(restored.coasters);
+		restored.coasters[personId] = assignCoaster(restored, others, others.slice(-(ROACHLIKE_SEATS.max - 1)));
 	}
-	const fewest = Math.min(...colourUses);
-	const unused = colourUses.findIndex((uses, colour) => uses === fewest && !usedColours.has(colour));
-	lobby.icons[personId] = { shape, colour: unused < 0 ? colourUses.indexOf(fewest) : unused };
+	return restored;
 }
 
-export const roachlike: GameServer<Match, LobbyView, GameAction, LobbyChoice> = {
+export const roachlike: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	id: "roachlike",
 	seats: ROACHLIKE_SEATS,
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,
-	ownChoices: new Set(),
+	ownChoices: new Set<LobbyChoice["kind"]>(["set-coaster"]),
 	notices: { welcome: "Tervetuloa pöytään.", lobby: "Uusi peli, samat huonot ystävät. Ilmoittaudu valmiiksi." },
-	newLobby: () => ({ theme: { ...DEFAULT_THEME }, history: [], icons: {} }),
-	restoreLobby: stored => stored,
-	welcome: assignIcon,
-	seat: function (lobby, personId) {
-		if (!lobby.icons[personId]) { assignIcon(lobby, personId); }
+	newLobby: () => ({ theme: { ...DEFAULT_THEME }, history: [], coasters: {} }),
+	restoreLobby,
+	welcome: function (lobby, personId, members, seated, profileLook) {
+		const coaster = assignCoaster(lobby, members, seated);
+		const preferred = PORTRAITS.findIndex(id => id === profileLook?.builtin);
+		if (preferred >= 0 && !coastersOf(lobby, seated).some(other => other.portrait === preferred)) { coaster.portrait = preferred; }
+		if (profileLook?.coasterId) { coaster.coasterId = profileLook.coasterId; }
+		lobby.coasters[personId] = coaster;
 	},
-	leave: function (lobby, personId) { delete lobby.icons[personId]; },
+	seat: function (lobby, personId, members, seated) {
+		const others = seated.filter(id => id !== personId);
+		const coaster = lobby.coasters[personId];
+		const clash = !coaster || coastersOf(lobby, others).some(other => other.portrait === coaster.portrait || other.colour === coaster.colour);
+		if (clash) {
+			const next = assignCoaster(lobby, members.filter(id => id !== personId), others);
+			if (coaster?.coasterId) { next.coasterId = coaster.coasterId; }
+			lobby.coasters[personId] = next;
+		}
+	},
+	leave: function (lobby, personId) { delete lobby.coasters[personId]; },
 	choose: function (lobby, choice, context, match) {
+		if (choice.kind === "set-coaster") {
+			requireCondition(!context.playing && context.seated.includes(context.personId), "Valitse lasinalunen istumalla pöytään aulassa.");
+			requireCondition(portraitChoices(lobby, context).includes(choice.portrait), "Toinen pelaaja valitsi jo tämän lasinalusen.");
+			const coaster = lobby.coasters[context.personId]!;
+			coaster.portrait = choice.portrait;
+			delete coaster.coasterId;
+			return {};
+		}
 		requireCondition(context.host && context.countdownAt === null, "Vain isäntä voi vaihtaa teemaa lähtölaskennan ulkopuolella.");
 		const theme = { id: choice.themeId, version: 1 };
 		lobby.theme = theme;
@@ -62,7 +103,7 @@ export const roachlike: GameServer<Match, LobbyView, GameAction, LobbyChoice> = 
 		};
 	},
 	readyKey: () => "roachlike", // Changing the look does not change the rules everyone agreed to.
-	viewLobby: lobby => lobby,
+	viewLobby: (lobby, viewer): LobbyView => ({ ...lobby, portraitChoices: portraitChoices(lobby, viewer) }),
 	publicAppearance: lobby => ({ theme: lobby.theme }),
 	start: (id, people, lobby, random, now) => ({ match: rules(() => createMatch(id, people, random, now, lobby.theme)), notice: "Kortit jaettu. Älä luota kehenkään." }),
 	apply: (match, seatId, action, _random, now) => ({ match: rules(() => applyAction(match, seatId, action, now)) }),
@@ -70,6 +111,17 @@ export const roachlike: GameServer<Match, LobbyView, GameAction, LobbyChoice> = 
 	seatsOf: match => match.seats,
 	activeSeat: requiredSeat,
 	isEnded: match => match.phase === "ended",
+	matchResult: function (match): MatchResult | null {
+		if (match.endedAt === null) { return null; }
+		const participants = match.people.map(function (person) {
+			const seat = match.seats.find(seat => !seat.removed && seat.personId === person.id);
+			let outcome: MatchOutcome = "unfinished";
+			if (!seat) { outcome = "left"; }
+			else if (match.loserSeatId !== null) { outcome = seat.id === match.loserSeatId ? "loss" : "win"; }
+			return { personId: person.id, name: seat?.name ?? person.name, outcome };
+		});
+		return { matchId: match.id, endedAt: match.endedAt, participants };
+	},
 	lastActionAt: match => match.startedAt, // Roachlike uses the replacement prompt clock, not the skip-turn clock.
 	removeSeat: function (match, seatId, random, now) {
 		if (match.seats.filter(seat => !seat.removed).length <= 3) { return { kind: "waiting" }; }

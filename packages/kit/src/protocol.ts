@@ -57,3 +57,34 @@ export interface RoomInfo { id: string; gameId: string; appearance?: unknown }
 export type Reply = { ok: true; token?: string } | { ok: false; error: string };
 /** Milliseconds of inactivity after which the host may skip an online player's turn. */
 export const SKIP_AFTER_MS = 60000;
+
+export const COASTER_UPLOAD = { minSide: 257, maxSide: 4096, byteLimit: 512_000 } as const;
+
+export const SHARED_PORTRAITS = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
+export const profileLookSchema = z.enum([...SHARED_PORTRAITS, "custom", ""]);
+export type ProfileLookChoice = z.infer<typeof profileLookSchema>;
+
+export interface PlayerProfile {
+	name: string;
+	look: ProfileLookChoice;
+	coasterId: string | null;
+}
+
+export interface AccountState {
+	clientId: string | null;
+	profile: PlayerProfile | null;
+}
+
+export const matchOutcomeSchema = z.enum(["win", "shared-win", "loss", "unfinished", "left"]);
+export type MatchOutcome = z.infer<typeof matchOutcomeSchema>;
+export const personalResultSchema = z.object({
+	matchId: id,
+	gameId: id,
+	endedAt: z.number().int().nonnegative(),
+	outcome: matchOutcomeSchema,
+	opponents: z.array(z.object({ name: nameSchema, computer: z.boolean() }))
+});
+export type PersonalResult = z.infer<typeof personalResultSchema>;
+export interface GameHistoryTally { gameId: string; wins: number; losses: number }
+export interface PersonalHistoryPage { results: PersonalResult[]; tallies: GameHistoryTally[] }
+export interface GuestResult { id: string; receipt: string; result: PersonalResult }

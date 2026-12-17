@@ -13,7 +13,7 @@ The interface SHALL be in Finnish, with the response buttons `Uskon` and `En usk
 - **THEN** the buttons read `Uskon` and `En usko` and are usable immediately
 
 ### Requirement: Table layout
-The table SHALL show the person's own hand below the play area, the current claim in the centre and a compact panel for each seat. Each panel shows the name, avatar, hand count and the exposed cards grouped per creature with counts. A stack at threshold−1 SHALL be marked as dangerous. The seats in the current claim path SHALL be emphasised. When a card is handed to another seat, the handed card SHALL visibly travel from the sending seat's panel into the receiving seat's panel, and the receiving panel SHALL be highlighted on arrival. With reduced motion on, the card SHALL not travel and the receiving panel SHALL instead show a static highlight long enough to be seen. The layout SHALL be playable in a portrait mobile viewport.
+The table SHALL show the person's own hand below the play area, the current claim in the centre and a compact panel for each seat. Each panel shows the name, coaster, hand count and the exposed cards grouped per creature with counts. A stack at threshold−1 SHALL be marked as dangerous. The seats in the current claim path SHALL be emphasised. When a card is handed to another seat, the handed card SHALL visibly travel from the sending seat's panel into the receiving seat's panel, and the receiving panel SHALL be highlighted on arrival. With reduced motion on, the card SHALL not travel and the receiving panel SHALL instead show a static highlight long enough to be seen. The layout SHALL be playable in a portrait mobile viewport.
 
 #### Scenario: Seat panel contents
 - **WHEN** a match is in progress
@@ -75,18 +75,18 @@ The theme SHALL persist through matches, rematches and restarts, and each recap 
 - **THEN** it renders as Örkkipokka
 
 ### Requirement: Themes change presentation only
-A theme SHALL change only card names and art, the card back, colours, theme wording, avatar decoration and achievement title/copy. Rules, achievement conditions and sounds SHALL stay the same.
+A theme SHALL change only card names and art, the card back, colours, theme wording and achievement title/copy. Rules, achievement conditions and sounds SHALL stay the same.
 
 #### Scenario: Same rules in another theme
 - **WHEN** a match uses Herrasmiespokeri
 - **THEN** its threshold, actions and sounds are the same as in Örkkipokka
 
 ### Requirement: Shipped theme packs
-The app SHALL ship Örkkipokka (default and fallback) and Herrasmiespokeri. Herrasmiespokeri SHALL map the eight creatures to Härvääjä, Kiltti, Tilasto, Murre, Lurkki, Viilaaja, Nippeli and Pamppu, and SHALL draw a top hat on avatars.
+The app SHALL ship Örkkipokka (default and fallback) and Herrasmiespokeri. Herrasmiespokeri SHALL map the eight creatures to Härvääjä, Kiltti, Tilasto, Murre, Lurkki, Viilaaja, Nippeli and Pamppu.
 
 #### Scenario: Herrasmiespokeri labels
 - **WHEN** a match uses Herrasmiespokeri
-- **THEN** cards use its eight names and portraits, and avatars wear hats
+- **THEN** cards use its eight names and portraits
 
 ### Requirement: Discoverable match history
 When the room has at least one match recap, the topbar SHALL show a visible History button with the recap count. The button SHALL open the history view and SHALL NOT be nested in the overflow menu. When the room has no recaps, the button SHALL NOT be shown.
@@ -98,17 +98,6 @@ When the room has at least one match recap, the topbar SHALL show a visible Hist
 #### Scenario: No history yet
 - **WHEN** no match in the room has ended
 - **THEN** no History button is shown
-
-### Requirement: Distinct, stable player icons
-Each room member SHALL receive a player icon (shape and colour) when first joining the room. No two current members of a room SHALL share the same icon while unused combinations remain, and players SHALL get different shapes before shapes repeat. A member's icon SHALL NOT change for the life of the room, including across new games, rematches and reconnects. Lobby, spectator and table views SHALL render the assigned icon.
-
-#### Scenario: Players at one table look different
-- **WHEN** six players join a room
-- **THEN** each has a different icon shape
-
-#### Scenario: Icon survives a new game
-- **WHEN** a match ends and a new game starts in the same room
-- **THEN** every player shows the same icon as before
 
 ### Requirement: Shared lobby and match controls
 The Roachlike lobby SHALL use the shared sit, stand and ready controls and countdown. After a match the table SHALL offer the host a rematch and a return to the lobby. The host MAY confirm ending an ongoing match using the shared header and take everyone back to the lobby.

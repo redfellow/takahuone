@@ -1,10 +1,12 @@
+import { CoasterImage } from "@takahuone/kit/web";
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { animate } from "motion";
 import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type GameAction, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "../rules/index";
 import { drinkOf, GENTLEMEN, PLAYER_COLOURS, SKIP_AFTER_MS, type LobbyChoice, type LobbyView, type PlayerLook } from "../protocol";
-import type { TableProps } from "@takahuone/kit/web";
+import { Tutorial, type TableProps } from "@takahuone/kit/web";
 import { DrinkGlass } from "./DrinkGlass";
 import { drinkVariables } from "./drinks";
+import { LESSONS } from "./lessons";
 import { FI } from "./strings.fi";
 import { asset } from "./assets";
 import { Coaster } from "./Coaster";
@@ -53,7 +55,7 @@ function turnEndText(entry: TurnLogEntry): string {
 	return FI.table.turnResult(entry.name, verb, claimed);
 }
 
-export function Table({ room, command, busy, reduced, serverOffset, askConfirmation }: TableProps<Match, LobbyView, GameAction, LobbyChoice>): ReactElement {
+export function Table({ room, command, busy, reduced, serverOffset, askConfirmation, tutorial, stopTutorial }: TableProps<Match, LobbyView, GameAction, LobbyChoice>): ReactElement {
 	const game = room.match!;
 	const running = game.endReason === null;
 	const host = room.hostId === room.me;
@@ -66,7 +68,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	// The pints of a turn that just passed out, kept on the board while they tip over and slide back down.
 	const [spill, setSpill] = useState<{ seatId: string; pints: Pints; start: number } | null>(null);
 	const [rolling, setRolling] = useState(false);
-	// The options appear where Tilaa kalja and Vielä yhdet were, so they ignore clicks for a moment after a roll:
+	// The options appear where Vielä yhdet was, so they ignore clicks for a moment after a roll:
 	// a double-click on the roll button must not also pick an option.
 	const [armedRolls, setArmedRolls] = useState(turn.rolls.length);
 	const armed = armedRolls >= turn.rolls.length;
@@ -76,6 +78,8 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	const [trayLeaving, setTrayLeaving] = useState(false);
 	const [throwing, setThrowing] = useState(false);
 	const [blackout, setBlackout] = useState(false);
+	/** The player who is passing out. The table stays with them until it is over, and only then turns to the next player. */
+	const [asleep, setAsleep] = useState<string | null>(null);
 	// A taxi's pints flipping into coasters, rivals' coasters flying off claimed pubs and a crowning's bottle caps.
 	const [flip, setFlip] = useState<{ seatId: string; pints: Pints } | null>(null);
 	const [flying, setFlying] = useState<{ pub: number; rivals: readonly RivalCoaster[]; delay: number }[]>([]);
@@ -83,7 +87,11 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	const [caps, setCaps] = useState(false);
 	// When the latest throw's dice settle, and when the latest taxi's flips end, in ms from that event.
 	const throwEnds = useRef(0);
-	// When the latest pass-out's spill and blackout end, and the events held back until then, so a new throw never runs over them.
+	// How long the latest throw takes for those who watch it in motion, even if this viewer does not.
+	const throwLasts = useRef(0);
+	// The earliest moment for the first roll of the viewer's turn.
+	const rollAt = useRef(performance.now() + FIRST_ROLL_MS);
+	// When the latest pass-out's spill and blackout end, and the events held back until then, so a new turn never runs over them.
 	const calmAt = useRef(0);
 	const held = useRef<TableEvent[]>([]);
 	const flipEnds = useRef(0);
@@ -105,7 +113,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		return room.lobby.looks[seat.personId] ?? { colour: index, gentleman: index };
 	}
 	function online(seat: Seat): boolean { return room.members.find(m => m.id === seat.personId)?.online ?? false; }
-	const active = game.seats.find(seat => seat.id === turn.seatId)!;
+	const active = game.seats.find(seat => seat.id === (asleep ?? turn.seatId))!;
 	// The turn whose player has been idle long enough to skip; one timer per turn instead of a ticking clock.
 	const [idleSince, setIdleSince] = useState<number | null>(null);
 	useEffect(function () {
@@ -114,7 +122,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		return function () { window.clearTimeout(timer); };
 	}, [turn.lastActionAt, serverOffset]);
 	const mySeat = game.seats.find(seat => seat.personId === room.me && !seat.removed);
-	const myTurn = running && mySeat?.id === active.id;
+	const myTurn = running && !asleep && mySeat?.id === active.id;
 	// In Tukos the player must roll on while a pint shares a round with a rival's coaster.
 	const blocked = myTurn && turn.phase === "decide" && taxiBlocked(game);
 	const latestRoll = turn.rolls.findLast(roll => roll.chosen?.length);
@@ -131,7 +139,9 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	useLayoutEffect(function () { if (outcome) { placeOutcomeOnPhone(table.current, controls.current); } }, [outcome]);
 	// Phones open on the board during play, then bring the celebration into view when the night ends.
 	useLayoutEffect(function () { showSectionOnPhone(showcase.current ?? board.current); }, [running]);
-	const latestEnd = game.log.at(-1);
+	/** The log gives away that a player passed out, so it waits until their dice have settled. */
+	const log = asleep && thrown ? game.log.slice(0, -1) : game.log;
+	const latestEnd = log.at(-1);
 	const result = latestChoice?.length
 		? FI.table.moveResult(active.name, [...new Set(latestChoice)].map(pub => `${pubName(pub)} +${roundsRisen(latestRoll!, pub)}`))
 		: latestEnd ? turnEndText(latestEnd) : "";
@@ -143,6 +153,9 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	}
 	function throwRoll(event: Extract<TableEvent, { type: "roll" }>, motion: boolean, mine: boolean): void {
 		const rolls = game.turn.rolls.length;
+		const throwing = { key: Date.now(), dice: event.dice, risky: event.risk >= RISKY_CHANCE, passedOut: event.passedOut };
+		const { impacts, settle } = throwTimings(throwing);
+		throwLasts.current = settle;
 		if (running && mine && !event.passedOut) { showSectionOnPhone(board.current); }
 		if (!motion) {
 			throwEnds.current = 0;
@@ -151,8 +164,6 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 			if (!event.passedOut) { later(OPTIONS_ARM_MS, () => setArmedRolls(current => Math.max(current, rolls))); }
 			return;
 		}
-		const throwing = { key: Date.now(), dice: event.dice, risky: event.risk >= RISKY_CHANCE, passedOut: event.passedOut };
-		const { impacts, settle } = throwTimings(throwing);
 		throwEnds.current = settle;
 		setThrown(throwing);
 		setTrayLeaving(false);
@@ -191,8 +202,11 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	function passOut(event: Extract<TableEvent, { type: "passOut" }>, motion: boolean): void {
 		setSpill(null);
 		const start = motion ? throwEnds.current : 0;
-		const spills = motion && Object.keys(event.pints).length > 0;
+		const pints = Object.keys(event.pints).length > 0;
+		const spills = motion && pints;
 		const shown = start + (spills ? SPILL_MS : 0);
+		// The next player waits for the passed-out one even when only others see it happen.
+		rollAt.current = performance.now() + throwLasts.current + (pints ? SPILL_MS : 0) + BLACKOUT_MS;
 		tableAudio.play("passOut", start);
 		tableAudio.duck(shown + 2600);
 		if (event.seatId === mySeat?.id) { later(start, () => tableAudio.vibrate(VIBRATE_PASS_OUT)); }
@@ -205,8 +219,14 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		}
 		if (motion) {
 			later(shown, () => setBlackout(true));
-			later(shown + BLACKOUT_MS, () => setBlackout(false));
-			calmAt.current = performance.now() + shown + BLACKOUT_MS;
+			setAsleep(event.seatId);
+			later(shown + BLACKOUT_MS, function () {
+				setBlackout(false);
+				setAsleep(null);
+				rollAt.current = performance.now() + FIRST_ROLL_MS;
+			});
+			// A moment later the table shows the next player, so their turn can begin.
+			calmAt.current = performance.now() + shown + BLACKOUT_MS + 50;
 		}
 	}
 	function bank(event: Extract<TableEvent, { type: "taxi" }>, motion: boolean): void {
@@ -236,6 +256,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		later(flipEnds.current + 1900, () => setCaps(false));
 	}
 	function startTurn(event: Extract<TableEvent, { type: "turnStart" }>, motion: boolean): void {
+		rollAt.current = Math.max(rollAt.current, performance.now() + FIRST_ROLL_MS);
 		if (event.seatId === mySeat?.id) {
 			tableAudio.play("turn", 300);
 			flagTurnInBackground();
@@ -270,13 +291,13 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 			showOutcome(event.entry);
 		}
 	}
-	/** Plays events in order, holding a roll and everything after it until a showing pass-out has finished. */
+	/** Plays events in order, holding the next turn and everything after it until a showing pass-out has finished. */
 	function deliver(events: readonly TableEvent[]): void {
 		for (const [index, event] of events.entries()) {
 			const wait = calmAt.current - performance.now();
-			if (held.current.length || (event.type === "roll" && wait > 0 && !motionReduced(reduced))) {
+			if (held.current.length || ((event.type === "turnStart" || event.type === "roll") && wait > 0 && !motionReduced(reduced))) {
+				if (events.slice(index).some(waiting => waiting.type === "roll" && !waiting.passedOut)) { setThrowing(true); setRolling(true); }
 				if (!held.current.length) {
-					if (event.type === "roll" && !event.passedOut) { setThrowing(true); setRolling(true); }
 					later(wait, function () {
 						const waiting = held.current;
 						held.current = [];
@@ -293,6 +314,16 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	const latestDeliver = useRef(deliver);
 	latestDeliver.current = deliver;
 	useTableEvents(game, deliver);
+	// A turn's first roll needs no decision, so the dice are thrown for the player. If the roll does not get through, it is tried again.
+	const awaitsRoll = myTurn && turn.phase === "roll";
+	const latestPlay = useRef(play);
+	latestPlay.current = play;
+	useEffect(function () {
+		if (!awaitsRoll || busy) { return undefined; }
+		function rollFirst(): void { latestPlay.current({ type: "roll" }); }
+		const timer = window.setTimeout(rollFirst, Math.max(RETRY_MS, rollAt.current - performance.now()));
+		return function () { window.clearTimeout(timer); };
+	}, [awaitsRoll, busy, turn.startedAt]);
 	useLayoutEffect(function () {
 		if (!spill) { return undefined; }
 		const animations = Array.from(board.current!.querySelectorAll<HTMLElement>(".pint--spilled")).flatMap((pint, index) => spillPint(pint, index, spill.start));
@@ -342,7 +373,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	const projected = option ? previewPints(game, option) : {};
 	// The roll that ended a turn by passing out stays in view while its pints fall and while the pop-up shows.
 	const lastDice = turn.dice ?? (outcome?.end === "passed-out" ? outcome.rolls.at(-1)?.dice ?? null : spill ? game.log.at(-1)?.rolls.at(-1)?.dice ?? null : null);
-	const canSkip = host && running && (!online(active) || idleSince === turn.lastActionAt);
+	const canSkip = host && running && !asleep && (!online(active) || idleSince === turn.lastActionAt);
 	const recap = running ? null : nightRecap(game);
 	const winner = game.winnerSeatId ? game.seats.find(seat => seat.id === game.winnerSeatId) : undefined;
 	function regularCount(seat: Seat): number { return Object.values(game.pubs).filter(pub => pub.regularOf === seat.id).length; }
@@ -442,13 +473,13 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 				{running && <TurnSizer blocking={modeOf(game) === "blocking"} />}
 				<div className="turn-controls__live">
 					<div className="turn-controls__status">
-						{running ? <strong>{myTurn ? FI.table.yourTurn : FI.table.turnOf(active.name)}</strong> : <strong>{winner ? FI.table.kingIs(winner.name) : FI.table.noKing}</strong>}
-						{running && !myTurn && <span>{turn.phase === "roll" ? FI.table.waitingRoll : turn.phase === "choose" ? FI.table.waitingChoice : FI.table.waitingDecision}</span>}
+						{running ? <strong>{active.id === mySeat?.id ? FI.table.yourTurn : FI.table.turnOf(active.name)}</strong> : <strong>{winner ? FI.table.kingIs(winner.name) : FI.table.noKing}</strong>}
+						{awaitsRoll && <span>{FI.table.firstRoll}</span>}
+						{running && !myTurn && !asleep && <span>{turn.phase === "roll" ? FI.table.waitingRoll : turn.phase === "choose" ? FI.table.waitingChoice : FI.table.waitingDecision}</span>}
 					</div>
-					{/* The primary action, whether Tilaa kalja, the options or Vielä yhdet, always appears in the same place. */}
+					{/* The primary action, whether the options or Vielä yhdet, always appears in the same place. */}
 					<div className="turn-controls__actions">
-						{myTurn && turn.phase === "roll" && <button className="button button--primary button--large" disabled={busy} onClick={() => play({ type: "roll" })}>{FI.table.roll}</button>}
-						{running && turn.phase === "choose" && <div className={`options${rolling ? " options--rolling" : ""}${throwing ? " options--throwing" : ""}${armed && !throwing ? " options--armed" : ""}`} role="group" aria-label={FI.table.chooseOption}>
+						{running && !asleep && turn.phase === "choose" && <div className={`options${rolling ? " options--rolling" : ""}${throwing ? " options--throwing" : ""}${armed && !throwing ? " options--armed" : ""}`} role="group" aria-label={FI.table.chooseOption}>
 							{turn.dice && pairingChoices(game, turn.dice).map(choice => <PairingBox key={choice.pairing} dice={turn.dice!} choice={choice}
 								pick={function (move) {
 									const index = optionIndex(move);
@@ -460,7 +491,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 							<button className="button button--primary button--large" disabled={busy} onClick={() => play({ type: "roll" })}>{FI.table.again}</button>
 							<button className="button button--large button--taxi" disabled={busy || blocked} aria-describedby={blocked ? "taxi-blocked" : undefined} onClick={() => play({ type: "taxi" })}>{FI.table.taxi}</button>
 						</div>}
-						{lastDice && !thrown && !(running && turn.phase === "choose" && turn.dice) && <div className={`dice${rolling ? " dice--rolling" : ""}`} aria-label={`Nopat ${lastDice.join(", ")}`}>{lastDice.map((die, index) => <span key={index} className={`die die--${die}`}>{DIE_FACES[die]}</span>)}</div>}
+						{lastDice && !thrown && !(running && !asleep && turn.phase === "choose" && turn.dice) && <div className={`dice${rolling ? " dice--rolling" : ""}`} aria-label={`Nopat ${lastDice.join(", ")}`}>{lastDice.map((die, index) => <span key={index} className={`die die--${die}`}>{DIE_FACES[die]}</span>)}</div>}
 						{canSkip && <button className="button button--quiet button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.skipConfirm(active.name), function () { void command({ kind: "skip-turn" }); }); }}>{FI.table.skip}</button>}
 						{!running && (host ? <div className="turn-controls__decide">
 							<button className="button button--primary" disabled={busy} onClick={() => void command({ kind: "rematch" })}>{FI.table.rematch}</button>
@@ -483,17 +514,21 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 				<span className="player-panel__text"><strong>{seat.name}</strong><small>{FI.table.regulars(regularCount(seat))}{!online(seat) && !seat.removed ? ` · ${FI.table.offline}` : ""}</small></span>
 				{host && running && !seat.removed && !online(seat) && <button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); }}>{FI.table.remove}</button>}
 			</div>)}
-			<section className="log"><h2>{FI.table.log}</h2><ol>{game.log.slice(-8).reverse().map((entry, index) => <li key={game.log.length - index}><LogLine entry={entry} /></li>)}</ol></section>
+			<section className="log"><h2>{FI.table.log}</h2><ol>{log.slice(-8).reverse().map((entry, index) => <li key={log.length - index}><LogLine entry={entry} /></li>)}</ol></section>
 		</aside>
 		{recap && <NightRecap game={game} lookOf={lookOf} recap={recap} />}
 
 		<Guides host={table} option={touchChoice === null ? preview : null} pubs={option?.pubs ?? []} />
 		{caps && <div className="caps" aria-hidden="true">{Array.from({ length: 20 }, (_, index) => <span key={index} className={`cap cap--${index % 4}`} />)}</div>}
+		{tutorial && running && mySeat && <Tutorial lessons={LESSONS} context={{ match: game, seat: mySeat, mine: myTurn && !throwing, calm: !asleep }} moment={myTurn ? `${game.log.length}-${turn.phase}-${turn.rolls.length}` : ""} matchId={game.id} stop={stopTutorial} />}
 		{outcome && <Outcome entry={outcome} mine={outcome.seatId === mySeat?.id} look={lookOfId(outcome.seatId)} />}
 	</main>;
 }
 
 const OPTIONS_ARM_MS = 350;
+/** How long a new turn is shown before its first dice are thrown, and how soon a roll that failed is tried again. */
+const FIRST_ROLL_MS = 1400;
+const RETRY_MS = 800;
 /** How long the passing-out blackout lasts; with the spill before it, the whole moment stays under three seconds after the dice. */
 const BLACKOUT_MS = 2300;
 
@@ -564,7 +599,7 @@ function TurnSizer({ blocking }: { blocking: boolean }): ReactElement {
 function WinnerBanner({ name, look }: { name: string; look: PlayerLook }): ReactElement {
 	const character = GENTLEMEN[look.gentleman] ?? GENTLEMEN[0];
 	return <section className="outcome--king" aria-labelledby="winner-name">
-		<img className="outcome__portrait" src={asset(`coasters/portraits/${character}.jpg`)} alt="" width="480" height="672" />
+		<CoasterImage className="outcome__portrait" coasterId={look.coasterId} fallback={asset(`coasters/portraits/${character}.jpg`)} alt="" width="480" height="672" />
 		<div className="outcome__winner" role="status">
 			<img className="outcome__crown" src={asset("art/outcome-king.svg")} alt="" width="48" height="40" />
 			<p>{FI.table.king}</p>

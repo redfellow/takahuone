@@ -6,12 +6,13 @@ import { once } from "node:events";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { randomUUID } from "node:crypto";
+import { tokenDigest } from "./account-store";
 import { z } from "zod";
 import { requireCondition } from "../index";
 import type { OpenRoomView, Reply, RoomAction, RoomView } from "../protocol";
 import { createRuntime, type GameServer, type MatchSeat, type Runtime } from "./index";
 
-interface CardMatch { seats: MatchSeat[]; hands: Record<string, string>; active: number; ended: boolean }
+interface CardMatch { id?: string; endedAt?: number; seats: MatchSeat[]; hands: Record<string, string>; active: number; ended: boolean }
 interface CardLobby { stake: number; history: string[] }
 /** A two-player card game whose hands are hidden: each person sees only their own. */
 const cards: GameServer<CardMatch, CardLobby, { type: "pass" }, { kind: "set-stake"; stake: number }> = {
@@ -33,7 +34,7 @@ const cards: GameServer<CardMatch, CardLobby, { type: "pass" }, { kind: "set-sta
 	},
 	readyKey: lobby => String(lobby.stake),
 	viewLobby: lobby => lobby,
-	start: (_id, people) => ({ match: { seats: people.map((person, index) => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false })), hands: Object.fromEntries(people.map(person => [person.id, `salainen käsi ${person.name}`])), active: 0, ended: false } }),
+	start: (id, people) => ({ match: { id, seats: people.map((person, index) => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false })), hands: Object.fromEntries(people.map(person => [person.id, `salainen käsi ${person.name}`])), active: 0, ended: false } }),
 	apply: function (match, seatId) {
 		requireCondition(seatId === match.seats[match.active]!.id, "Ei ole sinun vuorosi.");
 		const next = match.seats.findIndex((seat, index) => index > match.active && !seat.removed);
@@ -50,7 +51,7 @@ const cards: GameServer<CardMatch, CardLobby, { type: "pass" }, { kind: "set-sta
 		const ended = seats.filter(seat => !seat.removed).length < 2;
 		return { kind: ended ? "ended" : "removed", match: { ...match, seats, active, ended } };
 	},
-	end: match => ({ match: { ...match, ended: true } })
+	end: (match, now) => ({ match: { ...match, ended: true, endedAt: now } })
 };
 /** The same table with another name, its own only move and more chairs. */
 const coins: GameServer = { ...cards, id: "coins", seats: { min: 2, max: 4 }, actionSchema: z.object({ type: z.literal("flip") }) } as GameServer;
@@ -66,8 +67,8 @@ async function waitFor(predicate: () => boolean): Promise<void> {
 		await new Promise(function (done) { setTimeout(done, 10); });
 	}
 }
-async function start(games: readonly [GameServer, ...GameServer[]], path = ":memory:", countdownMs = 20): Promise<{ runtime: Runtime; url: string }> {
-	const runtime = await createRuntime(path, games, { countdownMs }); runtimes.push(runtime);
+async function start(games: readonly [GameServer, ...GameServer[]], path = ":memory:", countdownMs = 20, now?: () => number): Promise<{ runtime: Runtime; url: string }> {
+	const runtime = await createRuntime(path, games, { countdownMs, now }); runtimes.push(runtime);
 	return { runtime, url: await runtime.app.listen({ port: 0, host: "127.0.0.1" }) };
 }
 async function createRoom(runtime: Runtime, gameId: string): Promise<string> {
@@ -75,8 +76,8 @@ async function createRoom(runtime: Runtime, gameId: string): Promise<string> {
 	expect(response.statusCode).toBe(200);
 	return response.json<{ id: string }>().id;
 }
-async function connect(url: string, roomId: string, name: string): Promise<Client> {
-	const socket = io(url, { transports: ["websocket"], reconnection: false });
+async function connect(url: string, roomId: string, name: string, cookie?: string): Promise<Client> {
+	const socket = io(url, { transports: ["websocket"], reconnection: false, extraHeaders: cookie ? { cookie } : undefined });
 	const client: Client = { socket, state: null, received: [] }; clients.push(client);
 	socket.onAny(function (...message: unknown[]) { client.received.push(JSON.stringify(message)); });
 	socket.on("state", function (state: RoomView) { client.state = state; });
@@ -198,6 +199,22 @@ describe("games in rooms", function () {
 		await waitFor(() => b.state!.readyKey === "cards:5");
 		expect(await act(b, { kind: "ready", ready: true, key: seen })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen." });
 		expect((await act(b, { kind: "ready", ready: true, key: "cards:5" })).ok).toBe(true);
+	});
+	it.each([
+		["the game's own pace", 700, undefined, 700],
+		["4300 ms when the game sets none", undefined, undefined, 4300],
+		["the deployment's pace over the game's", 700, 90, 90]
+	])("lets computers act at %s", async function (_name, delayMs, computerDelayMs, expected) {
+		const quick = { ...cards, computers: { names: ["Robo"], fallbackName: String, delayMs, action: () => ({ type: "pass" }) } } as GameServer;
+		const timeouts = vi.spyOn(globalThis, "setTimeout");
+		const runtime = await createRuntime(":memory:", [quick], { countdownMs: 20, computerDelayMs }); runtimes.push(runtime);
+		const host = await connect(await runtime.app.listen({ port: 0, host: "127.0.0.1" }), await createRoom(runtime, quick.id), "Aino");
+		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: true });
+		await startGame([host]);
+		timeouts.mockClear();
+		expect(await act(host, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
+		expect(timeouts.mock.calls.map(call => call[1])).toContain(expected);
+		timeouts.mockRestore();
 	});
 	it("refuses to add a computer to a game without computer players", async function () {
 		const { runtime, url } = await start([cards]);
@@ -551,5 +568,115 @@ describe("changing the game", function () {
 		host!.socket.disconnect();
 		await disconnected;
 		expect((await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(404);
+	});
+});
+
+function accountSession(runtime: Runtime, nonce: string): { accountId: string; cookie: string } {
+	const timestamp = Date.now();
+	runtime.store.accounts.challenge(nonce, "guest", timestamp);
+	const token = runtime.store.accounts.signIn("google-player", nonce, "guest", undefined, timestamp, timestamp + 86_400_000)!;
+	return { accountId: runtime.store.accounts.session(token, timestamp)!, cookie: `takahuone-session=${token}` };
+}
+
+describe("account-backed room identity", function () {
+	it("requires the account to recover its room seat and host role after restart", async function () {
+		const directory = mkdtempSync(join(tmpdir(), "kit-account-room-"));
+		paths.push(directory);
+		const path = join(directory, "rooms.sqlite");
+		const initial = await start([cards], path);
+		const first = accountSession(initial.runtime, "initial");
+		const roomId = await createRoom(initial.runtime, cards.id);
+		const host = await connect(initial.url, roomId, "Aino", first.cookie);
+		const guest = await connect(initial.url, roomId, "Pekka");
+		await startGame([host, guest]);
+		const hostId = host.state!.hostId;
+		expect(JSON.stringify(host.state)).not.toContain(first.accountId);
+		await initial.runtime.close();
+		runtimes.splice(runtimes.indexOf(initial.runtime), 1);
+
+		const restarted = await start([cards], path);
+		const socket = io(restarted.url, { transports: ["websocket"], reconnection: false });
+		try {
+			const denied: Reply = await socket.timeout(2000).emitWithAck("join", { roomId, name: "Aino" });
+			expect(denied.ok).toBe(false);
+		}
+		finally { socket.disconnect(); }
+		const returning = await connect(restarted.url, roomId, "Changed", accountSession(restarted.runtime, "return").cookie);
+		expect(returning.state).toMatchObject({ me: hostId, hostId, running: true });
+		const recoveredGuest = await connect(restarted.url, roomId, "Pekka");
+		expect(recoveredGuest.state!.me).toBe(guest.state!.me);
+		const saved = JSON.parse(restarted.runtime.store.all()[0]!) as { resultOwners: Record<string, { accountId?: string }> };
+		expect(saved.resultOwners[hostId]?.accountId).toBe(first.accountId);
+	});
+});
+
+const resultCards: typeof cards = {
+	...cards,
+	matchResult: function (match) {
+		if (!match.ended || match.endedAt === undefined) { return null; }
+		return {
+			matchId: match.id!,
+			endedAt: match.endedAt,
+			participants: match.seats.map(seat => ({ personId: seat.personId, name: seat.name, outcome: seat.removed ? "left" : "unfinished" }))
+		};
+	}
+};
+
+describe("personal history persistence", function () {
+	it("records signed-in and guest results once and delivers the guest result after room expiry", async function () {
+		let timestamp = Date.now();
+		const directory = mkdtempSync(join(tmpdir(), "kit-history-room-"));
+		paths.push(directory);
+		const path = join(directory, "rooms.sqlite");
+		const { runtime, url } = await start([resultCards], path, 0, () => timestamp);
+		const first = accountSession(runtime, "results");
+		const response = await runtime.app.inject("/api/account");
+		const guestCookie = String(response.headers["set-cookie"]).split(";")[0]!;
+		const guestId = tokenDigest(guestCookie.split("=")[1]!);
+		const roomId = await createRoom(runtime, cards.id);
+		const host = await connect(url, roomId, "Aino", first.cookie);
+		const guest = await connect(url, roomId, "Pekka", guestCookie);
+		await startGame([host, guest]);
+		const command = { id: randomUUID(), revision: host.state!.revision, action: { kind: "lobby", endRunning: true } };
+		expect(await host.socket.emitWithAck("command", command)).toEqual({ ok: true });
+		expect(await host.socket.emitWithAck("command", command)).toEqual({ ok: true });
+		guest.socket.disconnect(); host.socket.disconnect();
+		timestamp += 31 * 60 * 1000;
+		await waitFor(() => runtime.store.all().length === 0);
+		expect(runtime.store.history.list(first.accountId)).toEqual([
+			expect.objectContaining({ gameId: cards.id, outcome: "unfinished", opponents: [{ name: "Pekka", computer: false }] })
+		]);
+		expect(runtime.store.history.available(guestId, timestamp)).toEqual([
+			expect.objectContaining({ result: expect.objectContaining({ outcome: "unfinished", opponents: [{ name: "Aino", computer: false }] }) })
+		]);
+		expect(runtime.store.history.available(guestId, timestamp + 30 * 60 * 1000)).toEqual([]);
+		await runtime.close();
+		runtimes.splice(runtimes.indexOf(runtime), 1);
+		const restarted = await start([resultCards], path, 0, () => timestamp);
+		expect(restarted.runtime.store.history.list(first.accountId)).toHaveLength(1);
+		expect(restarted.runtime.store.history.available(guestId, timestamp)).toHaveLength(1);
+	});
+	it.each(["human", "computer"])("captures the final %s move", async function (finisher) {
+		const decisive: typeof cards = {
+			...resultCards,
+			start: function (id, players, lobby, random, now) {
+				const step = cards.start(id, players, lobby, random, now);
+				step.match.active = finisher === "computer" ? 1 : 0;
+				return step;
+			},
+			apply: (match, _seat, _action, _random, now) => ({ match: { ...match, ended: true, endedAt: now } }),
+			computers: { names: ["Kone"], fallbackName: () => "Kone", delayMs: 20, action: () => ({ type: "pass" }) }
+		};
+		const { runtime, url } = await start([decisive]);
+		const account = accountSession(runtime, "final");
+		const roomId = await createRoom(runtime, cards.id);
+		const host = await connect(url, roomId, "Aino", account.cookie);
+		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: true });
+		await startGame([host]);
+		if (finisher === "human") {
+			expect(await act(host, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
+		}
+		await waitFor(() => runtime.store.history.list(account.accountId).length === 1);
+		expect(runtime.store.history.list(account.accountId)[0]?.opponents).toEqual([{ name: "Kone", computer: true }]);
 	});
 });

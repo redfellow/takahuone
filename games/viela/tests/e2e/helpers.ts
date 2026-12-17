@@ -8,8 +8,28 @@ export async function createRoom(request: APIRequestContext): Promise<string> {
 }
 /** Full motion, for specs that assert animation; other contexts reduce motion so the dice throw does not slow them down. */
 export const MOTION: BrowserContextOptions = { reducedMotion: "no-preference" };
-export async function join(browser: Browser, roomId: string, name: string, viewport = { width: 1280, height: 800 }, options: BrowserContextOptions = {}): Promise<{ context: BrowserContext; page: Page }> {
+/** What the real table does for a player and most specs leave out: the tutorial, and throwing the first dice of a turn. */
+export interface Help { tutorial?: boolean; firstRoll?: boolean }
+type HeldWindow = Window & { heldRoll?: (() => void) | undefined };
+/** Runs in the page: keeps the table's first roll of each turn until `firstRoll` lets it go, so that a spec can force the dice before it. */
+function holdFirstRolls(): void {
+	const held = -1;
+	const start = window.setTimeout.bind(window);
+	const stop = window.clearTimeout.bind(window);
+	window.setTimeout = function (handler: TimerHandler, ms?: number, ...values: unknown[]): number {
+		if (typeof handler !== "function" || handler.name !== "rollFirst") { return start(handler, ms, ...values); }
+		(window as HeldWindow).heldRoll = handler as () => void;
+		return held;
+	} as typeof window.setTimeout;
+	window.clearTimeout = function (timer?: number): void {
+		if (timer === held) { (window as HeldWindow).heldRoll = undefined; }
+		else { stop(timer); }
+	} as typeof window.clearTimeout;
+}
+export async function join(browser: Browser, roomId: string, name: string, viewport = { width: 1280, height: 800 }, options: BrowserContextOptions = {}, help: Help = {}): Promise<{ context: BrowserContext; page: Page }> {
 	const context = await browser.newContext({ viewport, reducedMotion: "reduce", ...options });
+	if (!help.tutorial) { await context.addInitScript(() => localStorage.setItem("viela:tutorial", "false")); }
+	if (!help.firstRoll) { await context.addInitScript(holdFirstRolls); }
 	const page = await context.newPage();
 	await page.goto(`/r/${roomId}`);
 	await page.getByLabel("Millä nimellä tilaat?").fill(name);
@@ -29,9 +49,18 @@ export async function activeOf(pages: Page[]): Promise<Page> {
 	for (const page of pages) { if (await page.locator(".table--my-turn").count()) { return page; } }
 	throw new Error("No active player");
 }
-export async function rollWith(request: APIRequestContext, page: Page, roomId: string, dice: number[], label: "Tilaa kalja" | "Vielä yhdet!"): Promise<void> {
+export async function forceDice(request: APIRequestContext, roomId: string, dice: number[]): Promise<void> {
 	expect((await request.post("/api/test/dice", { data: { roomId, dice } })).ok()).toBe(true);
-	await page.getByRole("button", { name: label, exact: true }).click();
+}
+/** Lets the table throw the first dice of the page's turn. */
+export async function firstRoll(page: Page): Promise<void> {
+	await page.waitForFunction(() => (window as HeldWindow).heldRoll !== undefined);
+	await page.evaluate(() => (window as HeldWindow).heldRoll!());
+}
+export async function rollWith(request: APIRequestContext, page: Page, roomId: string, dice: number[], roll: "first" | "Vielä yhdet!"): Promise<void> {
+	await forceDice(request, roomId, dice);
+	if (roll === "first") { await firstRoll(page); }
+	else { await page.getByRole("button", { name: roll, exact: true }).click(); }
 }
 export async function choose(page: Page, label: string): Promise<void> {
 	// Options take clicks a moment after the roll, so a double-click on the roll button cannot pick one.
@@ -43,7 +72,7 @@ export async function choose(page: Page, label: string): Promise<void> {
 /** Plays rolls in one turn: each step forces the dice and picks the labelled option. */
 export async function playTurn(request: APIRequestContext, page: Page, roomId: string, steps: [number[], string][]): Promise<void> {
 	for (const [index, [dice, option]] of steps.entries()) {
-		await rollWith(request, page, roomId, dice, index === 0 ? "Tilaa kalja" : "Vielä yhdet!");
+		await rollWith(request, page, roomId, dice, index === 0 ? "first" : "Vielä yhdet!");
 		await choose(page, option);
 	}
 }

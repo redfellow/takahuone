@@ -2,14 +2,16 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRuntime } from "@takahuone/kit/server";
 import { GAMES } from "./games";
+import { optionalNumber } from "./settings";
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
 process.chdir(root);
 const testHooks = process.env.TAKAHUONE_TEST_DICE === "1";
 if (testHooks && process.env.NODE_ENV === "production") { console.warn("takahuone: TAKAHUONE_TEST_DICE is ignored in production"); }
 const runtime = await createRuntime(process.env.TAKAHUONE_DB ?? resolve(root, "data/takahuone.sqlite"), GAMES, {
+	accounts: { googleClientId: process.env.TAKAHUONE_GOOGLE_CLIENT_ID },
 	countdownMs: Number(process.env.TAKAHUONE_COUNTDOWN_MS ?? "5000"),
-	computerDelayMs: Number(process.env.TAKAHUONE_COMPUTER_DELAY_MS ?? "4300"),
+	computerDelayMs: optionalNumber(process.env.TAKAHUONE_COMPUTER_DELAY_MS),
 	testHooks,
 	webRoot: resolve(root, "apps/web/dist")
 });

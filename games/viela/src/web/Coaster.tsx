@@ -1,3 +1,4 @@
+import { CoasterImage } from "@takahuone/kit/web";
 import type { CSSProperties, ReactElement } from "react";
 import { GENTLEMEN, PLAYER_COLOURS, type PlayerLook } from "../protocol";
 import { asset } from "./assets";
@@ -9,6 +10,6 @@ export function Coaster({ look, label, size = "normal", pile, decorative = false
 	const style = { "--player-colour": PLAYER_COLOURS[look.colour] ?? PLAYER_COLOURS[0], ...(pile ? { "--pile-x": `${(pile[0] - (pile[1] - 1) / 2) * 12}%`, "--pile-y": `${-pile[0] * 8}%` } : {}) } as CSSProperties;
 	const described = decorative || !label ? { "aria-hidden": true } : { role: "img", "aria-label": label, title: label };
 	return <span className={`coaster coaster--${size}${className ? ` ${className}` : ""}`} style={style} data-seat={seat} {...described}>
-		<span className="coaster__gentleman coaster__window" data-gentleman={gentleman}><img className="coaster__painting" src={asset(`coasters/heads/${gentleman}.jpg`)} alt="" /></span>
+		<span className="coaster__gentleman coaster__window" data-gentleman={gentleman}><CoasterImage className="coaster__painting" coasterId={look.coasterId} fallback={asset(`coasters/heads/${gentleman}.jpg`)} alt="" /></span>
 	</span>;
 }

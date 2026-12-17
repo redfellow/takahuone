@@ -9,7 +9,7 @@
 ![The front page: "Vielä yhdet?" over a Tampere pub, with the Kokoa porukka button](docs/screenshots/front-page.webp)
 
 1. **Kokoa porukka.** The host makes a table and shares its link. Everyone picks a painted character coaster and a drink colour, and taps *Olen valmis*.
-2. **Tilaa kalja.** On your turn you roll four dice and choose how to pair them. Each pair's sum moves one of your three pints up a pub, numbered 2–12. Pub 7 is the longest crawl, 2 and 12 the shortest.
+2. **Pair the dice.** Your turn starts with a roll of four dice, thrown for you. Choose how to pair them. Each pair's sum moves one of your three pints up a pub, numbered 2–12. Pub 7 is the longest crawl, 2 and 12 the shortest.
 3. **Vielä yhdet?** Roll again to go further, or call ***Taksi!*** to bank your pints as coasters.
 4. **Sammuit!** If no pairing fits your pints, you pass out and the turn's progress spills.
 5. **Kantapaikka.** Reaching the top of a pub makes it your regular, and the other players lose it. The first player with three regular pubs is crowned ***Kapakkakuningas***.

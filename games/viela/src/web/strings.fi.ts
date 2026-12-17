@@ -27,7 +27,7 @@ export const FI = {
 	rules: {
 		title: "Kapakkakierroksen säännöt",
 		steps: [
-			"Vuorollasi tilaa kalja eli heitä neljä noppaa.",
+			"Vuorosi alkaa neljän nopan heitolla. Nopat lentävät itsestään.",
 			"Jaa nopat kahdeksi pariksi. Kummankin parin summa (2–12) kertoo kuppilan, jossa etenet yhden kierroksen.",
 			"Kädessäsi on kolme tuoppia. Ne näyttävät tämän vuoron etenemisen; uusi tuoppi aloittaa lasinalusesi yläpuolelta.",
 			"Vielä yhdet? Heitä uudestaan. Jos mikään pari ei kelpaa, sammut ja menetät vuoron etenemisen.",
@@ -35,6 +35,27 @@ export const FI = {
 			"Kuppilan viimeiselle kierrokselle päässyt saa taksilla kantapaikan, ja muiden lasinaluset lentävät pois. Kolmas kantapaikka ratkaisee heti, ilman taksia: olet Kapakkakuningas.",
 		],
 		videoCall: "Avaa videopuhelu oheen ja kilistäkää ruudun läpi.",
+	},
+	quickRules: [
+		"Neljä noppaa jaetaan kahdeksi pariksi. Parin summa kertoo kuppilan, jossa etenet kierroksen.",
+		"Vielä yhdet? Voit heittää niin monta kertaa kuin uskallat, mutta tuoppeja on vain kolme.",
+		"Jos mikään pari ei kelpaa, sammut ja menetät koko vuoron etenemisen.",
+		"Taksi vie kotiin ja tallettaa etenemisen lasinalusiksi.",
+		"Kuppilan viimeinen kierros tuo kantapaikan. Kolmella kantapaikalla voitat.",
+	],
+	lessons: {
+		goal: { title: "Kolme kantapaikkaa voittaa", text: "Juo kuppilan kaikki kierrokset ennen muita, niin se on kantapaikkasi. Seiska tulee kahdella nopalla useimmin, joten Plevnassa on eniten kierroksia. Kakkonen ja kaksitoista ovat harvinaisia ja lyhyitä." },
+		pairs: { title: "Jaa nopat pareiksi", text: "Valitse yksi kolmesta jaosta. Kummankin parin summa vie tuopin sen numeron kuppilaan." },
+		split: { title: "Vain toinen mahtuu", text: "Tässä jaossa molemmat parit kelpaisivat, mutta vapaita tuoppeja on vain yksi. Valitse, kumpaan kuppilaan se menee." },
+		decide: { title: "Vielä yhdet vai taksi?", text: "Taksi tallettaa tämän vuoron kierrokset. Vielä yhdet heittää uudestaan, mutta jos mikään pari ei kelpaa, sammut ja menetät ne." },
+		threePints: { title: "Kaikki tuopit on jaettu", text: "Nyt kelpaavat vain näiden kolmen kuppilan numerot. Mitä harvinaisempia ne ovat, sitä helpommin seuraava heitto sammuttaa." },
+		lastRound: { title: "Viimeinen kierros!", text: "Tuoppisi on kuppilan huipulla. Ota taksi, niin siitä tulee kantapaikkasi. Jos sammut ennen sitä, joku muu voi ehtiä ensin." },
+		blocked: { title: "Taksi ei tule", text: "Varatussa pöydässä taksia ei saa, kun tuoppisi on samalla kierroksella kuin toisen lasinalunen. Heitä vielä yhdet." },
+		jump: { title: "Pikakierros", text: "Tässä pelimuodossa tuoppisi hyppää toisten lasinalusten yli seuraavalle vapaalle kierrokselle. Ruuhkaisessa kuppilassa pääsee siis nopeammin." },
+		coaster: { title: "Lasinalunen pitää paikkasi", text: "Eteneminen on tallessa. Kun palaat tähän kuppilaan, tuoppisi jatkaa lasinalusen yläpuolelta." },
+		passedOut: { title: "Sammuit", text: "Tämän vuoron kierrokset menivät, mutta aiemmat lasinalusesi pysyvät paikoillaan. Ensi kerralla taksi vähän aiemmin?" },
+		regular: { title: "Kantapaikka!", text: "Kuppila on nyt sinun, eivätkä muut pääse enää sinne. Voittoon tarvitset niitä kolme." },
+		rivalRegular: { title: "Kuppila meni kiinni", text: "Toinen pelaaja sai siitä kantapaikan. Sen numero ei enää kelpaa kenellekään, joten sammuminen on vähän lähempänä." },
 	},
 	modes: {
 		heading: "Pelimuoto",
@@ -101,7 +122,6 @@ export const FI = {
 		},
 		/** The tab title while it is the player's turn and the tab is in the background. */
 		turnTitle: "🍺 Sinun vuorosi! — Vielä yhdet",
-		roll: "Tilaa kalja",
 		again: "Vielä yhdet!",
 		taxi: "Taksi!",
 		confirmPairing: "Vahvista valinta",
@@ -114,6 +134,7 @@ export const FI = {
 		blockedPairing: (sums: readonly number[], reasons: readonly string[]): string => `${sums.join(" ja ")}: ei käy (${reasons.join(", ")})`,
 		moveResult: (name: string, moves: readonly string[]): string => `${name} eteni: ${moves.join(", ")}.`,
 		turnResult: (name: string, verb: string, claimed: string): string => `${name}: ${verb}${claimed ? ` · ${claimed}` : ""}.`,
+		firstRoll: "Kalja tulossa…",
 		waitingRoll: "Odotetaan heittoa…",
 		waitingChoice: "Valitsee…",
 		waitingDecision: "Vielä yhdet vai taksi?",

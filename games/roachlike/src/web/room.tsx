@@ -2,9 +2,9 @@ import { useEffect, useState, useSyncExternalStore, type ReactElement } from "re
 import { gameRoom, Modal, stored, usePreference, type ControlProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, RoomView } from "../protocol";
 import type { GameAction, GameView, ThemeId } from "../rules/index";
-import { PlayerAvatar } from "./Avatar";
 import { History } from "./History";
 import { LobbyCardPreview, ThemeSelector } from "./LobbyThemes";
+import { CoasterPicker, PersonCoaster } from "./PlayerCoaster";
 import { playSound, roomSound, SOUNDS } from "./sound";
 import { FI } from "./strings.fi";
 import { Table, type MatchTableProps } from "./Table";
@@ -94,7 +94,8 @@ function useRoomClass(room: RoomView): string {
 
 export const room = gameRoom<GameView, LobbyView, GameAction, LobbyChoice>({
 	texts: { heading: FI.lobby.heading, lede: FI.lobby.lede, countdown: FI.lobby.countdown },
-	Badge: ({ room, member }) => <PlayerAvatar room={room} personId={member.id} name={member.name} />,
+	Badge: ({ room, member }) => <PersonCoaster room={room} personId={member.id} />,
+	PlayerChoices: CoasterPicker,
 	LobbyActions,
 	TableChoices,
 	TopbarItems,
