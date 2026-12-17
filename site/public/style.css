@@ -72,7 +72,7 @@ img, video { display: block; max-inline-size: 100%; block-size: auto; }
 	background: var(--surface);
 }
 .game--viela { --accent: #f4b860; --surface: linear-gradient(160deg, #3a241b, #211613); }
-.game--roachlike { --accent: #c9d97f; --surface: linear-gradient(160deg, #2a3524, #191c17); }
+.game--roachlike { --accent: #e0bb5c; --surface: linear-gradient(160deg, #4a1d18, #1a0d0b); }
 .game--kaamoskuume { --accent: #ffc65c; --surface: linear-gradient(160deg, #1d2a55, #0b1027); }
 .game__name { color: var(--accent); font-size: clamp(1.75rem, 5vw, 2.5rem); margin-block-end: .25rem; }
 .game__tagline { font-size: 1.2rem; font-weight: 600; }
