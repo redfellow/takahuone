@@ -99,6 +99,9 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 		await expect(roachGuest.getByRole("heading", { name: "Avoimet pöydät" })).toBeVisible();
 		await expect(roachGuest.locator(`.open-room[href="${vielaInvite}"]`)).toHaveAccessibleName(/(?=.*Vielä yhdet)(?=.*Aino Takahuone)/);
 		const roachLink = roachGuest.locator(`.open-room[href="${roachInvite}"]`);
+		// Each game is listed in its own colours.
+		const grounds = await Promise.all([vielaInvite, roachInvite].map(invite => roachGuest.locator(`.open-room[href="${invite}"] .open-room__game`).evaluate(badge => getComputedStyle(badge).backgroundColor)));
+		expect(new Set(grounds).size).toBe(2);
 		await expect(roachLink).toHaveAccessibleName(/(?=.*Örkkipokka)(?=.*Reiska Takahuone)/);
 		await roachGuest.screenshot({ path: testInfo.outputPath("takahuone-desktop.png"), fullPage: true, animations: "disabled" });
 

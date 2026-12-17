@@ -33,6 +33,40 @@ export function hop(from: Spot, to: Spot): { ms: number; height: number } {
 	const length = between(1, Math.hypot(to.x - from.x, to.y - from.y) / STEP, 3);
 	return { ms: Math.round(230 * Math.sqrt(length)), height: 14 + 12 * length };
 }
+/** How far beyond the furthest prospector the wolves set off: out of the camera's view, so that it has time to turn there. */
+const PROWL = 1250;
+/** How far from its prospector a wolf lands in the snow. */
+const POUNCE = 50;
+/** The wolves' usual speed in units per millisecond, and the longest that the run past everyone may take. */
+const GALLOP = { speed: 0.8, longest: 3400 } as const;
+/** The smallest pack. A lone prospector gets more than one wolf. */
+const PACK = 3;
+export interface Wolf { /** The place of the prospector it goes for. */ place: number; /** How far in front of the trail it runs. */ lane: number; /** When it sets off and when it pounces, in milliseconds. */ start: number; strike: number; from: number }
+/** The way of one wolf along the trail, in even steps from where it sets off to its prospector. */
+export function prowl({ place, lane, from }: Wolf): Spot[] {
+	const to = trailSpot(place).x + POUNCE;
+	const steps = Math.max(1, Math.ceil((from - to) / (STEP / 2)));
+	return Array.from({ length: steps + 1 }, function (_, step) {
+		const x = from + (to - from) * step / steps;
+		const spot = trailSpot((x - FIRST) / STEP);
+		return { ...spot, y: spot.y + lane };
+	});
+}
+/** Plans the attack on the prospectors at these places. The pack comes from the right, so the one furthest out is caught first. */
+export function hunt(caught: readonly number[]): { strikes: { place: number; ms: number }[]; pack: Wolf[] } {
+	const places = [...caught].sort((a, b) => b - a);
+	if (places.length === 0) { return { strikes: [], pack: [] }; }
+	const from = trailSpot(places[0]!).x + PROWL;
+	const speed = Math.max(GALLOP.speed, (from - trailSpot(places.at(-1)!).x) / GALLOP.longest);
+	const strikes = places.map(place => ({ place, ms: Math.round((from - trailSpot(place).x) / speed) }));
+	const pack = Array.from({ length: Math.max(PACK, places.length) }, function (_, index): Wolf {
+		const { place, ms } = strikes[index % strikes.length]!;
+		// The followers run a little behind and on both sides of the first ones.
+		const late = Math.floor(index / strikes.length) * 130;
+		return { place, lane: [0, 30, -26][index % 3]!, start: late, strike: ms + late, from };
+	});
+	return { strikes, pack };
+}
 /** The trodden path as SVG path data, from the cabin's door to the last space. */
 export function trailLine(spaces: number): string {
 	const points = [`M${CABIN.x - 60} ${CABIN.y + 12}`, `Q${CABIN.x + 60} ${CABIN.y + 60} ${trailSpot(-1).x} ${trailSpot(-1).y.toFixed(1)}`];

@@ -12,6 +12,8 @@ This is the shared instruction file for every coding agent working here. Codex r
 - Commits never carry a `Co-authored-by` line for an assistant, whatever an agent's own defaults say.
 - Only run `npm run build` when the user asks for it.
 - Requirements go into OpenSpec changes, not into README or docs (see Specifications).
+- The repository is public. Keep briefs, plans, concept art, rejected variants and other working documents out of it. A game's `docs` folder holds only the screenshots its README shows and hosting guides.
+- Credit the board games that inspired the games only in the Credits section of the root `README.md`.
 
 ## Project Structure & Module Organization
 
@@ -25,7 +27,7 @@ Imports go one way: apps → games → kit. Games never import each other, and b
 
 A game's `public` folder is served under `/games/<id>/`, so refer to its files with that prefix. Nest a game's stylesheet under its root class, and prefix its `@keyframes` with the game's name.
 
-Unit and integration tests live beside source. Graphics and visual styling of Vielä yhdet are produced by Codex from `games/viela/docs/visual-brief.md` and live under `games/viela/public/art` and `games/viela/src/web/style.css`.
+Unit and integration tests live beside source. Graphics and visual styling of Vielä yhdet are produced by Codex and live under `games/viela/public/art` and `games/viela/src/web/style.css`.
 
 The room, lobby, identity and persistence layer was adapted from `../torakkapokeri` (commit `58ce948`). When fixing a bug there, check whether the sibling project has the same bug.
 

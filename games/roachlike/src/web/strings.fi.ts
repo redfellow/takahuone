@@ -1,7 +1,7 @@
 import type { Creature } from "../rules/index";
 
 export const FI = {
-	picker: { name: "Örkkipokka", description: "Tarjoa kortti ja bluffaa kaverit satimeen." },
+	picker: { name: "Örkkipokka", title: ["Örkki", "pokka"], description: "Tarjoa kortti ja bluffaa kaverit satimeen." },
 	common: {
 		close: "Sulje",
 		back: "Takaisin",
@@ -18,9 +18,6 @@ export const FI = {
 	},
 	documentTitle: "Örkkipokka — älä luota kehenkään",
 	credit: {
-		basedOn: "Based on",
-		originalGame: "Cockroach Poker",
-		designer: ", designed by Jacques Zeimet.",
 		sound: "Äänitehosteet: elevenlabs.io",
 		attributedTitle: (title: string) => `${title} · Äänitehosteet: elevenlabs.io`,
 	},

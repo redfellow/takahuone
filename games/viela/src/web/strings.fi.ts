@@ -69,7 +69,7 @@ export const FI = {
 		/** The rules dialog's line for the night's mode. */
 		tonight: (name: string): string => `Tämän illan pelimuoto: ${name}.`,
 	},
-	picker: { name: "Vielä yhdet", description: "Heitä noppaa ja kierrä Tampereen kapakat." },
+	picker: { name: "Vielä yhdet", title: ["Vielä ", "yhdet"], description: "Heitä noppaa ja kierrä Tampereen kapakat." },
 	join: {
 		rules: "Miten pelataan?",
 		label: "Millä nimellä tilaat?",
@@ -79,7 +79,7 @@ export const FI = {
 		eyebrow: "Tamperelainen kapakkakierros",
 		heading: "Vielä yhdet?",
 		lede: "Heitä noppaa, etene kuppiloissa ja tiedä, milloin on aika tilata taksi. Ahne sammuu, viisas ratsastaa seitinohuita pilkkuun asti.",
-		credit: "Pelityyppi kuin Sid Sacksonin Can't Stop. Kuppiloiden nimet kunnianosoituksena Tampereen legendoille.",
+		credit: "Kuppiloiden nimet kunnianosoituksena Tampereen legendoille.",
 	},
 	lobby: {
 		heading: "Kuka lähtee kierrokselle?",

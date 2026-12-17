@@ -57,6 +57,6 @@ export const viela = gameWeb({
 	Logo,
 	RulesHelp,
 	JoinPage,
-	card: { ...FI.picker, seats: { min: MIN_SEATS, max: MAX_SEATS }, image: asset("art/pint.svg") },
+	card: { ...FI.picker, seats: { min: MIN_SEATS, max: MAX_SEATS }, image: asset("art/pint.svg"), look: { ground: "#2f1a12", line: "#7d5233", ink: "#fff0d0", accent: "#efb44e", font: '"Alfa Slab One", Georgia, serif', weight: 400, uppercase: true } },
 	loadRoom: async () => (await import("./room")).room
 });

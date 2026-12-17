@@ -5,7 +5,7 @@ test.afterEach(closeAll);
 
 test("the front page offers the game and the lobby lets players choose a character", async function ({ browser, request, page }) {
 	await page.goto("/");
-	await expect(page.getByText("Kaamoskuume", { exact: true })).toBeVisible();
+	await expect(page.locator(".front-card").getByText("Kaamoskuume", { exact: true })).toBeVisible();
 	const room = await createRoom(request);
 	const aino = await join(browser, room, "Aino");
 	const eero = await join(browser, room, "Eero");
@@ -148,15 +148,41 @@ async function digUntilWolves(request: APIRequestContext, room: string, pages: r
 	throw new Error("The torches never ran out");
 }
 
+/** Records in the page what the attack shows. Its parts are brief, and a check on a busy machine can come too late for them. */
+async function recordAttack(page: Page): Promise<() => Promise<{ wolves: number; bursts: number; warningShare: number }>> {
+	const record = await page.evaluateHandle(function () {
+		const seen = { wolves: 0, bursts: 0, warningShare: 0 };
+		new MutationObserver(function () {
+			const warning = document.querySelector(".wolves");
+			const scene = document.querySelector(".trail__scene");
+			seen.wolves = Math.max(seen.wolves, document.querySelectorAll(".trail__wolf").length);
+			seen.bursts = Math.max(seen.bursts, document.querySelectorAll(".trail__snow-burst").length);
+			if (warning && scene) { seen.warningShare = Math.max(seen.warningShare, warning.getBoundingClientRect().height / scene.getBoundingClientRect().height); }
+		}).observe(document.body, { childList: true, subtree: true });
+		return seen;
+	});
+	return () => record.jsonValue();
+}
+
 test("the wolves come when the torches run out, and the caught players bury their gold", async function ({ browser, request }) {
+	test.setTimeout(240000);
 	const room = await createRoom(request);
-	const pages = [await join(browser, room, "Aino"), await join(browser, room, "Eero")];
+	// Aino watches the attack, and Eero has chosen reduced motion and only gets the warning.
+	const pages = [await join(browser, room, "Aino", { reducedMotion: "no-preference" }), await join(browser, room, "Eero")];
 	await startGame(pages);
+	const [attack, stillAttack] = [await recordAttack(pages[0]!), await recordAttack(pages[1]!)];
+	// Without the animations Eero's table is ahead of Aino's, so his warning is awaited from the start.
+	const warned = expect(pages[1]!.locator(".wolves")).toContainText("Sudet hyökkäävät!", { timeout: 200000 });
 	await digUntilWolves(request, room, pages);
-	for (const page of pages) { await expect(page.locator(".wolves")).toContainText("Sudet hyökkäävät!"); }
-	// The pack takes over the landscape, not the whole table.
-	const [pack, view] = [await pages[0]!.locator(".wolves").boundingBox(), await pages[0]!.locator(".camp__view").boundingBox()];
-	expect(pack).toEqual(view);
+	await expect(pages[0]!.locator(".wolves")).toContainText("Sudet hyökkäävät!");
+	await expect(pages[0]!.locator(".wolves")).toHaveCount(0, { timeout: 15000 });
+	// A pack came, the snow hid each of the caught, and the warning stayed in the sky.
+	const seen = await attack();
+	expect(seen).toMatchObject({ wolves: 3, bursts: 2 });
+	expect(seen.warningShare).toBeGreaterThan(0);
+	expect(seen.warningShare).toBeLessThan(0.5);
+	expect(await stillAttack()).toMatchObject({ wolves: 0, bursts: 0 });
+	await warned;
 	for (let burials = 0; burials < 2; burials++) {
 		const results = pages[0]!.getByRole("heading", { name: "Retki 1 on ohi" });
 		const burying = pages.map(page => page.getByRole("button", { name: "Hautaa", exact: true }));

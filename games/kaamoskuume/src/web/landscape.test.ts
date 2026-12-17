@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daylight, follow, glide, hop, settle, standing, toScreen, trailSpot, worldWidth, zoomAt, ZOOM } from "./landscape";
+import { daylight, follow, glide, hop, hunt, prowl, settle, standing, toScreen, trailSpot, worldWidth, zoomAt, ZOOM } from "./landscape";
 
 const WIDE = { width: 900, height: 450 };
 const PHONE = { width: 360, height: 380 };
@@ -25,6 +25,25 @@ describe("the landscape", function () {
 				for (const others of [[], [0], [spaces - 1]]) { expect(shows(follow([place, ...others], place, view, spaces), view, place)).toBe(true); }
 			}
 		}
+	});
+	it("sends the wolves from beyond the furthest prospector to everyone who is out", function () {
+		for (const caught of [[0], [3, 11], [40, 2, 17], [5, 6, 7, 8, 9, 10]]) {
+			const { strikes, pack } = hunt(caught);
+			expect(strikes.map(strike => strike.place)).toEqual([...caught].sort((a, b) => b - a));
+			expect(strikes.map(strike => strike.ms)).toEqual(strikes.map(strike => strike.ms).sort((a, b) => a - b));
+			// There is time to see them come, but nobody waits for long.
+			expect(strikes[0]!.ms).toBeGreaterThan(600);
+			expect(strikes.at(-1)!.ms).toBeLessThanOrEqual(3400);
+			expect(pack.length).toBeGreaterThanOrEqual(3);
+			expect(new Set(pack.map(wolf => wolf.place))).toEqual(new Set(caught));
+			for (const wolf of pack) {
+				const way = prowl(wolf).map(spot => spot.x);
+				expect(way[0]).toBeGreaterThan(trailSpot(Math.max(...caught)).x + 800);
+				expect(way).toEqual([...way].sort((a, b) => b - a));
+				expect(Math.abs(way.at(-1)! - trailSpot(wolf.place).x)).toBeLessThan(60);
+			}
+		}
+		expect(hunt([])).toEqual({ strikes: [], pack: [] });
 	});
 	it("takes a longer and higher hop over another prospector than to the next space", function () {
 		const next = hop(trailSpot(4), trailSpot(5));

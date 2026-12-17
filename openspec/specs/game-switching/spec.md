@@ -67,3 +67,10 @@ The host SHALL be asked to confirm the change when it would remove computer play
 #### Scenario: Nothing to lose
 - **WHEN** the host of a lobby with three people picks a game that seats them all
 - **THEN** the game changes without a question
+
+### Requirement: Choices in their own look
+The dialog for changing the game SHALL show each game with its icon and with its name in the game's own font and colours on the game's own background.
+
+#### Scenario: Host opens the dialog
+- **WHEN** the host of a Vielä yhdet lobby opens the dialog
+- **THEN** the other games are shown in their own looks, not in that of Vielä yhdet
