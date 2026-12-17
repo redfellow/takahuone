@@ -61,6 +61,20 @@ export interface GameRoom<Match = unknown, Lobby = unknown, Action = unknown, Ch
 	};
 }
 
+/** How a game is shown outside its own pages, so that friends tell the games apart at a glance. */
+export interface GameCard {
+	readonly name: string; readonly description: string; readonly seats: SeatLimits; readonly image: string;
+	/** The name in two parts, as in the game's logo. The second one has the accent colour. */
+	readonly title: readonly [string, string];
+	readonly look: {
+		/** The game's own colours: the background, the lines on it, and the text. Ordinary light text must be readable on the background. */
+		readonly ground: string; readonly line: string; readonly ink: string; readonly accent: string;
+		readonly font: string; readonly weight: number; readonly uppercase?: boolean;
+		/** Evens out a font that looks smaller than the others. */
+		readonly scale?: number;
+	};
+}
+
 /** The small part of a game that the app always loads. The room itself loads when one opens. */
 export interface GameWeb<Match = unknown, Lobby = unknown> {
 	readonly id: string;
@@ -73,7 +87,7 @@ export interface GameWeb<Match = unknown, Lobby = unknown> {
 	readonly JoinPage: ComponentType<JoinPageProps>;
 	/** The rules; inside a room also what was chosen there. */
 	readonly RulesHelp: ComponentType<{ room?: RoomView<Match, Lobby> }>;
-	readonly card: { readonly name: string; readonly description: string; readonly seats: SeatLimits; readonly image: string };
+	readonly card: GameCard;
 	readonly loadRoom: () => Promise<GameRoom>;
 }
 

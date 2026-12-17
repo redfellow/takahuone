@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
 import { nameSchema, type OpenRoomView } from "@takahuone/kit/protocol";
-import { forgetRoom, InternalLink, roomName, stored, TakahuoneBrand } from "@takahuone/kit/web";
+import { forgetRoom, gameColours, GameName, InternalLink, roomName, stored, TakahuoneBrand } from "@takahuone/kit/web";
 import { GAMES, GAMES_BY_ID } from "./games";
 import { FI } from "./strings.fi";
 
@@ -96,10 +96,10 @@ export function Landing({ onCreated, defaultName }: { onCreated: (roomId: string
 					<fieldset className="front__choices" disabled={creating}>
 						<legend id="game-picker-heading">{FI.landing.chooseGame}</legend>
 						<div className="front__cards">{GAMES.map(function ({ id, card }) {
-							return <label className="front-card" key={id}>
+							return <label className="front-card" key={id} style={gameColours(card)}>
 								<input type="radio" name="game" value={id} required checked={id === selected} onChange={() => select(id)} aria-labelledby={`game-${id}`} aria-describedby={`game-${id}-about game-${id}-seats`} />
 								<img src={card.image} width={80} height={80} alt="" />
-								<span className="front-card__copy"><strong id={`game-${id}`}>{card.name}</strong><span id={`game-${id}-about`}>{card.description}</span><small id={`game-${id}-seats`}>{FI.landing.gamePlayers(card.seats.min, card.seats.max)}</small></span>
+								<span className="front-card__copy"><strong id={`game-${id}`}><GameName card={card} /></strong><span id={`game-${id}-about`}>{card.description}</span><small id={`game-${id}-seats`}>{FI.landing.gamePlayers(card.seats.min, card.seats.max)}</small></span>
 							</label>;
 						})}</div>
 					</fieldset>
@@ -113,8 +113,9 @@ export function Landing({ onCreated, defaultName }: { onCreated: (roomId: string
 				<section className="front__panel" id="avoimet" tabIndex={-1} aria-labelledby="open-rooms-heading">
 					<h2 id="open-rooms-heading">{FI.landing.openRooms}</h2>
 					{rooms.length ? <div className="open-rooms__list">{rooms.map(function (room) {
-						return <InternalLink className="open-room" href={`/r/${room.id}`} key={room.id}>
-							<strong>{FI.landing.hostRoom(room.hostName)}</strong><span className="open-room__game">{GAMES_BY_ID.get(room.gameId)!.card.name}</span>
+						const { card } = GAMES_BY_ID.get(room.gameId)!;
+						return <InternalLink className="open-room" href={`/r/${room.id}`} key={room.id} style={gameColours(card)}>
+							<strong>{FI.landing.hostRoom(room.hostName)}</strong><span className="open-room__game"><img src={card.image} width={80} height={80} alt="" /><GameName card={card} /></span>
 							<span className="open-room__details">{FI.landing.roomPlayers(room.seatedCount)} · {room.playing ? FI.landing.roomPlaying : FI.landing.roomLobby}</span>
 						</InternalLink>;
 					})}</div> : <p className="front__note">{FI.landing.noRooms}</p>}
