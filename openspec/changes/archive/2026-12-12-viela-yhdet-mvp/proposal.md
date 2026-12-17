@@ -2,11 +2,11 @@
 
 ## Why
 
-Our friend group wants a second browser game to play over a video call, next to Torakkapokeri: a quick, loud push-your-luck dice game in the genre of Can't Stop. It should be fully Finnish and themed around a Tampere pub crawl. Torakkapokeri already solved the hard parts of friend-group browser multiplayer (rooms, invite links, lobbies, reconnects and durable state), so a new game can be built quickly by adapting that foundation.
+Our friend group wants a second browser game to play over a video call, next to Torakkapokeri: a quick, loud push-your-luck dice game. It should be fully Finnish and themed around a Tampere pub crawl. Torakkapokeri already solved the hard parts of friend-group browser multiplayer (rooms, invite links, lobbies, reconnects and durable state), so a new game can be built quickly by adapting that foundation.
 
 ## What Changes
 
-- New project "Vielä yhdet" ("one more beer") in this repository: an original pub-crawl push-your-luck dice game for 2–6 players in the browser. Nothing of Can't Stop's name, art, board look or text is reused; only the genre mechanics are.
+- New project "Vielä yhdet" ("one more beer") in this repository: an original pub-crawl push-your-luck dice game for 2–6 players in the browser. Nothing of the inspiring game's name, art, board look or text is reused; only the genre mechanics are.
 - Theme vocabulary (all UI text in Finnish):
   - The board is a pub crawl (*kapakkakierros*) of eleven pubs (*kuppilat*), numbered 2–12 and named after legendary Tampere pubs. Each pub has its own number of rounds.
   - The three temporary turn markers are the pints in hand (*tuopit*).

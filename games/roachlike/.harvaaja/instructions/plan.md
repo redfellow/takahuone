@@ -12,5 +12,5 @@ Rules for planners, on top of härvääjä's own.
 ## Every plan includes
 
 - Tests for card conservation, hidden-information boundaries (protocol views must not leak other players' cards), command races and recovery where touched.
-- Requirement changes go through an OpenSpec change under `openspec/changes/`; check `openspec/migration-index.md` and update it when coverage changes.
+- Requirement changes go through an OpenSpec change under `openspec/changes/`.
 - Style: tabs, Stroustrup braces, double quotes, semicolons, no `any`, BEM CSS class names.

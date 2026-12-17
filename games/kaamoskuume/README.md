@@ -2,7 +2,7 @@
 
 A push-your-luck game for 2–6 prospectors. Everyone shares one cabin and one bundle of torches. The first piece of gold fits in the pocket, but the more you carry, the slower you wade and the faster everyone's light runs out. When the torches are gone, the wolves come, and whoever is still out loses their load.
 
-The rules follow the group's own Finnish rulebook, softened after playing it. It adapts the structure of the board game Deep Sea Adventure by Jun and Goro Sasaki (Oink Games). The theme, the texts and the drawings are our own.
+The rules follow the group's own Finnish rulebook, softened after playing it. The theme, the texts and the drawings are our own. The board game behind the rules is in [Takahuone's credits](../../README.md#credits).
 
 ## How it is built
 

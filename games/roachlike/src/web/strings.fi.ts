@@ -18,9 +18,6 @@ export const FI = {
 	},
 	documentTitle: "Örkkipokka — älä luota kehenkään",
 	credit: {
-		basedOn: "Based on",
-		originalGame: "Cockroach Poker",
-		designer: ", designed by Jacques Zeimet.",
 		sound: "Äänitehosteet: elevenlabs.io",
 		attributedTitle: (title: string) => `${title} · Äänitehosteet: elevenlabs.io`,
 	},
