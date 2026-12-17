@@ -18,11 +18,11 @@ Publishing the release, making the package public and switching Pages on each ne
 - [x] 2.5 Add `site/tests/page.spec.ts` to the Playwright setup: local files all load, nothing is requested from elsewhere, no sideways scrolling at 360 pixels, reduced motion keeps clips still, and the shown compose text matches the file; verify that it passes
 - [ ] 2.6 Add `site` to `.dockerignore`, and verify that a built image has no `/app/site`
 - [x] 2.7 Record Örkkipokka again at 60 frames per second in the Herrasmiespokeri theme, clip and phone picture, once the coaster update is in, and verify that the passing of a card looks smooth
-- [x] 2.8 Record Kaamoskuume again at 60 frames per second once the wolves cover only the board, and verify that the torches and players stay visible in the clip
+- [ ] 2.8 Record Kaamoskuume again at 60 frames per second once the new wolf animation is in `main`, and verify that the whole table fits in the picture with nothing cut off and that the torches and players stay visible
 
 ## 3. Look
 
-- [ ] 3.1 Write `site/docs/visual-brief.md` with the page's structure, its starting points in the app's look and the list of media, and verify that the owner accepts it
+- [ ] 3.1 Write a visual brief, kept outside the repository, with the page's structure, its starting points in the app's look and the list of media, and verify that the owner accepts it
 - [ ] 3.2 Get `style.css` and any decoration from Codex, with fonts stored under `site/public/fonts`, and verify at 360, 768 and 1440 pixels that text is readable and the page test still passes
 
 ## 4. Publication

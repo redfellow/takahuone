@@ -58,7 +58,7 @@ The tag follows the version already in `package.json`. The release is made from 
 
 ### Codex makes the look
 
-The text, structure and media come first, in working but unstyled HTML. `site/docs/visual-brief.md` then describes the page for Codex, which writes `style.css` and any decoration. The brief starts from the app's front page and the backdrop in `apps/web/public/art`, and lets each game's section take on that game's colours. Class names follow BEM.
+The text, structure and media come first, in working but unstyled HTML. A visual brief, kept outside the public repository, then describes the page for Codex, which writes `style.css` and any decoration. The brief starts from the app's front page and the backdrop in `apps/web/public/art`, and lets each game's section take on that game's colours. Class names follow BEM.
 
 ## Risks / Trade-offs
 
