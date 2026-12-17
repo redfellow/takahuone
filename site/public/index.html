@@ -114,7 +114,8 @@ volumes:
 				</li>
 				<li class="step">
 					<h3 class="step__title">Kata pöytä</h3>
-					<p class="step__text">Avaa selaimessa palvelinkoneen osoite ja portti 18890, esimerkiksi <code>http://192.168.1.10:18890</code>. Valitse peli, paina <strong>Kokoa porukka</strong> ja lähetä kutsulinkki kavereille. Linkki alkaa osoitteella, jolla itse avasit sivun. <code>localhost</code> vie siis jokaisen omalle koneelleen, ja siellä on hiljaista.</p>
+					<p class="step__text">Avaa selaimessa palvelinkoneen osoite ja portti 18890, kotiverkossa esimerkiksi <code>http://192.168.1.10:18890</code>. Valitse peli, paina <strong>Kokoa porukka</strong> ja lähetä kutsulinkki kavereille.</p>
+					<p class="step__text">Linkki alkaa osoitteella, jolla itse avasit sivun. <code>localhost</code> toimii vain palvelinkoneella itsellään ja <code>192.168.</code>-alkuinen osoite vain kotiverkossasi. Jos kaverit ovat muualla, selvitä julkinen IP-osoitteesi ja vaihda se linkin alkuun. Todennäköisesti joudut myös ohjaamaan portin 18890 reitittimestä palvelinkoneelle. Niiden neuvominen ei kuulu tähän ohjeeseen, mutta reitittimesi käyttöohje on odottanut tätä hetkeä vuosia.</p>
 				</li>
 			</ol>
 			<p class="hosting__update">Uuteen versioon päivität samassa kansiossa komennoilla <code>docker compose pull</code> ja <code>docker compose up -d</code>. Kesken oleva peli säilyy, kunhan et jää puoleksi tunniksi ihailemaan päivitystä. Aulassa vasta odottavat pöydät katoavat.</p>
