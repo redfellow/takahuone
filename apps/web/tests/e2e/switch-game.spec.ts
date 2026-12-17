@@ -156,3 +156,42 @@ test("a night of Vielä yhdet, then Örkkipokka, then Vielä yhdet again keeps t
 		await guest.context.close();
 	}
 });
+
+test("a table with a computer player moves to Kaamoskultakuume and back, and the characters chosen there are kept", async function ({ browser, request }) {
+	const roomId = await createRoom(request, "roachlike");
+	const host = await join(browser, roomId, "Aino", "Millä nimellä sinua kirotaan?");
+	const guest = await join(browser, roomId, "Pekka", "Millä nimellä sinua kirotaan?");
+	const pages = [host.page, guest.page];
+	const character = host.page.getByRole("button", { name: "Hahmo 12", exact: true });
+	try {
+		await host.page.getByRole("button", { name: "Lisää tietokonepelaaja" }).click();
+		await expect(guest.page.locator(".lobby-player")).toHaveCount(3);
+
+		// Both games have computer players, so nobody leaves and nothing is asked.
+		await changeGame(host.page, "Kaamoskultakuume");
+		for (const page of pages) { await expect(page.getByRole("heading", { name: "Kämppä", exact: true })).toBeVisible(); }
+		await expect(host.page.locator(".lobby-player")).toHaveCount(3);
+		await character.click();
+		await expect(character).toHaveAttribute("aria-pressed", "true");
+		const firstLook = await lobbyLook(host.page);
+		await readyUp(pages, ".camp");
+		await expect(host.page.locator(".trail__digger")).toHaveCount(3);
+		await returnToLobby(host.page, pages);
+
+		await changeGame(host.page, "Örkkipokka");
+		for (const page of pages) { await expect(page.getByRole("heading", { name: ROACHLIKE_HEADING })).toBeVisible(); }
+		await changeGame(host.page, "Kaamoskultakuume");
+		await expect(character).toHaveAttribute("aria-pressed", "true");
+		await expect(host.page.locator(".lobby-player")).toHaveCount(3);
+		expect(await lobbyLook(host.page)).toEqual(firstLook);
+
+		await changeGame(host.page, "Vielä yhdet");
+		await host.page.getByRole("dialog").getByRole("button", { name: "Kyllä" }).click();
+		for (const page of pages) { await expect(page.getByRole("heading", { name: VIELA_HEADING })).toBeVisible(); }
+		await expect(guest.page.locator(".lobby-player")).toHaveCount(2);
+	}
+	finally {
+		await host.context.close();
+		await guest.context.close();
+	}
+});

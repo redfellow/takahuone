@@ -107,6 +107,18 @@
 	.join-form input::placeholder { color: var(--ink-muted); opacity: 1; }
 	.status-page { display: grid; justify-items: center; gap: 1rem; padding: 4rem 1rem; text-align: center; }
 
+	/* The host's game change: a quiet button in the lobby, and the other games as signs on the cabin wall. */
+	.lobby__host-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; }
+	.game-switch__open { border-color: var(--accent); color: var(--accent); }
+	.game-switch__lede { line-height: 1.5; }
+	.game-switch__game { grid-template-columns: 4.5rem minmax(0, 1fr); gap: 1rem; padding: 0.8rem; background: rgb(255 255 255 / 0.05); }
+	.game-switch__game:is(:hover, :focus-visible):enabled { background: rgb(255 196 92 / 0.1); box-shadow: inset 0 0 0 1px var(--accent); }
+	.game-switch__image { width: 4.5rem; height: 4.5rem; padding: 0.4rem; border-radius: 10px; background: #0c1530; }
+	.game-switch__name { color: var(--accent); font: 1.15rem/1.25 var(--display); }
+	.game-switch__seats { font-size: 0.85rem; }
+	.game-switch__status { border-bottom: 1px solid var(--line); background: #0c1530; color: var(--accent); font-weight: 700; }
+	.game-switch__status--failed { border-bottom-color: var(--danger); color: var(--ink); }
+
 	.modal-backdrop { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 1rem; background: rgb(3 7 20 / 0.75); }
 	.modal { position: relative; width: min(100%, 36rem); max-height: 90dvh; overflow: auto; padding: 1.5rem; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow); }
 	.modal__close { position: absolute; top: 0.55rem; right: 0.55rem; }

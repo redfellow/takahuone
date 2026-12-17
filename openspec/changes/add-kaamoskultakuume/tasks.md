@@ -39,7 +39,7 @@
 
 ## 5. Integration
 
-- [ ] 5.1 Run `npm run check` and `npm run test:e2e`; verify that all three games' tests pass
+- [x] 5.1 Run `npm run check` and `npm run test:e2e`; verify that all three games' tests pass
 - [x] 5.2 Play a whole match against computer players in the browser; verify that there are no console errors and that the screenshots show a readable table on desktop and phone
 
 ## Workflow follow-up
