@@ -192,8 +192,10 @@ async function startChallenge(page: Page, checkTurnBanner = false): Promise<void
 			return;
 		}
 		await expect(page.locator(".playing-card")).not.toHaveClass(/known/);
+		// The computer may play its next card at once, so wait for this card's own button to go rather than for an empty table.
+		const response = await believe.elementHandle();
 		await believe.click();
-		await expect(page.locator(".playing-card")).toHaveCount(0);
+		await response!.waitForElementState("hidden");
 		await expect(page.locator(".resolution")).toBeHidden({ timeout: 5000 });
 	}
 	throw new Error("Human player did not receive an initiation turn.");

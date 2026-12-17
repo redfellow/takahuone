@@ -8,36 +8,50 @@ import { FI } from "./strings.fi";
 import { InternalLink, Modal, navigate, SoundSettings, SoundVolume, useConfirmation, useNumberPreference, usePreference } from "./ui";
 import { useRoomSession, type RoomSession } from "./useRoomSession";
 
+/** What a page shows while the room moves to another game: the old lobby, without controls, until the new game has loaded. */
+interface Switching { failed: boolean; retry: () => void }
+
 /** Opens a room with its own game. Public appearance gives visitors the right logo even before join is acknowledged. */
 export function RoomPage({ games, roomId, name, info, returnToJoin }: { games: readonly [GameWeb, ...GameWeb[]]; roomId: string; name: string; info?: RoomInfo; returnToJoin: () => void }): ReactElement {
 	const session = useRoomSession(roomId, name);
 	const { state, error } = session;
 	const known = state ? games.find(candidate => candidate.id === state.gameId) : undefined;
-	const web = known ?? games.find(candidate => candidate.id === info?.gameId) ?? games[0];
-	const [loaded, setLoaded] = useState<{ id: string; game: GameRoom } | null>(null);
-	const [loadFailed, setLoadFailed] = useState(false);
+	const [loaded, setLoaded] = useState<Readonly<Record<string, GameRoom>>>({});
+	const [failed, setFailed] = useState(false);
+	const [attempt, setAttempt] = useState(0);
 	useEffect(function () {
 		if (!known) { return undefined; }
 		let current = true;
-		setLoadFailed(false);
+		setFailed(false);
 		document.title = known.documentTitle;
+		const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+		if (icon) { icon.href = known.favicon; }
 		known.loadRoom().then(
-			function (game) { if (current) { setLoaded({ id: known.id, game }); } },
-			function (reason: unknown) { console.error("The game did not load", reason); if (current) { setLoadFailed(true); } }
+			function (game) { if (current) { setLoaded(previous => previous[known.id] === game ? previous : { ...previous, [known.id]: game }); } },
+			function (reason: unknown) { console.error("The game did not load", reason); if (current) { setFailed(true); } }
 		);
 		return function () { current = false; };
-	}, [known]);
-	const game = loaded && loaded.id === state?.gameId ? loaded.game : null;
-	const problem = error || (loadFailed || (state && !known) ? FI.error.gameUnavailable : "");
+	}, [known, attempt]);
+	const game = state ? loaded[state.gameId] : undefined;
+	// The last state the page could draw with its own game. It stays on screen while the room changes to a game that is still loading.
+	const [shown, setShown] = useState<RoomView | null>(null);
+	if (state && game && shown !== state) { setShown(state); }
+	const previous = shown && !game ? { room: shown, web: games.find(candidate => candidate.id === shown.gameId), game: loaded[shown.gameId] } : null;
+	const web = known ?? previous?.web ?? games.find(candidate => candidate.id === info?.gameId) ?? games[0];
+	const problem = error || (failed || (state && !known) ? FI.error.gameUnavailable : "");
 	if (session.replaced) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{FI.session.replacedTitle}</h1><p>{FI.session.replacedBody}</p><button className="button" onClick={returnToJoin}>{FI.session.returnToJoin}</button></main></div>; }
 	if (session.closed) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{FI.session.roomGone}</h1><InternalLink className="button" href="/">{FI.common.back}</InternalLink></main></div>; }
+	if (state && !game && previous?.web && previous.game) {
+		const switching = { failed: failed || !known, retry: () => setAttempt(count => count + 1) };
+		return <div className={previous.web.rootClass}><OpenRoom key={previous.web.id} web={previous.web} game={previous.game} games={games} room={previous.room} session={session} switching={switching} /></div>;
+	}
 	if (!state || !game) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{problem || FI.session.searching}</h1>{problem ? <button className="button" onClick={returnToJoin}>{FI.common.back}</button> : <InternalLink className="button" href="/">{FI.common.back}</InternalLink>}</main></div>; }
-	return <div className={web.rootClass}><OpenRoom key={web.id} web={web} game={game} room={state} session={session} /></div>;
+	return <div className={web.rootClass}><OpenRoom key={web.id} web={web} game={game} games={games} room={state} session={session} /></div>;
 }
 
-function OpenRoom({ web, game, room, session }: { web: GameWeb; game: GameRoom; room: RoomView; session: RoomSession }): ReactElement {
+function OpenRoom({ web, game, games, room, session, switching }: { web: GameWeb; game: GameRoom; games: readonly GameWeb[]; room: RoomView; session: RoomSession; switching?: Switching }): ReactElement {
 	const { error, setError, connected, pending, command } = session;
-	const busy = pending !== null || !connected;
+	const busy = pending !== null || !connected || switching !== undefined;
 	const changingRoomSetting = connected && (pending === "choice" || pending === "set-open");
 	const controls = { room, command, busy, changingRoomSetting };
 	const [rules, setRules] = useState(false);
@@ -46,6 +60,8 @@ function OpenRoom({ web, game, room, session }: { web: GameWeb; game: GameRoom; 
 	const [sound, setSound] = usePreference(`${web.id}:sound`, true);
 	const [volume, setVolume] = useNumberPreference(`${web.id}:volume`, game.sound.defaultVolume ?? 0.6);
 	useEffect(function () { game.sound.setVolume(volume); game.sound.setEnabled(sound); }, [game, sound, volume]);
+	// The game's sounds stop when the room changes to another game or the page leaves the room.
+	useEffect(function () { return function () { game.sound.setEnabled(false); }; }, [game]);
 	const previewVolume = sound ? game.sound.previewVolume : undefined;
 	const soundSettings = { sound, setSound, volume, setVolume, previewVolume };
 	const volumeOnly = game.sound.volumeOnly;
@@ -112,8 +128,11 @@ function OpenRoom({ web, game, room, session }: { web: GameWeb; game: GameRoom; 
 		</nav></header>
 		{error && <div role="alert" className="error error--banner">{error}<button aria-label={FI.common.close} onClick={() => setError("")}>✕</button></div>}
 		{!connected && <div className="error error--banner">{FI.session.connectionLost}</div>}
+		{switching && (switching.failed
+			? <div role="alert" className="error error--banner game-switch__status game-switch__status--failed">{FI.switchGame.failed}<button type="button" className="button button--compact" onClick={switching.retry}>{FI.switchGame.retry}</button></div>
+			: <div role="status" className="game-switch__status">{FI.switchGame.loading}</div>)}
 		{room.match !== null ? <game.Table room={room} command={command} busy={busy} reduced={reduced} serverOffset={session.serverOffset} askConfirmation={askConfirmation} />
-			: <Lobby game={game} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} soundSettings={soundSettings} onError={setError} />}
+			: <Lobby game={game} games={games} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} soundSettings={soundSettings} onError={setError} />}
 		<footer className="app__footer"><span aria-live="polite">{room.notice}</span>{game.footerCredit && <small className="app__credit">{game.footerCredit}</small>}</footer>
 		{rules && <Modal close={() => setRules(false)}><web.RulesHelp room={room} /><label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> {FI.common.reducedMotion}</label>{!volumeOnly && <SoundSettings {...soundSettings} />}</Modal>}
 		{confirmationDialog}

@@ -658,9 +658,9 @@ describe("game modes", function () {
 		await synced([host, guest]);
 		expect(await act(host, { kind: "choice", choice: { kind: "set-mode", mode: "blocking" } })).toEqual({ ok: true });
 		// The guest's tap left while their screen still showed Perinteinen.
-		expect(await act(guest, { kind: "ready", ready: true, key: "classic" })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen." });
+		expect(await act(guest, { kind: "ready", ready: true, key: "viela:classic" })).toEqual({ ok: false, error: "Isäntä vaihtoi juuri pelimuodon. Katso uusi muoto ja ilmoittaudu uudelleen." });
 		await synced([host, guest]);
-		expect(await act(guest, { kind: "ready", ready: true, key: "blocking" })).toEqual({ ok: true });
+		expect(await act(guest, { kind: "ready", ready: true, key: "viela:blocking" })).toEqual({ ok: true });
 	});
 	it("plays the chosen mode, keeps it through a rematch and refuses a change during the night", async function () {
 		const { runtime, url } = await start();
