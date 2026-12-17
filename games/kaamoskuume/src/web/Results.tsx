@@ -45,11 +45,11 @@ export function FinalStandings({ match, lookOf, host, busy, rematch, lobby }: Fi
 				<th scope="row"><span className="standings__player"><Prospector look={lookOf(seat)} size="small" /><span>{seat.name}</span></span></th>
 				{match.results.map(function (result) {
 					const entry = result.seats.find(candidate => candidate.seatId === seat.id);
-					return <td key={result.expedition}>
+					return <td key={result.expedition}><div className="standings__entry">
 						<strong>{points(entry)}</strong>
 						{entry && entry.gold.length > 0 && <span className="standings__gold">{entry.gold.map((gold, index) => <Nugget key={index} levels={[gold.level]} value={gold.value} />)}</span>}
 						{entry && entry.lost > 0 && <small title={FI.results.lost(entry.lost)} aria-label={FI.results.lost(entry.lost)}>🐺 −{entry.lost}</small>}
-					</td>;
+					</div></td>;
 				})}
 				<td className="standings__total">{seat.score}</td>
 			</tr>)}</tbody>

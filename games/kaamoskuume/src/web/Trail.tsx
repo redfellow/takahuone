@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type 
 import type { PlayerLook } from "../protocol";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { CABIN, darkness, daylight, follow, HORIZON, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Spot, type View } from "./landscape";
-import { Level, StashDots } from "./Nugget";
+import { remarkOf, type Remark } from "./describe";
+import { Level, Nugget, StashDots } from "./Nugget";
 import { STEP_MS, type Stage } from "./playback";
 import { colourOf, Prospector } from "./Prospector";
 import { FI } from "./strings.fi";
@@ -13,6 +14,10 @@ const ZOOM_STEP = 1.35;
 const FLICKER_MS = 90;
 /** How many pixels sideways a pointer moves before it drags the view. A tap or a scroll past the landscape leaves the camera alone. */
 const DRAG_SLOP = 8;
+/** How long a comment stays above its prospector: time to notice it and to read it. */
+function remarkMs(line: string): number { return 3000 + line.length * 55; }
+/** How long the camera waits by a prospector who speaks before it goes to the one in turn. */
+const LISTEN_MS = 2800;
 
 function at({ x, y, scale }: Spot): CSSProperties { return { left: x, top: y, "--scale": scale, zIndex: Math.round(y) } as CSSProperties; }
 
@@ -25,9 +30,20 @@ const SCENERY: readonly { kind: string; spot: Spot }[] = Array.from({ length: 44
 	return { kind: kinds[Math.floor(random(2) * kinds.length)]!, spot: { x: 430 + index * 104 + random(3) * 80, y, scale: front ? 1 : 0.6 + (y - 300) / 52 * 0.3 + random(4) * 0.15 } };
 });
 
-interface DiggerProps { seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean }
+/** What a prospector says, for a moment. The line under the trail tells the same to screen readers. */
+function SpeechBubble({ remark }: { remark: Remark }): ReactElement | null {
+	const [over, setOver] = useState(false);
+	useEffect(function () {
+		const timer = window.setTimeout(() => setOver(true), remarkMs(remark.line));
+		return function () { clearTimeout(timer); };
+	}, [remark.line]);
+	if (over) { return null; }
+	return <span className="trail__remark" style={{ animationDuration: `${remarkMs(remark.line)}ms` }}>{remark.levels && <Nugget levels={remark.levels} />}<q>{remark.line}</q></span>;
+}
+
+interface DiggerProps { remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean }
 /** A prospector on the trail. When the place changes, they hop there from where they stood. */
-function TrailDigger({ seat, look, place, spot, active, mine, lit, reduced }: DiggerProps): ReactElement {
+function TrailDigger({ remark, seat, look, place, spot, active, mine, lit, reduced }: DiggerProps): ReactElement {
 	const element = useRef<HTMLSpanElement>(null);
 	const last = useRef<{ place: number | null; spot: Spot } | null>(null);
 	useLayoutEffect(function () {
@@ -49,6 +65,7 @@ function TrailDigger({ seat, look, place, spot, active, mine, lit, reduced }: Di
 			{place !== null && <i className={`trail__torch${lit ? "" : " trail__torch--out"}`} />}
 			{place !== null && <svg className="trail__heading" viewBox="0 0 10 10"><path d="M2 1l6 4-6 4z" /></svg>}
 			{place !== null && seat.load.length > 0 && <span className="trail__load">{seat.load.length}</span>}
+			{remark && <SpeechBubble key={remark.number} remark={remark} />}
 		</span>
 	</span>;
 }
@@ -90,7 +107,17 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 	function spotOf(seat: PublicSeat): Spot { return standing(placeOf(seat), home.indexOf(seat)); }
 	const spaces = match.trail.length;
 	const out = seats.filter(seat => placeOf(seat) !== null);
-	const turn = seats.find(seat => seat.id === (walker?.seatId ?? match.turn.seatId));
+	/** Comments made before the trail came into view are not repeated. */
+	const opened = useRef(match.log.at(-1)?.number ?? 0);
+	const remarks = new Map(seats.map(seat => [seat.id, remarkOf(match.log, seat.id, spaces, opened.current)]));
+	const speaker = seats.reduce<PublicSeat | null>((last, seat) => (remarks.get(seat.id)?.number ?? 0) > (last ? remarks.get(last.id)!.number : 0) ? seat : last, null);
+	const spoken = speaker ? remarks.get(speaker.id)!.number : 0;
+	const [heard, setHeard] = useState(0);
+	useEffect(function () {
+		const timer = window.setTimeout(() => setHeard(spoken), LISTEN_MS);
+		return function () { clearTimeout(timer); };
+	}, [spoken]);
+	const turn = seats.find(seat => seat.id === (walker?.seatId ?? (speaker && spoken !== heard ? speaker.id : match.turn.seatId)));
 
 	const scene = useRef<HTMLDivElement>(null);
 	const light = useRef<HTMLCanvasElement>(null);
@@ -215,7 +242,7 @@ export function Trail({ match, walker, lookOf, mySeatId, reduced, reach }: Trail
 						{piece && (piece.length > 1 ? <StashDots levels={piece} /> : <Level level={piece[0]!} />)}
 					</div>;
 				})}
-				{seats.map(seat => <TrailDigger key={seat.id} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
+				{seats.map(seat => <TrailDigger key={seat.id} remark={remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} />)}
 			</div>
 			<div className="trail__controls" onPointerDown={event => event.stopPropagation()}>
 				{!following && <button type="button" className="button button--compact" onClick={function () { own.current = null; setFollowing(true); }}>{FI.table.followCamera}</button>}

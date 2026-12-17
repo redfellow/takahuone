@@ -31,6 +31,7 @@
 - [x] 3.11 Turn the trail into a landscape with a following camera, zoom, dragging, an overview and light that follows the torches; verify with unit tests for the camera and the light and with a browser test for zooming
 - [x] 3.12 Put the painted landscape from `games/kaamoskuume/docs/visual-brief-board.md` in place; verify in day, dusk and night light on desktop and phone
 - [ ] 3.13 Replace the synthesized sounds with the recordings the user picks from `games/kaamoskuume/docs/audio-variants`; verify their volumes and the sound setting
+- [x] 3.14 Show the prospectors' comments as speech bubbles on the trail, with more lines for gold, and give the final standings the full width; verify with unit tests, in the browser tests and on desktop and phone
 
 ## 4. Browser tests and deployment
 

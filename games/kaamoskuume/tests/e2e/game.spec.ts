@@ -33,13 +33,18 @@ test("two players see each other's rolls, finds and turns", async function ({ br
 	for (const page of pages) { await expect(page.getByRole("listitem", { name: `5. kulta, taso 1, ${name}, matkalla syvemmälle` })).toBeVisible(); }
 	await expect(second.locator(".caption")).toContainText(`${name} heitti: 2 + 3 = 5.`);
 	await first.getByRole("button", { name: "Ota kulta" }).click();
+	// Everyone sees the digger say something about the gold, for a moment.
+	const remark = second.locator(`[data-seat="${name}"] .trail__remark`);
+	await expect(remark).toBeVisible();
+	await expect(remark.locator('img[src$="gold-1.webp"]')).toBeVisible();
+	await expect(remark).toHaveCount(0, { timeout: 8000 });
 	await expect(second.getByRole("listitem", { name: `5. tyhjä kuoppa, ${name}, matkalla syvemmälle` })).toBeVisible();
 	await expect(second.getByRole("img", { name: "Kantaa: 1 kulta: kulta, taso 1" })).toBeVisible();
 
 	// The second player jumps over the first, and then the first turns back with a burnt torch.
 	await forceDice(request, room, [2, 3]);
 	await (await activeOf(pages)).getByRole("button", { name: "Lähde hankeen" }).click();
-	await second.getByRole("button", { name: "Jätä siihen" }).click();
+	await second.getByRole("button", { name: "En ota" }).click();
 	await expect.poll(() => activeOf(pages).then(page => page === first)).toBe(true);
 	await expect(first.locator(".turn")).toContainText("Vuoron alussa paloi 1 soihtu.");
 	await expect(first.locator(".throw")).toContainText("−1");
@@ -132,6 +137,8 @@ test("a match against computers is played to its end on a phone without sideways
 	}
 	await expect(page.locator(".standings__title")).toContainText(/kultakuningas|jakavat voiton/);
 	await expect(page.locator(".standings__table tbody tr")).toHaveCount(4);
+	// The standings have the points, so the players are not listed a second time.
+	await expect(page.locator(".diggers")).toHaveCount(0);
 	await expect(page.locator(".trail")).toHaveCount(0);
 	await expectToFit();
 	await page.screenshot({ path: testInfo.outputPath("standings-phone.png") });

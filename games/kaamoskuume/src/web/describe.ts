@@ -2,7 +2,8 @@
 import type { LoggedEvent } from "../rules/index";
 import { FI } from "./strings.fi";
 
-function pick(lines: readonly string[], number: number): string { return lines[number % lines.length]!; }
+/** Turns log their events at a steady pace, so the number is scrambled; its plain remainder would pick the same line every time. */
+function pick(lines: readonly string[], number: number): string { return lines[(Math.imul(number, 2654435761) >>> 16) % lines.length]!; }
 function steps(event: Extract<LoggedEvent, { type: "roll" }>): string {
 	return FI.table.rollSum(event.dice, event.load, Math.max(0, event.dice.reduce((sum, die) => sum + die, 0) - event.load));
 }
@@ -36,7 +37,7 @@ export function journalLine(event: LoggedEvent, nameOf: (seatId: string) => stri
 export function saying(event: LoggedEvent, trailLength: number): string | null {
 	const { sayings } = FI;
 	switch (event.type) {
-		case "take": return pick(event.levels.length > 1 || event.levels[0] === 4 ? sayings.takeBig : sayings.take, event.number);
+		case "take": return pick(event.levels.length > 1 ? sayings.takeStash : event.levels[0] === 1 ? sayings.takeSmall : event.levels[0] === 4 ? sayings.takeBig : sayings.take, event.number);
 		case "drop": return pick(sayings.drop, event.number);
 		case "home": return pick(event.pieces ? sayings.home : sayings.homeEmpty, event.number);
 		case "wolves": return pick(sayings.wolves, event.number);
@@ -46,4 +47,16 @@ export function saying(event: LoggedEvent, trailLength: number): string | null {
 		}
 		default: return null;
 	}
+}
+
+/** A prospector's latest comment after the event numbered `since`, with the gold it is about when they just picked it up or put it down. */
+export interface Remark { number: number; line: string; levels: readonly number[] | null }
+export function remarkOf(log: readonly LoggedEvent[], seatId: string, trailLength: number, since: number): Remark | null {
+	for (const event of log.toReversed()) {
+		if (event.number <= since) { return null; }
+		if (!("seatId" in event) || event.seatId !== seatId) { continue; }
+		const line = saying(event, trailLength);
+		if (line) { return { number: event.number, line, levels: event.type === "take" || event.type === "drop" ? event.levels : null }; }
+	}
+	return null;
 }

@@ -89,8 +89,15 @@ After each action, every viewer SHALL see the dice and the move that followed, w
 - **WHEN** an expedition ends and no player brought gold back
 - **THEN** the results open with the picture of the lost gold instead of the one of a safe return
 
+### Requirement: Prospectors comment on the trail
+When a prospector takes or drops gold, comes home or cannot move, a Finnish comment SHALL appear by them on the trail for everyone, with a picture of the gold if it was taken or dropped. A longer comment SHALL stay longer. Gold of different levels SHALL have different comments.
+
+#### Scenario: Taking gold
+- **WHEN** a prospector takes a piece of gold
+- **THEN** everyone sees a speech bubble above them with the gold and a comment, and it goes away by itself
+
 ### Requirement: Final standings
-When a match ends with a winner, the table SHALL show all players in order with their scores and gold per expedition and name the winner or winners. The host SHALL be able to start a rematch or return to the lobby from there. The trail SHALL not be shown behind the standings.
+When a match ends with a winner, the table SHALL show all players in order with their scores and gold per expedition and name the winner or winners. The host SHALL be able to start a rematch or return to the lobby from there. The trail SHALL not be shown behind the standings. The standings SHALL use the full width of the table, and the scores SHALL not be repeated beside them.
 
 #### Scenario: Shared win
 - **WHEN** a match ends with two winners

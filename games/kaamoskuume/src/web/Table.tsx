@@ -84,19 +84,20 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 
 	return <main ref={camp} className={`camp${myTurn ? " camp--my-turn" : ""}${running ? "" : " camp--ended"}${shown.lastTurn ? " camp--last-turn" : ""}`} style={{ "--dark": running ? 1 - shown.torches / shown.fullTorches : 0 } as CSSProperties}>
 		<div className="camp__night" aria-hidden="true"><i /><i /><i /><i /><i /></div>
-		<div className="camp__status"><strong className="camp__expedition">{FI.table.expedition(shown.expedition, shown.expeditions)}</strong><TorchGauge left={shown.torches} full={shown.fullTorches} doomed={running ? carrier?.load.length ?? 0 : 0} burn={shown.log.findLast(event => event.type === "turn")} /></div>
+		{running && <div className="camp__status"><strong className="camp__expedition">{FI.table.expedition(shown.expedition, shown.expeditions)}</strong><TorchGauge left={shown.torches} full={shown.fullTorches} doomed={running ? carrier?.load.length ?? 0 : 0} burn={shown.log.findLast(event => event.type === "turn")} /></div>}
 		<div className="camp__trail">
 			{!running && <FinalStandings match={shown} lookOf={lookOf} host={host} busy={busy} rematch={() => void command({ kind: "rematch" })} lobby={() => void command({ kind: "lobby" })} />}
 			{running && <Trail match={shown} walker={stage.walker} lookOf={lookOf} mySeatId={mySeat?.id} reduced={reduced} reach={reach} />}
-			<Caption match={shown} nameOf={nameOf} />
+			{running && <Caption match={shown} nameOf={nameOf} />}
 		</div>
 		{running && <div className="camp__turn"><TurnPanel match={shown} active={active} mine={myTurn} watching={!mySeat} busy={busy || !caughtUp} roll={stage.roll} act={act}>
 			{canSkip && <button type="button" className="button button--quiet button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.skipConfirm(active.name), function () { void command({ kind: "skip-turn" }); }); }}>{FI.table.skip}</button>}
 		</TurnPanel></div>}
 		<div className="camp__people">
 			{running && shown.turn.phase !== "bury" && carrier && !carrier.back && <LoadPanel match={shown} seat={carrier} mine={carrier.id === mySeat?.id} />}
-			<ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} ended={!running} busy={busy}
-				remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>
+			{/* The final standings have everyone's points, unless the match was cut short. */}
+			{shown.ranking.length === 0 && <ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} ended={!running} busy={busy}
+				remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>}
 			<details className="journal"><summary>{FI.table.journal}</summary><ol className="journal__lines">{journal.map(entry => <li key={entry.number}>{entry.line}</li>)}</ol></details>
 		</div>
 		{wolves && <div className="wolves" role="alert"><div className="wolves__pack" aria-hidden="true" /><strong className="wolves__title">{FI.wolves.title}</strong><span>{stage.wolves!.length > 1 ? FI.wolves.bodyMany(wolves) : FI.wolves.body(wolves)}</span></div>}

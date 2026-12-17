@@ -198,7 +198,8 @@
 		padding: 0.75rem clamp(0.5rem, 2vw, 1.5rem) 1.5rem;
 		flex: 1;
 	}
-	.camp--ended { grid-template: "status status" auto "trail people" 1fr / minmax(0, 1fr) 21rem; }
+	.camp--ended { grid-template: "trail" 1fr "people" auto / minmax(0, 1fr); }
+	.camp--ended > .camp__trail { align-content: stretch; }
 	.camp > :where(.camp__status, .camp__trail, .camp__turn, .camp__people) { position: relative; min-width: 0; }
 	.camp__status { grid-area: status; display: flex; align-items: center; gap: 1rem; }
 	.camp__expedition { font: 1.1rem/1 var(--display); white-space: nowrap; }
@@ -292,6 +293,14 @@
 	.trail__digger--turned .trail__heading path { fill: var(--home); }
 	.trail__load { position: absolute; left: -8px; bottom: 14px; min-width: 1.5em; padding: 0 0.3em; border: 2px solid #14203c; border-radius: 999px; background: var(--accent); color: var(--accent-ink); font: 1rem/1.4 var(--display); text-align: center; }
 
+	.trail__digger:has(.trail__remark) { z-index: 950 !important; }
+	.trail__remark { position: absolute; left: 50%; bottom: calc(100% + 34px); display: flex; align-items: center; gap: 8px; width: max-content; max-width: 250px; padding: 8px 14px; border: 2px solid #14203c; border-radius: 16px; background: #fff; box-shadow: 0 6px 16px rgb(6 10 30 / 0.45); color: #14203c; font-size: 21px; font-weight: 700; line-height: 1.2; translate: -50% 0; transform-origin: 50% 100%; animation: kaamoskuume-remark 4s ease-out both; }
+	.trail__remark::after { content: ""; position: absolute; left: 50%; top: 100%; width: 18px; height: 12px; translate: -50% -1px; background: #14203c; clip-path: polygon(0 0, 100% 0, 50% 100%); }
+	.trail__remark q { font-style: italic; }
+	.trail__remark .nugget { width: 50px; }
+	/* The cabin is at the edge of the view, so what is said there runs to the right. */
+	.trail__digger--home .trail__remark { left: 12px; translate: 0 0; transform-origin: 26px 100%; }
+	.trail__digger--home .trail__remark::after { left: 26px; }
 	.trail__controls { position: absolute; right: 0.6rem; top: 0.6rem; z-index: 5; display: flex; gap: 0.35rem; }
 	.trail__controls .button { background: rgb(12 21 48 / 0.85); }
 	.trail__overview { position: relative; height: 30px; background: #0c1530; cursor: pointer; }
@@ -421,14 +430,19 @@
 	.results__haul .results__lost { color: var(--danger); }
 	.results__points { color: var(--accent); font: 1.2rem/1 var(--display); }
 
-	.standings { display: grid; gap: 0.75rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(22 34 63 / 0.97); box-shadow: var(--shadow); overflow: hidden; }
-	.standings__title { display: flex; align-items: end; min-height: clamp(8rem, 20vw, 14rem); margin: -1rem -1rem 0; padding: 1rem; background: linear-gradient(90deg, rgb(7 13 32 / 0.75), transparent 70%), linear-gradient(0deg, rgb(7 13 32 / 0.92) 20%, transparent 75%), url("/games/kaamoskuume/art/victory.webp") 70% center / cover no-repeat; color: var(--accent); font-size: clamp(1.4rem, 3.4vw, 2.4rem); text-shadow: 0 2px 6px #000; }
+	/* The picture behind the title takes the height that the rest leaves over. */
+	.standings { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(22 34 63 / 0.97); box-shadow: var(--shadow); overflow: hidden; }
+	.standings__title { display: flex; flex: 1 0 clamp(8rem, 13vw, 10rem); align-items: end; margin: -1rem -1rem 0; padding: 1rem; background: linear-gradient(90deg, rgb(7 13 32 / 0.75), transparent 70%), linear-gradient(0deg, rgb(7 13 32 / 0.92) 20%, transparent 75%), url("/games/kaamoskuume/art/victory.webp") 70% center / cover no-repeat; color: var(--accent); font-size: clamp(1.4rem, 3.4vw, 2.4rem); text-shadow: 0 2px 6px #000; }
+	.standings > :not(.standings__title) { flex: none; }
 	.standings__scroll { overflow-x: auto; }
 	.standings__table { width: 100%; border-collapse: collapse; }
-	.standings__table :is(th, td) { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: top; }
+	.standings__table :is(th, td) { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: middle; }
 	.standings__table abbr { text-decoration: none; }
 	.standings__player { display: flex; align-items: center; gap: 0.5rem; overflow-wrap: break-word; }
 	.standings__gold .nugget { width: 32px; }
+	/* Points and the gold they came from share a line, so that six players fit without much scrolling. */
+	.standings__entry { display: flex; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.7rem; }
+	.standings__entry > strong { min-width: 1.4em; }
 	.standings__table small { display: block; color: var(--danger); white-space: nowrap; }
 	.standings__total { color: var(--accent); font: 1.25rem/1.2 var(--display); }
 	.awards { display: grid; gap: 0.6rem; }
@@ -445,7 +459,6 @@
 
 	@media (max-width: 900px) {
 		.camp { grid-template: "status" auto "trail" auto "turn" auto "people" auto / minmax(0, 1fr); }
-		.camp--ended { grid-template: "status" auto "trail" auto "people" auto / minmax(0, 1fr); }
 		.camp > .camp__status { position: sticky; top: 0; z-index: 6; padding: 0.35rem 0; }
 		.camp > .camp__turn { position: sticky; bottom: 0.5rem; z-index: 6; }
 		/* Above the trail, so that the turn controls at the bottom never cover what just happened. */
@@ -482,3 +495,4 @@
 @keyframes kaamoskuume-glow { from { box-shadow: 0 0 0 2px #ffc45c, 0 0 6px 2px #ff9d33; } to { box-shadow: 0 0 0 4px #ffc45c, 0 0 16px 8px #ff9d33; } }
 @keyframes kaamoskuume-tumble { 0% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-16px) rotate(220deg); } 75% { transform: translateY(2px) rotate(400deg); } 100% { transform: none; } }
 @keyframes kaamoskuume-pounce { 0% { transform: scale(1); opacity: 0; } 18% { opacity: 1; } 100% { transform: scale(1.18); opacity: 1; } }
+@keyframes kaamoskuume-remark { 0% { opacity: 0; scale: 0.4; } 5% { opacity: 1; scale: 1.08; } 9%, 94% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }

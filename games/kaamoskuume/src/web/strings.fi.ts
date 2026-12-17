@@ -26,7 +26,7 @@ export const FI = {
 		characterChoice: (number: number): string => `Hahmo ${number}`,
 		addComputer: "Lisää tietokonekaivaja",
 		expeditionTitle: "Retken eväät",
-		expeditionFacts: ["3 retkeä", "25 soihtua retkeä kohti", "32 kultaa neljässä tasossa", "Laumallinen nälkäisiä susia"],
+		expeditionFacts: ["3 retkeä", "25 soihtua retkeä kohti", "32 kultaa polun varrella, parhaat perällä", "Laumallinen nälkäisiä susia"],
 		threeIsBetter: "Parhaimmillaan kolmella tai useammalla. Tietokonekaivajat täyttävät tyhjät lavitsat.",
 	},
 	rules: {
@@ -73,7 +73,7 @@ export const FI = {
 		onGold: (piece: string): string => `Jalkojesi juuressa: ${piece}.`,
 		take: "Ota kulta",
 		takeStash: "Ota koko kätkö",
-		leave: "Jätä siihen",
+		leave: "En ota",
 		onPit: "Tyhjä kuoppa. Kevennetäänkö kuormaa?",
 		drop: (piece: string): string => `Jätä ${piece}`,
 		keepAll: "Pidän kaiken",
@@ -176,14 +176,19 @@ export const FI = {
 	},
 	/** Mutterings of the prospectors. Some bow to a certain film about gold fever, none quote it word for word. */
 	sayings: {
-		take: ["Juuri näin, juuri tämä.", "Tämä lähtee mukaan.", "Katos, kiiltää."],
-		takeBig: ["Legendaarisen painava!", "Nyt on kuulkaa painavaa asiaa.", "Tällä ostaa jo toisenkin saappaan."],
-		home: ["Täällähän haisee ihan kullankaivajan hiki.", "No savu täällä haisee.", "Ovi kiinni, sudet tulee!"],
-		homeEmpty: ["Kävin vain katsomassa.", "Hyvä ilma kuitenkin.", "En minä sitä kultaa edes halunnut."],
-		stuck: ["Missä mun toinen lumikenkä on?", "Ei tässä mitään, ihailen maisemaa.", "Vähän jäi paino takapuolelle."],
+		/** Gold of the first level. */
+		takeSmall: ["Juuri näin, juuri tämä.", "Legendaarinen hippu!", "Voisinkohan minä saada isomman?", "Puolukka? Ei, kultaa!", "Onko tämä kultaa vai maksalaatikkoa?", "Pieni, mutta minun.", "Tällä saa jo puoli savuketta."],
+		/** Gold of the second and the third level. */
+		take: ["Tämä lähtee mukaan.", "Katos, kiiltää.", "Voisinkohan minä saada toisenkin?", "Hymyile, kulta, nyt lähdetään.", "Juuri tätä lääkäri määräsi.", "Taskussa on tilaa. Selässä ei.", "Ei tämä vielä mitään paina.", "Legendaarista kaivamista!"],
+		/** Gold of the highest level. */
+		takeBig: ["Legendaarisen painava!", "Nyt on kuulkaa painavaa asiaa.", "Tällä ostaa jo toisenkin saappaan.", "Nyt miulla sekoo pää kullasta.", "Minulla on repussa jotain, mistä ei puhuta.", "Tämän kanssa ei enää juosta."],
+		takeStash: ["Kultaa, lisää kultaa ja yksi kortonki.", "Joku on järjestänyt tänne yllätyksen.", "Kiitos, kuka lienetkin.", "Sukulaiset säästi, minä löysin."],
+		home: ["Täällähän haisee ihan kullankaivajan hiki.", "No savu täällä haisee.", "Ovi kiinni, sudet tulee!", "Perhepotretti! Se joka ei hymyile, nukkuu ulkona.", "Voisinkohan minä nyt saada sen savukkeen?"],
+		homeEmpty: ["Kävin vain katsomassa.", "Hyvä ilma kuitenkin.", "En minä sitä kultaa edes halunnut.", "Löytyisikö täältä edes Bacimyciniä?"],
+		stuck: ["Missä mun toinen lumikenkä on?", "Ei tässä mitään, ihailen maisemaa.", "Vähän jäi paino takapuolelle.", "Ei karhukaan koko aikaa kahlaa. Välillä se syö puolukoita.", "Miulla sekoo kohta pää tähän hankeen."],
 		end: ["No niin, tässä sitä sitten ollaan. Tunturissa.", "Tästä ei pääse enää kuin kotiin."],
-		drop: ["Haen sen kohta.", "En minä siitä niin välittänyt."],
-		wolves: ["Veikko hoi! Sattuiko pahasti?!", "Hyvä susi, hyvä susi…", "Minä en maistu miltään!"],
+		drop: ["Haen sen kohta.", "En minä siitä niin välittänyt.", "Rauhotu, se on vain kultaa."],
+		wolves: ["Veikko hoi! Sattuiko pahasti?!", "Hyvä susi, hyvä susi…", "Minä en maistu miltään!", "Mitä koirasia nää on, kun ne puree näin lujaa?", "Ei ne oo susia, ne on näkäräisiä!"],
 	},
 	names: (names: readonly string[]): string => names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} ja ${names.at(-1)!}`,
 } as const;

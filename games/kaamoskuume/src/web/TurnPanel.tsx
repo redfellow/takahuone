@@ -24,7 +24,7 @@ function Throw({ match, active, roll }: { match: PublicMatch; active: PublicSeat
 	const steps = thrown ? `${Math.max(0, thrown.dice.reduce((sum, die) => sum + die, 0) - weight)}` : `${least}–${most}`;
 	return <div className="throw" role="img" aria-label={FI.table.throwSum(weight, thrown?.rolling ? "?" : steps)}>
 		<Dice roll={roll} idle={!thrown} />
-		<span className={`throw__part${weight ? " throw__part--load" : ""}`}><strong>−{weight}</strong><small>{FI.table.loadWord}</small></span>
+		<span className={`throw__part${weight ? " throw__part--load" : ""}`}><strong>{weight ? `−${weight}` : "0"}</strong><small>{FI.table.loadWord}</small></span>
 		<span className="throw__part throw__part--steps"><strong>= {thrown?.rolling ? "?" : steps}</strong><small>{FI.table.stepsWord}</small></span>
 	</div>;
 }
