@@ -9,7 +9,7 @@ import { accountRoutes } from "./accounts";
 import { historyRoutes } from "./history";
 import { profileRoutes } from "./profile";
 import { AccountStore, tokenDigest } from "./account-store";
-import type { GuestResult } from "../protocol";
+import type { CoasterOriginal, GuestResult } from "../protocol";
 import { Store } from "./store";
 
 const clients: { app: FastifyInstance; store: Store }[] = [];
@@ -76,7 +76,7 @@ it("migrates existing rooms and keeps one account, then revokes all sessions whe
 		const id = store.accounts.session(session1.split("=")[1], Date.now());
 		expect(id).toBeTruthy();
 		expect(store.accounts.session(session2.split("=")[1], Date.now())).toBe(id);
-		expect(store.accounts.profile(id!)).toEqual({ name: "", look: "", coasterId: null });
+		expect(store.accounts.profile(id!)).toEqual({ name: "", look: "", coasterId: null, croppable: false });
 		await app.inject({ method: "POST", url: "/api/account/sign-out", headers: { ...headers, cookie: session1 } });
 		expect(store.accounts.session(session1.split("=")[1], Date.now())).toBeUndefined();
 		await app.inject({ method: "DELETE", url: "/api/account", headers: { ...headers, cookie: session2 } });
@@ -159,7 +159,7 @@ it("persists preferences and only serves the current processed image from an aut
 		method: "PUT", url: "/api/account/profile", headers: cookieHeader,
 		payload: { name: "  Aino  ", look: "olot" }
 	});
-	expect(preferences.json()).toEqual({ profile: { name: "Aino", look: "olot", coasterId } });
+	expect(preferences.json()).toEqual({ profile: { name: "Aino", look: "olot", coasterId, croppable: false } });
 	expect((await app.inject({ method: "PUT", url: "/api/account/profile", headers: cookieHeader, payload: { name: "Aino", look: "invalid" } })).statusCode).toBe(400);
 
 	const replacement = await app.inject({ method: "PUT", url, headers: cookieHeader, payload });
@@ -169,8 +169,63 @@ it("persists preferences and only serves the current processed image from an aut
 	expect((await app.inject(`/api/coasters/${coasterId}`)).statusCode).toBe(404);
 	expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(401);
 	// Removing the coaster that was the default look leaves the look to the table.
-	expect((await app.inject({ method: "DELETE", url, headers: cookieHeader })).json()).toEqual({ profile: { name: "Aino", look: "", coasterId: null } });
+	expect((await app.inject({ method: "DELETE", url, headers: cookieHeader })).json()).toEqual({ profile: { name: "Aino", look: "", coasterId: null, croppable: false } });
 	expect((await app.inject(`/api/coasters/${replacementId}`)).statusCode).toBe(404);
+});
+
+it("keeps the whole picture and its crop for the owner only, until the coaster is replaced or removed", async function () {
+	const { app } = server();
+	const browser = cookie(await app.inject("/api/account"));
+	const owner = { ...headers, cookie: cookie(await google(app, browser, await challenge(app, browser))) };
+	const url = "/api/account/coaster";
+	const square = (await sharp({ create: { width: 512, height: 512, channels: 3, background: "#663333" } }).png().toBuffer()).toString("base64");
+	const whole = await sharp({ create: { width: 600, height: 400, channels: 3, background: "#336633" } }).withExif({ IFD0: { Copyright: "Aino" } }).jpeg().toBuffer();
+	const crop = { zoom: 2, x: 0.25, y: -0.1 };
+	expect((await sharp(whole).metadata()).exif).toBeDefined();
+
+	const saved = await app.inject({ method: "PUT", url, headers: owner, payload: { image: square, original: { image: whole.toString("base64"), crop } } });
+	expect(saved.json()).toMatchObject({ profile: { look: "custom", croppable: true } });
+	expect((await app.inject({ url, headers })).statusCode).toBe(401);
+	expect((await app.inject({ url, headers: { cookie: owner.cookie } })).statusCode).toBe(403);
+	const first = (await app.inject({ url, headers: owner })).json<CoasterOriginal>();
+	expect(first.crop).toEqual(crop);
+	const kept = await sharp(Buffer.from(first.image, "base64")).metadata();
+	expect(kept).toMatchObject({ format: "webp", width: 600, height: 400 });
+	expect(kept.exif).toBeUndefined();
+
+	// Cropping again stores the very same picture with the new crop.
+	const moved = { zoom: 3, x: 0, y: 0 };
+	await app.inject({ method: "PUT", url, headers: owner, payload: { image: square, original: { image: first.image, crop: moved } } });
+	expect((await app.inject({ url, headers: owner })).json()).toEqual({ image: first.image, crop: moved });
+	expect((await app.inject({ method: "PUT", url, headers: owner, payload: { image: square, original: { image: first.image, crop: { zoom: 0, x: 0, y: 0 } } } })).statusCode).toBe(400);
+	expect((await app.inject({ method: "PUT", url, headers: owner, payload: { image: square, original: { image: "PHN2Zy8+", crop } } })).statusCode).toBe(400);
+
+	// A picture so detailed that it would grow past the limit is kept at a lower quality instead.
+	const noise = Buffer.from(Array.from({ length: 1024 * 1024 * 3 }, (_, index) => 128 + 80 * Math.sin(index * index * 0.37)));
+	const detailed = await sharp(noise, { raw: { width: 1024, height: 1024, channels: 3 } }).webp({ quality: 55 }).toBuffer();
+	expect(detailed.length).toBeLessThan(512_000);
+	expect((await sharp(detailed).webp({ quality: 85 }).toBuffer()).length).toBeGreaterThanOrEqual(512_000);
+	expect((await app.inject({ method: "PUT", url, headers: owner, payload: { image: square, original: { image: detailed.toString("base64"), crop } } })).json()).toMatchObject({ profile: { croppable: true } });
+
+	// A coaster saved without its picture does not keep the previous one's.
+	expect((await app.inject({ method: "PUT", url, headers: owner, payload: { image: square } })).json()).toMatchObject({ profile: { croppable: false } });
+	expect((await app.inject({ url, headers: owner })).statusCode).toBe(404);
+	await app.inject({ method: "PUT", url, headers: owner, payload: { image: square, original: { image: first.image, crop } } });
+	expect((await app.inject({ method: "DELETE", url, headers: owner })).json()).toMatchObject({ profile: { coasterId: null, croppable: false } });
+	expect((await app.inject({ url, headers: owner })).statusCode).toBe(404);
+});
+
+it("adds room for the whole picture to a database from before it was kept", function () {
+	const database = new Database(":memory:");
+	try {
+		database.exec("CREATE TABLE accounts (id TEXT PRIMARY KEY, google_subject TEXT NOT NULL UNIQUE, name TEXT NOT NULL DEFAULT '', looks TEXT NOT NULL DEFAULT '{}', coaster_id TEXT UNIQUE, coaster BLOB)");
+		database.prepare("INSERT INTO accounts VALUES ('account', 'subject', 'Aino', '\"custom\"', 'coaster', x'00')").run();
+		const store = new AccountStore(database);
+		expect(store.profile("account")).toEqual({ name: "Aino", look: "custom", coasterId: "coaster", croppable: false });
+		expect(store.coaster("coaster")).toEqual(Buffer.from([0]));
+		expect(new AccountStore(database).coasterOriginal("account")).toBeUndefined();
+	}
+	finally { database.close(); }
 });
 
 it("keeps the first valid legacy profile look until a shared default is saved", function () {

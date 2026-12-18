@@ -63,6 +63,8 @@ export const FI = {
 		coasterPreview: "Oman lasinalusen esikatselu",
 		chooseImage: "Valitse kuva",
 		upload: "Tallenna kuva",
+		cropAgain: "Muokkaa rajausta",
+		cropAgainHelp: "Tämän kuvan rajausta ei voi muokata. Valitse kuva uudelleen, niin voit jatkossa muokata rajausta milloin vain.",
 		removeImage: "Poista kuva",
 		imageInvalid: "Valitse JPEG-, PNG- tai WebP-kuva, alle 20 Mt. Kummankin sivun on oltava yli 256 pikseliä.",
 		imageSaved: "Kuva tallennettu. Se on nyt oletushahmosi, ja pöydissä voit valita sen hahmojen joukosta.",
@@ -73,7 +75,8 @@ export const FI = {
 		deleteHelp: "Tilin poistaminen poistaa pelihistoriasi, asetuksesi ja oman lasinalusesi pysyvästi.",
 		confirmDelete: "Poista tili pysyvästi",
 		deleted: "Tilisi on poistettu.",
-		cancel: "Peruuta"
+		cancel: "Peruuta",
+		closeError: "Sulje ilmoitus"
 	},
 	error: {
 		createRoom: "Pöydän luominen epäonnistui.",
