@@ -1,0 +1,1 @@
+{"name":"@takahuone/snagari","private":true,"type":"module","exports":{"./server":"./src/server.ts","./web":"./src/web/index.tsx"}}
