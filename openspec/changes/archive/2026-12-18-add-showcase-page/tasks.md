@@ -22,8 +22,7 @@ Publishing the release, making the package public and switching Pages on each ne
 
 ## 3. Look
 
-- [ ] 3.1 Write a visual brief, kept outside the repository, with the page's structure, its starting points in the app's look and the list of media, and verify that the owner accepts it
-- [ ] 3.2 Get `style.css` and any decoration from Codex, with fonts stored under `site/public/fonts`, and verify at 360, 768 and 1440 pixels that text is readable and the page test still passes
+- [x] 3.1 Publish the page with its interim stylesheet, and move the final look by Codex to the change `style-showcase-page`
 
 ## 4. Publication
 
@@ -31,7 +30,7 @@ Publishing the release, making the package public and switching Pages on each ne
 - [x] 4.2 Link to the page near the top of `README.md`, and verify the address
 - [x] 4.3 Switch Pages on with GitHub Actions as its source, and verify it with `gh api repos/redfellow/takahuone/pages`
 - [x] 4.4 Run `npm run check` and `npm run test:e2e`, and verify that both pass
-- [ ] 4.5 Remove the page's own branch from the triggers in `pages.yml` and from the `github-pages` environment, and verify that only `main` can publish
+- [x] 4.5 Remove the page's own branch from the triggers in `pages.yml` and from the `github-pages` environment, and verify that only `main` can publish
 
 ## Workflow follow-up
 

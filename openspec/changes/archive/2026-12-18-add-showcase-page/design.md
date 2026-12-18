@@ -56,9 +56,9 @@ The tag follows the version already in `package.json`. The release is made from 
 
 *Alternative:* a `gh-pages` branch. Rejected because it would hold a second copy of the page.
 
-### Codex makes the look
+### An interim look first
 
-The text, structure and media come first, in working but unstyled HTML. A visual brief, kept outside the public repository, then describes the page for Codex, which writes `style.css` and any decoration. The brief starts from the app's front page and the backdrop in `apps/web/public/art`, and lets each game's section take on that game's colours. Class names follow BEM.
+The text, structure and media come first, with a plain stylesheet that takes the app's dark colours and the backdrop in `apps/web/public/art`, and gives each game's section that game's colours. Class names follow BEM. The final look by Codex follows in its own change, `style-showcase-page`, so that the page could be released with the image.
 
 ## Risks / Trade-offs
 
@@ -69,7 +69,7 @@ The text, structure and media come first, in working but unstyled HTML. A visual
 
 ## Early publication
 
-The owner chose to share the page before the release. Until the steps below are done, the page is published from its own branch, has an interim look instead of Codex's, and says above the hosting instructions that they do not work yet.
+The owner chose to share the page before the release. Until the release, the page was published from its own branch and said above the hosting instructions that they did not work yet.
 
 ## Migration Plan
 

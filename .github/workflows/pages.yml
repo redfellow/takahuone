@@ -2,8 +2,7 @@ name: Showcase page
 
 on:
   push:
-    # The page's own branch publishes too until it is merged.
-    branches: [main, feat/showcase-page]
+    branches: [main]
     paths: [site/public/**, .github/workflows/pages.yml]
   workflow_dispatch:
 
