@@ -65,6 +65,7 @@ Open **http://127.0.0.1:5174**, create a table and share its `/r/...` link. To p
 | `TAKAHUONE_COUNTDOWN_MS` | `5000` | Lobby countdown before a match starts |
 | `TAKAHUONE_WEB_PORT` | `5174` | Vite development port |
 | `TAKAHUONE_COMPUTER_DELAY_MS` | the game's own pace | Delay before a computer player acts, in every game: otherwise 4300 ms in Örkkipokka and 2200 ms in Kaamoskuume |
+| `TAKAHUONE_GOOGLE_CLIENT_ID` | unset | Google OAuth client ID that turns on Google sign-in; see [Google sign-in](#google-sign-in) |
 | `TAKAHUONE_TEST_DICE` | unset | Set to `1` to enable test dice outside production |
 | `TAKAHUONE_HTTP_PORT` | `18890` | Host port exposed by Docker Compose |
 | `TAKAHUONE_RELEASE` | `dev` | Local Compose image tag (`takahuone:<tag>`) |
@@ -79,6 +80,22 @@ docker compose up -d --build
 The app answers on port 18890. For published images, see the [Takahuone release and deployment guide](games/roachlike/docs/releasing.md).
 
 Takahuone deployments with the current Örkkipokka and Kaamoskuume audio are noncommercial only. See the sound effects by elevenlabs.io in [Örkkipokka](games/roachlike/SOURCES.md#sound-effects-by-elevenlabsio) and [Kaamoskuume](games/kaamoskuume/public/audio/SOURCES.md) for attribution and terms.
+
+### Google sign-in
+
+Players can sign in with Google so that their match history and choices follow them from one device to another. Without a client ID the profile page says that sign-in is not in use, and everyone plays as a guest.
+
+1. In the Google Cloud Console, open **APIs & Services → Credentials** and create an **OAuth client ID** of type **Web application**. If asked, set up the OAuth consent screen first: an app name and a support email are enough.
+2. Under **Authorized JavaScript origins**, add the address the site is served at, such as `https://takahuone.example.com`. No redirect URI is needed: the site uses Google's sign-in button and receives the token directly.
+3. Put the client ID in the `.env` file next to `compose.yaml` on the server:
+
+   ```sh
+   TAKAHUONE_GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+   ```
+
+4. Restart the service with `docker compose up -d`.
+
+The client ID is not a secret, since every browser sees it, and there is no client secret to store. To check the setting, open `/api/account` on the site: `clientId` shows the ID instead of `null`.
 
 ### Moving from the old Vielä yhdet deployment
 

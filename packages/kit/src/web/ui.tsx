@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactElement, type ReactNode } from "react";
 import { FI } from "./strings.fi";
+import "@fontsource/bitter/800.css";
 import "./room-controls.css";
 
 export function stored(key: string, fallback = ""): string { return localStorage.getItem(key) ?? fallback; }

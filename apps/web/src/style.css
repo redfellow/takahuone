@@ -13,7 +13,7 @@ body { margin: 0; }
 	--front-muted: #becac3;
 	--front-brass: #e5b97f;
 	--front-focus: #ffe2a6;
-	--front-display: "Alfa Slab One", Georgia, serif;
+	--front-display: "Bitter", Georgia, serif;
 	min-block-size: 100svh;
 	background: radial-gradient(ellipse at 68% 0, #263734, transparent 40rem), var(--front-page);
 	color: var(--front-ink);
@@ -109,7 +109,7 @@ body { margin: 0; }
 
 .front .front__intro h1 {
 	margin: 0;
-	font: clamp(2.25rem, 6.2vw, 4.75rem)/1.08 var(--front-display);
+	font: 800 clamp(2.25rem, 6.2vw, 4.75rem)/1.08 var(--front-display);
 	letter-spacing: -.025em;
 }
 
@@ -153,7 +153,7 @@ body { margin: 0; }
 .front .front__choices legend {
 	margin: 0 0 .85rem;
 	padding: 0;
-	font: clamp(1.25rem, 1.9vw, 1.55rem)/1.2 var(--front-display);
+	font: 800 clamp(1.25rem, 1.9vw, 1.55rem)/1.2 var(--front-display);
 }
 
 .front .front__choices {
@@ -363,7 +363,7 @@ body { margin: 0; }
 
 .front-status h1 {
 	margin: 0;
-	font: clamp(1.65rem, 5vw, 2.75rem)/1.15 var(--front-display);
+	font: 800 clamp(1.65rem, 5vw, 2.75rem)/1.15 var(--front-display);
 }
 
 @media (min-width: 42rem) {
@@ -436,7 +436,7 @@ body { margin: 0; }
 }
 
 .profile__main h1 {
-	font: clamp(1.65rem, 5vw, 2.8rem)/1.15 var(--front-display);
+	font: 800 clamp(1.65rem, 5vw, 2.8rem)/1.15 var(--front-display);
 	margin: 0 0 .45rem;
 }
 
