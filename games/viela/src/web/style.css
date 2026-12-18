@@ -28,7 +28,7 @@
 	--coaster-size: 40px;
 	--coaster-size-small: 16px;
 	/* Rounds grow with the window so the tallest pub (13 rounds), its sign and the turn controls fill the screen. */
-	--round-height: clamp(23px, calc((100dvh - 30.5rem) / 13), 64px);
+	--round-height: clamp(23px, calc((100dvh / var(--game-ui-scale) - 30.5rem) / 13), 64px);
 	--font: system-ui, -apple-system, "Segoe UI", sans-serif;
 	/* Self-hosted from @fontsource (OFL); the fallbacks show while it loads. */
 	--display: "Alfa Slab One", Georgia, "Times New Roman", serif;
@@ -565,6 +565,7 @@
 		padding: 1rem clamp(0.75rem, 2vw, 2rem);
 		/* Flying coasters, bottle caps and the tipsy sway may pass the table's edges, but never widen the page; clip, unlike hidden, keeps the phone's turn panel sticky. */
 		overflow-x: clip;
+		zoom: var(--game-ui-scale);
 	}
 
 	.board {

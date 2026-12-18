@@ -1,7 +1,7 @@
 export { gameRoom, gameWeb, type ControlProps, type GameCard, type GameRoom, type GameWeb, type JoinPageProps, type TableProps } from "./contract";
 export { gameColours, GameName } from "./GameName";
 export { RoomPage } from "./RoomPage";
-export { canResume, forgetRoom, InternalLink, Modal, navigate, SoundVolume, rememberName, roomName, stored, useNumberPreference, usePathname, usePreference, type SoundSettingsProps } from "./ui";
+export { canResume, forgetRoom, InternalLink, Modal, navigate, SoundVolume, rememberName, roomName, stored, useNumberPreference, usePathname, usePreference, zoomOf, type SoundSettingsProps } from "./ui";
 
 export { Tutorial } from "./Tutorial";
 export type { Lesson } from "./lessons";

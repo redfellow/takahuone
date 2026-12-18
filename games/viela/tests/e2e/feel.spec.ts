@@ -614,6 +614,33 @@ test("pointing at an option draws guide lines to its pubs, and the lettering com
 	finally { await host.context.close(); await guest.context.close(); }
 });
 
+test("on a big screen the whole table grows, fills the window and still points at the right pubs", async function ({ browser, request }) {
+	const roomId = await createRoom(request);
+	const host = await join(browser, roomId, "Aino", { width: 2800, height: 1400 });
+	const guest = await join(browser, roomId, "Benjamin", { width: 2800, height: 1400 });
+	try {
+		await startGame([host.page, guest.page]);
+		const first = await activeOf([host.page, guest.page]);
+		await expect(first.locator(".table")).toHaveCSS("zoom", "1.4");
+		await rollWith(request, first, roomId, [3, 4, 1, 5], "first");
+		await expect(first.locator(".options--armed")).toBeVisible();
+		await expect.poll(() => first.evaluate(() => document.querySelector(".app__footer")!.getBoundingClientRect().top - document.querySelector(".turn-controls")!.getBoundingClientRect().bottom)).toBeLessThanOrEqual(32);
+		expect(await first.evaluate(() => [document.documentElement.scrollWidth - innerWidth, document.documentElement.scrollHeight - innerHeight])).toEqual([0, 0]);
+		await first.getByRole("button", { name: /^7 ja 6:/ }).hover();
+		await expect(first.locator(".guides__line")).toHaveCount(2);
+		const misses = await first.locator(".guides__line").evaluateAll(function (lines) {
+			return lines.map(function (line) {
+				const path = line as SVGPathElement;
+				const end = path.getPointAtLength(path.getTotalLength()).matrixTransform(path.getScreenCTM()!);
+				const target = document.querySelector(`.pub--${path.dataset.pub} .pint--preview`)!.getBoundingClientRect();
+				return Math.hypot(end.x - (target.left + target.width / 2), end.y - target.bottom);
+			});
+		});
+		expect(Math.max(...misses)).toBeLessThan(3);
+	}
+	finally { await host.context.close(); await guest.context.close(); }
+});
+
 test("on phones the lobby keeps \"Olen valmis\" on screen, pop-ups cover the turn panel, and a sideways phone fits the board beside the turn panel", async function ({ browser, request }) {
 	const roomId = await createRoom(request);
 	const touch = { hasTouch: true, isMobile: true };

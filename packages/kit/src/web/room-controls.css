@@ -1,3 +1,11 @@
+/*
+ * How much a game's table grows on big screens, for its `zoom`. A window under 2000 px wide or 1100 px tall keeps it at 1.
+ * As a registered number it is worked out here once, so it means the same inside a table that is already zoomed,
+ * and a browser that cannot divide lengths falls back to 1.
+ */
+@property --game-ui-scale { syntax: "<number>"; inherits: true; initial-value: 1; }
+:root { --game-ui-scale: clamp(1, min(calc(1 + (100vw - 2000px) / 1500px), calc(1 + (100dvh - 1100px) / 750px)), 1.4); }
+
 .room-topbar {
 	--topbar-control-height: 34px;
 	display: flex;

@@ -3,7 +3,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 
 import { animate } from "motion";
 import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type GameAction, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "../rules/index";
 import { drinkOf, GENTLEMEN, PLAYER_COLOURS, SKIP_AFTER_MS, type LobbyChoice, type LobbyView, type PlayerLook } from "../protocol";
-import { Tutorial, type TableProps } from "@takahuone/kit/web";
+import { Tutorial, zoomOf, type TableProps } from "@takahuone/kit/web";
 import { DrinkGlass } from "./DrinkGlass";
 import { drinkVariables } from "./drinks";
 import { LESSONS } from "./lessons";
@@ -269,9 +269,11 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		const from = source.getBoundingClientRect();
 		const to = target.getBoundingClientRect();
 		if (!to.width) { return; }
+		// The boxes are measured on the screen, but the coaster moves inside a table that big screens zoom.
+		const zoom = zoomOf(target);
 		animate(target, {
-			x: [from.left + from.width / 2 - (to.left + to.width / 2), 0],
-			y: [from.top + from.height / 2 - (to.top + to.height / 2), 0],
+			x: [(from.left + from.width / 2 - (to.left + to.width / 2)) / zoom, 0],
+			y: [(from.top + from.height / 2 - (to.top + to.height / 2)) / zoom, 0],
 			scale: [from.width / to.width, 1],
 			rotate: [-200, 0],
 		}, { type: "spring", bounce: 0.25, duration: 0.75 });

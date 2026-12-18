@@ -35,7 +35,7 @@ export const FI = {
 		"Heitä nopat ja kahlaa syvemmälle. Mitä kauempana kulta on, sitä arvokkaampaa se on.",
 		"Ensimmäinen kulta on ilmainen. Jokainen seuraava hidastaa sinua ja polttaa kaikkien soihtuja.",
 		"Käänny ajoissa: kääntyä voi vain kerran retkessä.",
-		"Kun soihdut loppuvat, sudet vievät kullat kaikilta, jotka ovat vielä ulkona.",
+		"Kun soihdut loppuvat, nat.. sudet vievät kullat kaikilta, jotka ovat vielä ulkona.",
 	],
 	lessons: {
 		goal: { title: "Tavoite: kultaa kämpälle", text: "Vain kämpälle asti tuotu kulta lasketaan pisteiksi, ja kolmen retken jälkeen eniten tuonut voittaa. Kaikki polttavat samoja soihtuja: kun ne loppuvat, sudet vievät kullat jokaiselta, joka on vielä ulkona. Pitää siis uskaltaa syvälle, mutta ehtiä takaisin." },

@@ -1078,7 +1078,6 @@
 	}
 
 	.game-stage {
-		--game-ui-scale: clamp(1, min(calc(1 + (100vw - 2000px) / 1500px), calc(1 + (100dvh - 1100px) / 750px)), 1.4);
 		width: 100%;
 		max-width: 1500px;
 		margin-inline: auto;

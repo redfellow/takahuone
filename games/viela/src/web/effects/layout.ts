@@ -1,4 +1,5 @@
 import { useLayoutEffect, type RefObject } from "react";
+import { zoomOf } from "@takahuone/kit/web";
 
 /** Phone widths stack the table and keep the turn panel stuck to the bottom of the screen; a phone held sideways puts the turn panel beside the board. Both size the board in CSS. */
 export const PHONE_QUERY = "(max-width: 840px), (orientation: landscape) and (max-height: 500px)";
@@ -21,12 +22,13 @@ function fit(table: HTMLElement, controls: HTMLElement): void {
 	table.style.removeProperty("--controls-height");
 	const round = table.querySelector(".pub__round");
 	if (!round) { return; }
+	const zoom = zoomOf(table);
 	for (let pass = 0; pass < 2; pass++) {
-		const current = round.getBoundingClientRect().height;
+		const current = round.getBoundingClientRect().height / zoom;
 		const footer = document.querySelector(".app__footer")?.getBoundingClientRect().height ?? 0;
 		const padding = Number.parseFloat(getComputedStyle(table).paddingBottom) || 0;
-		const slack = innerHeight - (controls.getBoundingClientRect().bottom + scrollY + padding + footer);
-		const next = fittedRound(current, slack);
+		const slack = innerHeight - (controls.getBoundingClientRect().bottom + scrollY + padding * zoom + footer);
+		const next = fittedRound(current, slack / zoom);
 		if (Math.abs(next - current) < 1) { return; }
 		table.style.setProperty("--round-height", `${next}px`);
 	}

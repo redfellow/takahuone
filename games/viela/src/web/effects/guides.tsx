@@ -1,4 +1,5 @@
 import { useLayoutEffect, useState, type ReactElement, type RefObject } from "react";
+import { zoomOf } from "@takahuone/kit/web";
 
 interface Guide { pub: number; d: string }
 
@@ -12,13 +13,15 @@ function guidesFor(host: HTMLElement, option: number, pubs: readonly number[]): 
 	const button = host.querySelector(`[data-option="${option}"]`);
 	if (!button) { return []; }
 	const base = host.getBoundingClientRect();
+	const zoom = zoomOf(host);
+	function inHost(x: number, y: number): { x: number; y: number } { return { x: (x - base.left) / zoom, y: (y - base.top) / zoom }; }
 	const start = button.getBoundingClientRect();
-	const from = { x: start.left + start.width / 2 - base.left, y: start.top - base.top };
+	const from = inHost(start.left + start.width / 2, start.top);
 	return [...new Set(pubs)].flatMap(function (pub) {
 		const target = host.querySelector(`.pub--${pub} .pint--preview`) ?? host.querySelector(`.pub--${pub} .pub__sign`);
 		if (!target) { return []; }
 		const end = target.getBoundingClientRect();
-		return [{ pub, d: guidePath(from, { x: end.left + end.width / 2 - base.left, y: end.top + end.height - base.top }) }];
+		return [{ pub, d: guidePath(from, inHost(end.left + end.width / 2, end.bottom)) }];
 	});
 }
 

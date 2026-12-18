@@ -3,6 +3,12 @@ import { FI } from "./strings.fi";
 import "@fontsource/bitter/800.css";
 import "./room-controls.css";
 
+/**
+ * How much the screen shows an element enlarged by CSS `zoom`, as big screens do with a game's table. Positions measured on the screen
+ * are divided by it before they are used inside the element. Browsers without the property measure in the element's own pixels.
+ */
+export function zoomOf(element: Element): number { return element.currentCSSZoom ?? 1; }
+
 export function stored(key: string, fallback = ""): string { return localStorage.getItem(key) ?? fallback; }
 /** The name this browser used in `roomId`, or else the last name it used anywhere, to prefill a new room. */
 export function roomName(roomId: string): string { return (roomId && stored(`takahuone:name:${roomId}`)) || stored("takahuone:name"); }
