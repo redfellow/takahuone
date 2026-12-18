@@ -243,6 +243,33 @@
 	.header-brand .takahuone-brand { font-size: .75rem; }
 }
 
+/* "Olen valmis" and the countdown to the start stay on screen while the lobby scrolls under them. Games set the bar's colour. */
+.lobby__actions {
+	position: sticky;
+	bottom: max(0.5rem, env(safe-area-inset-bottom));
+	z-index: 3;
+	padding: 0.65rem 0.75rem;
+	border: 1px solid var(--line);
+	border-radius: 10px;
+	background: color-mix(in srgb, var(--lobby-bar, #151515) 94%, transparent);
+	backdrop-filter: blur(6px);
+}
+
+.lobby__actions .countdown {
+	flex: 1 0 100%;
+	margin: 0;
+}
+
+.lobby__actions .countdown strong {
+	font-size: 1.9rem;
+	line-height: 1;
+}
+
+/* What the keyboard reaches is not left under the bar. */
+html:has(.lobby__actions) {
+	scroll-padding-bottom: 8rem;
+}
+
 /* The host's game change. Games restyle these under their own root class. */
 .lobby__host-actions {
 	display: flex;

@@ -40,13 +40,13 @@ export function Lobby({ game, games, room, command, busy, changingRoomSetting, t
 			</div>)}</div>
 			{PlayerChoices && <PlayerChoices {...controls} />}
 			<div className="lobby__actions">
+				{room.countdownAt !== null && <div className="countdown" role="status"><strong>{Math.max(1, Math.ceil((room.countdownAt - time) / 1000))}</strong><span>{texts.countdown}</span></div>}
 				{me.seated ? <button className={`button button--primary button--large${me.ready ? " lobby__ready--active" : ""}`} disabled={busy} onClick={() => void command({ kind: "ready", ready: !me.ready, key: room.readyKey })}>{me.ready ? FI.lobby.readyButton : FI.lobby.notReadyButton}</button>
 					: <button className="button button--primary" disabled={seated.length >= room.seats.max || busy} onClick={() => void command({ kind: "sit" })}>{FI.lobby.sit}</button>}
 				{me.seated && <button className="button button--quiet button--compact" disabled={busy} onClick={() => void command({ kind: "stand" })}>{FI.lobby.stand}</button>}
 				{LobbyActions && <LobbyActions {...controls} />}
 				<button className="text-button text-button--danger" disabled={busy} onClick={function () { askConfirmation(FI.lobby.leaveConfirm, function () { void command({ kind: "leave-table" }); }); }}>{FI.lobby.leave}</button>
 			</div>
-			{room.countdownAt !== null && <div className="countdown" role="status"><strong>{Math.max(1, Math.ceil((room.countdownAt - time) / 1000))}</strong><span>{texts.countdown}</span></div>}
 			<div className="lobby__spectators"><h2>{FI.lobby.spectators}</h2>{spectators.length ? <div className="lobby__players">{spectators.map(m => <div className="lobby-player lobby-player--spectator" key={m.id}><Badge room={room} member={m} size="small" /><span className="lobby-player__text"><strong>{m.name}{m.id === room.me ? FI.lobby.self : ""}</strong><small>{m.online ? "" : FI.lobby.offline}</small></span>{host && m.id !== room.me && <button type="button" className="lobby-player__remove" aria-label={FI.lobby.removePlayer(m.name)} disabled={busy} onClick={function () { askConfirmation(FI.lobby.removeConfirm(m.name), function () { void command({ kind: "remove", seatId: m.id }); }); }}>✕</button>}</div>)}</div> : <p>{FI.lobby.spectatorsEmpty}</p>}</div>
 		</section>
 		<aside className="lobby__aside">

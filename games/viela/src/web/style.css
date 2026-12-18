@@ -3,6 +3,7 @@
 .viela {
 	--bg: #211613;
 	--bar: #211513;
+	--lobby-bar: var(--bar);
 	--surface: #30201b;
 	--surface-raised: #402a21;
 	--ink: #fff1d8;
@@ -529,8 +530,8 @@
 		box-shadow: var(--shadow);
 	}
 	.lobby__spectators { margin-top: 1.75rem; color: var(--ink-muted); }
-	.countdown { display: flex; align-items: baseline; gap: 0.75rem; margin-top: 1rem; }
-	.countdown strong { color: var(--accent); font-family: var(--display); font-size: 3rem; }
+	.countdown { display: flex; align-items: baseline; gap: 0.75rem; }
+	.countdown strong { color: var(--accent); font-family: var(--display); }
 
 	.coaster {
 		display: inline-grid;
@@ -1196,21 +1197,6 @@
 		/* Leave the board and confirmation in the same scroll flow on short phones. */
 		.table:has(.options__confirm) .turn-controls { position: relative; }
 		.pub__preview-step { inset-inline-start: 1px; }
-	}
-
-	/* "Olen valmis" stays at the bottom of a phone's screen while it scrolls the portrait and drink pickers. */
-	@media (max-width: 680px), (orientation: landscape) and (max-height: 500px) {
-		.lobby__actions {
-			--lobby-gutter: clamp(1rem, 3vw, 2.25rem);
-			position: sticky;
-			bottom: 0;
-			z-index: 3;
-			margin-inline: calc(-1 * var(--lobby-gutter));
-			padding: 0.65rem var(--lobby-gutter) calc(0.65rem + env(safe-area-inset-bottom));
-			border-top: 1px solid var(--line);
-			background: rgb(33 22 19 / 0.94);
-			backdrop-filter: blur(6px);
-		}
 	}
 
 	/* On phones, upright or sideways, pop-ups cover the turn panel, which is idle while they show, so the pints flipping on the board stay in view. */
