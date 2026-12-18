@@ -26,7 +26,7 @@ async function join(browser: Browser, roomId: string, gameId: string, name: stri
 async function callsOf(page: Page): Promise<Calls> { return await page.evaluate(() => (window as unknown as { calls: Calls }).calls); }
 async function flashes(pages: readonly Page[]): Promise<number[]> { return await Promise.all(pages.map(async page => (await callsOf(page)).flashes)); }
 
-for (const gameId of ["viela", "roachlike", "kaamoskuume"]) {
+for (const gameId of ["viela", "roachlike", "kaamoskuume", "sauna"]) {
 	test(`${gameId} flashes the window of the player whose turn begins, and nobody else's`, async function ({ browser, request }) {
 		test.setTimeout(60000);
 		const response = await request.post("/api/rooms", { data: { gameId } });

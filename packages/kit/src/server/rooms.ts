@@ -275,7 +275,8 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 		if (restart || !canPlay) { clearComputerTimer(room.id); }
 		if (!canPlay || computerTimers.has(room.id)) { return; }
 		const active = gameOf(room).activeSeat(room.match);
-		if (!computerAt(room, active.personId) && !room.members.some(member => member.computer && seatOf(room, member.id) && computers.prediction?.(room.match, member.id) != null)) { return; }
+		const predicting = room.members.some(member => member.computer && seatOf(room, member.id) && computers.prediction?.(room.match, member.id) != null);
+		if (!computerAt(room, active.personId) && !predicting) { return; }
 		const roomId = room.id;
 		const timer = setTimeout(function () {
 			computerTimers.delete(roomId);
@@ -294,16 +295,17 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 				}
 				if (running(next)) {
 					const required = gameOf(next).activeSeat(next.match);
-					if (computerAt(next, required.personId)) {
+					if (computerAt(next, required.personId) && (computers.notBefore?.(next.match) ?? 0) <= now()) {
 						play(next, required.personId, computers.action(next.match, required.personId));
 						changed = true;
 					}
 				}
-				if (!changed) { return; }
+				// The wait may have grown since the timer was set.
+				if (!changed) { scheduleComputerTurn(original); return; }
 				touch(next); save(next); broadcast(next); scheduleComputerTurn(next);
 			}
 			catch (error) { console.error(`takahuone: computer action failed in room ${roomId}`, error); }
-		}, options.computerDelayMs ?? computers.delayMs ?? COMPUTER_DELAY_MS);
+		}, Math.max(options.computerDelayMs ?? computers.delayMs ?? COMPUTER_DELAY_MS, predicting ? 0 : (computers.notBefore?.(room.match) ?? 0) - now()));
 		computerTimers.set(roomId, timer);
 	}
 	function requestSeat(room: Room, actor: string, seatId: string): void {
