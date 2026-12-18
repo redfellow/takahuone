@@ -5,6 +5,7 @@ import { GAMES, GAMES_BY_ID } from "./games";
 import { accountRequest, collectGuestHistory, googleIdentity, guestHistory, importGuestHistory } from "./profile-api";
 import { FI } from "./strings.fi";
 import { ProfileDefaults } from "./ProfileDefaults";
+import { Toasts } from "./Toasts";
 
 const COPY = FI.profile;
 
@@ -169,7 +170,7 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 				{shown.length ? <ResultList results={shown} /> : <p>{COPY.empty}</p>}
 				{signedIn && more && <button className="front__button" disabled={busy} onClick={() => void perform(loadMore)}>{COPY.more}</button>}
 			</section>
-			{profile && <ProfileDefaults profile={profile} busy={busy} update={onProfile} report={setNotice} perform={perform} />}
+			{profile && <ProfileDefaults profile={profile} busy={busy} update={onProfile} report={setNotice} fail={setError} perform={perform} />}
 			{signedIn && <section className="front__panel profile__panel" aria-labelledby="profile-session">
 				<h2 id="profile-session">{COPY.account}</h2>
 				<div className="profile__actions">
@@ -180,8 +181,7 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 					<p>{COPY.deleteHelp}</p><button className="profile__quiet" disabled={busy} onClick={() => void perform(() => manageAccount(true))}>{COPY.confirmDelete}</button>
 				</div>}
 			</section>}
-			{notice && <p role="status">{notice}</p>}
-			{error && <p role="alert">{error}</p>}
 		</main>
+		<Toasts notice={notice} error={error} clearNotice={() => setNotice("")} clearError={() => setError("")} />
 	</div>;
 }

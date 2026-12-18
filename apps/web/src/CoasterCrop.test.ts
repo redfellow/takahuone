@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTRED, clampCrop, cropSource, MAX_ZOOM, zoomCrop } from "./CoasterCrop";
+import { CENTRED, clampCrop, cropSource, MAX_ZOOM, originalSize, zoomCrop } from "./CoasterCrop";
 
 describe("the crop of an own coaster", function () {
 	it("shows the middle square of a picture at first", function () {
@@ -17,5 +17,11 @@ describe("the crop of an own coaster", function () {
 		const after = cropSource(800, 800, zoomCrop(800, 800, moved, 4));
 		expect(after.x + after.side / 2).toBeCloseTo(before.x + before.side / 2);
 		expect(after.side).toBeCloseTo(before.side / 2);
+	});
+	it("keeps the whole picture at a size that fits an upload", function () {
+		expect(originalSize(6000, 4000, 1024)).toEqual({ width: 1536, height: 1024 });
+		expect(originalSize(600, 400, 1024)).toEqual({ width: 600, height: 400 });
+		expect(originalSize(10000, 1000, 1024)).toEqual({ width: 4096, height: 410 });
+		expect(originalSize(20000, 300, 1024)).toBeNull();
 	});
 });

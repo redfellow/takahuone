@@ -144,20 +144,42 @@ test("collects a finished guest match on return, imports it and restores results
 		expect(await picture.evaluate(image => image.style.top)).not.toBe(before);
 		await frame.focus();
 		await page.keyboard.press("ArrowLeft");
-		await page.getByRole("button", { name: "Tallenna kuva" }).click();
+		const placed = await picture.getAttribute("style");
+		const saveImage = page.getByRole("button", { name: "Tallenna kuva" });
+		await saveImage.click();
 		await expect(page.getByRole("status")).toContainText("Kuva tallennettu");
-		await expect(page.getByAltText("Oman lasinalusen esikatselu")).toBeVisible();
+		await expect(page.getByRole("status")).toBeInViewport();
+		const savedCoaster = page.getByAltText("Oman lasinalusen esikatselu");
+		await expect(savedCoaster).toBeVisible();
+		// The saved coaster can be placed again from where it was left.
+		const firstArtwork = await savedCoaster.getAttribute("src");
+		await page.getByRole("button", { name: "Muokkaa rajausta" }).click();
+		await expect(picture).toHaveAttribute("style", placed!);
+		await expect(saveImage).toBeDisabled();
+		await page.getByRole("button", { name: "Peruuta" }).click();
+		await expect(frame).toHaveCount(0);
+		await page.getByRole("button", { name: "Muokkaa rajausta" }).click();
+		await page.getByRole("slider", { name: "Zoomaus" }).fill("3");
+		await saveImage.click();
+		await expect(frame).toHaveCount(0);
+		await expect(savedCoaster).not.toHaveAttribute("src", firstArtwork!);
 		// A saved coaster becomes the default look at once.
 		await expect(page.getByRole("group", { name: "Oletushahmo" }).getByRole("button", { name: "Oma lasinalunen", exact: true })).toHaveAttribute("aria-pressed", "true");
+		// There is something to save only once a default has changed.
+		const saveDefaults = page.getByRole("button", { name: "Tallenna oletukset" });
+		await expect(saveDefaults).toBeDisabled();
 		await page.getByLabel("Oletusnimi").fill("Aino Profiili");
+		await expect(saveDefaults).toBeEnabled();
 		const choice = page.getByRole("group", { name: "Oletushahmo" });
 		await expect(choice.getByRole("button", { name: "Pöydän valitsema" })).toHaveText("(?)");
 		await expect(choice.getByRole("button", { name: "Hahmo 1", exact: true }).locator("img")).toBeVisible();
 		const custom = choice.getByRole("button", { name: "Oma lasinalunen", exact: true });
 		await custom.click();
 		await expect(custom).toHaveAttribute("aria-pressed", "true");
-		await page.getByRole("button", { name: "Tallenna oletukset" }).click();
+		await saveDefaults.click();
 		await expect(page.getByRole("status")).toHaveText("Oletukset tallennettu.");
+		await expect(page.getByRole("status")).toBeInViewport();
+		await expect(saveDefaults).toBeDisabled();
 
 		await recordSampleHistory(desktop, baseURL!);
 		await page.reload();

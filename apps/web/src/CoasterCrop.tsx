@@ -1,4 +1,5 @@
 import { useEffect, useRef, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactElement } from "react";
+import { COASTER_UPLOAD, type CoasterCropChoice } from "@takahuone/kit/protocol";
 import { FI } from "./strings.fi";
 
 const COPY = FI.profile;
@@ -7,12 +8,10 @@ export const MAX_ZOOM = 4;
 /** The side of the square that is uploaded. The server makes its own 256-pixel coaster from it. */
 const OUTPUT_SIDE = 512;
 const KEY_STEP = 0.03;
+/** The shorter sides tried for the whole picture that is kept for cropping again. Even at the deepest zoom the first fills the 256-pixel coaster. */
+const ORIGINAL_SIDES = [1024, 768, 512];
 
-/**
- * Where a picture sits in the coaster. `zoom` 1 is the smallest that fills it. `x` and `y` move the picture from the middle,
- * in coaster widths, so the same crop fits a coaster of any size.
- */
-export interface Crop { zoom: number; x: number; y: number }
+export type Crop = CoasterCropChoice;
 export const CENTRED: Crop = { zoom: 1, x: 0, y: 0 };
 
 /** The picture's size and its top left corner, in coaster widths, for a coaster one wide. */
@@ -44,23 +43,53 @@ export function cropSource(width: number, height: number, crop: Crop): { x: numb
 	return { x: 0 - shown.left / scale, y: 0 - shown.top / scale, side: 1 / scale };
 }
 
+/** The size at which the whole picture is kept, or null when it is too long and narrow to fit an upload. */
+export function originalSize(width: number, height: number, shortSide: number): { width: number; height: number } | null {
+	const { minSide, maxSide } = COASTER_UPLOAD;
+	const scale = Math.min(1, shortSide / Math.min(width, height), maxSide / Math.max(width, height));
+	const size = { width: Math.round(width * scale), height: Math.round(height * scale) };
+	return Math.min(size.width, size.height) >= minSide ? size : null;
+}
+
 /** Draws what the coaster shows into a square, ready to upload. */
-export async function renderCrop(image: HTMLImageElement, crop: Crop, byteLimit: number): Promise<Blob> {
+export async function renderCrop(image: HTMLImageElement, crop: Crop): Promise<Blob> {
+	const { x, y, side } = cropSource(image.naturalWidth, image.naturalHeight, crop);
+	const square = await compress(draw(image, { x, y, width: side, height: side }, OUTPUT_SIDE, OUTPUT_SIDE));
+	if (!square) { throw new Error(COPY.imageInvalid); }
+	return square;
+}
+
+/** The whole picture, small enough to upload beside the square, or null when it cannot be made so. The coaster works without it. */
+export async function renderOriginal(image: HTMLImageElement): Promise<Blob | null> {
+	const { naturalWidth: width, naturalHeight: height } = image;
+	for (const side of ORIGINAL_SIDES) {
+		const size = originalSize(width, height, side);
+		const blob = size && await compress(draw(image, { x: 0, y: 0, width, height }, size.width, size.height));
+		if (blob) { return blob; }
+	}
+	return null;
+}
+
+function draw(image: HTMLImageElement, part: { x: number; y: number; width: number; height: number }, width: number, height: number): HTMLCanvasElement {
 	const canvas = document.createElement("canvas");
-	canvas.width = OUTPUT_SIDE;
-	canvas.height = OUTPUT_SIDE;
+	canvas.width = width;
+	canvas.height = height;
 	const context = canvas.getContext("2d");
 	if (!context) { throw new Error(COPY.imageInvalid); }
-	const source = cropSource(image.naturalWidth, image.naturalHeight, crop);
 	context.imageSmoothingQuality = "high";
-	context.drawImage(image, source.x, source.y, source.side, source.side, 0, 0, OUTPUT_SIDE, OUTPUT_SIDE);
+	context.drawImage(image, part.x, part.y, part.width, part.height, 0, 0, width, height);
+	return canvas;
+}
+
+/** The drawing as a file that fits an upload, or null when even the lowest quality is too large. */
+async function compress(canvas: HTMLCanvasElement): Promise<Blob | null> {
 	for (const quality of [0.9, 0.8, 0.65]) {
 		const blob = await encode(canvas, "image/webp", quality);
 		// A browser that cannot write WebP gives a PNG instead; a JPEG on a light ground is smaller and keeps no transparency to lose.
 		const sized = blob?.type === "image/webp" ? blob : await encode(onLightGround(canvas), "image/jpeg", quality);
-		if (sized && sized.size < byteLimit) { return sized; }
+		if (sized && sized.size < COASTER_UPLOAD.byteLimit) { return sized; }
 	}
-	throw new Error(COPY.imageInvalid);
+	return null;
 }
 
 function encode(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {

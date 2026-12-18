@@ -1,0 +1,43 @@
+## MODIFIED Requirements
+
+### Requirement: Profile defaults
+An account holder SHALL be able to save a default player name and use one visible portrait grid to choose a shared built-in character, their uploaded coaster, or automatic assignment. The same saved look SHALL apply across games and devices. Saving a custom coaster SHALL make it the default look, and removing the coaster while it is the default SHALL leave the look to the table. Saving SHALL be offered only while the name or look differs from what is saved, and a saved change SHALL be confirmed with a short message that is visible wherever the page is scrolled.
+
+#### Scenario: Preferences on a second device
+- **WHEN** the signed-in player creates or joins a new table on another device
+- **THEN** their name is prefilled and the game applies their saved look where available
+
+#### Scenario: One chooser across games
+- **WHEN** a signed-in player opens the profile and selects a built-in character
+- **THEN** a single expanded grid shows the choices, and the saved character is used when assigning their initial look in each game
+
+#### Scenario: A new coaster is the default
+- **WHEN** a signed-in player saves a custom coaster
+- **THEN** it becomes their default look without another choice, and the tables they join next show it
+
+#### Scenario: Saving the defaults
+- **WHEN** a signed-in player changes the default name and saves it
+- **THEN** a message confirms it on the visible part of the page, and the save button is muted and cannot be pressed until something changes again
+
+### Requirement: Custom coaster
+A signed-in player SHALL be able to upload, preview, replace and remove one custom coaster usable across all hosted games. Before saving, the player SHALL be able to move and zoom the chosen picture inside a round coaster, by pointer, touch, the keyboard and a zoom slider, and the picture SHALL always cover the whole coaster. The browser SHALL accept a JPEG, PNG or WebP picture under 20,000,000 bytes whose sides are each longer than 256 pixels, and SHALL upload the square the coaster shows together with the whole picture, scaled down, and its placement. The player SHALL be able to reopen the saved coaster's picture where it was left and place it again without choosing the file again. Takahuone SHALL give the whole picture only to its owner, with metadata removed, and SHALL delete it when the coaster is replaced or removed. A coaster whose whole picture is not kept SHALL still work, and the profile SHALL tell the player to choose the picture again to change its placement. Uploads SHALL be single-frame JPEG, PNG or WebP under 512,000 bytes, with each side between 257 and 4096 pixels inclusive. Takahuone SHALL serve a 256 × 256 WebP with metadata removed.
+
+#### Scenario: Place the picture
+- **WHEN** the player chooses a picture, drags it and zooms in before saving
+- **THEN** the saved coaster shows the part of the picture that was in the circle
+
+#### Scenario: Place the saved picture again
+- **WHEN** the player reopens the crop of a saved coaster, zooms out and saves
+- **THEN** the editor starts from the saved placement, and the coaster shows the new one
+
+#### Scenario: Someone else asks for the whole picture
+- **WHEN** anyone but the signed-in owner requests the whole picture behind a coaster
+- **THEN** Takahuone does not return it
+
+#### Scenario: Replace valid art
+- **WHEN** the player uploads and confirms a valid image
+- **THEN** it becomes the reusable custom coaster for their profile and is available for future selections
+
+#### Scenario: Invalid upload
+- **WHEN** the player uploads an unsupported or unreadable image, an image 256 pixels or smaller on either side, or an image that reaches or exceeds 512,000 bytes
+- **THEN** the app explains the failure and keeps the previous coaster

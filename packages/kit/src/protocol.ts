@@ -60,6 +60,15 @@ export const SKIP_AFTER_MS = 60000;
 
 export const COASTER_UPLOAD = { minSide: 257, maxSide: 4096, byteLimit: 512_000 } as const;
 
+/**
+ * Where a picture sits in a round coaster. `zoom` 1 is the smallest that fills it. `x` and `y` move the picture from the middle,
+ * in coaster widths, so the same crop fits a coaster of any size.
+ */
+export const coasterCropSchema = z.object({ zoom: z.number().min(1), x: z.number(), y: z.number() });
+export type CoasterCropChoice = z.infer<typeof coasterCropSchema>;
+/** The whole picture behind a coaster, as base64, and how it was cropped. Only its owner gets it. */
+export interface CoasterOriginal { image: string; crop: CoasterCropChoice }
+
 export const SHARED_PORTRAITS = ["harvaaja", "kiltti", "tilasto", "murre", "lurkki", "viilaaja", "nippeli", "pamppu", "minttu", "buttmuncher", "kisse", "tuhtikki", "sandels", "hattu", "jansu", "pontti", "zoolie", "matrixx", "karva", "olot", "laura"] as const;
 export const profileLookSchema = z.enum([...SHARED_PORTRAITS, "custom", ""]);
 export type ProfileLookChoice = z.infer<typeof profileLookSchema>;
@@ -68,6 +77,8 @@ export interface PlayerProfile {
 	name: string;
 	look: ProfileLookChoice;
 	coasterId: string | null;
+	/** Whether the whole picture is kept, so that the coaster can be cropped again. */
+	croppable: boolean;
 }
 
 export interface AccountState {
