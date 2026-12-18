@@ -272,6 +272,36 @@ test("uses profile artwork across games and keeps existing room choices when the
 	finally { await other.close(); }
 });
 
+test("a coaster made during a visit from the lobby can be used at the same table", async function ({ page, baseURL, request }) {
+	await installSession(page.context(), baseURL!, randomUUID());
+	expect((await page.context().request.put("/api/account/profile", { headers, data: { name: "Lasse", look: "olot" } })).ok()).toBe(true);
+	const response = await request.post("/api/rooms", { data: { gameId: "kaamoskuume" } });
+	const { id } = await response.json() as { id: string };
+	await page.goto(`/r/${id}`);
+	await page.getByRole("button", { name: "Astu kämppään" }).click();
+	await expect(page.locator(".lobby-player")).toContainText(["Lasse (sinä)"]);
+	const own = page.getByRole("button", { name: "Oma lasinalunen", exact: true });
+	await expect(own).toHaveCount(0);
+
+	await page.getByRole("link", { name: "Oma profiili" }).click();
+	// What the player can change comes before what has been played.
+	await expect(page.getByRole("heading", { level: 2 })).toHaveText(["Nimi ja hahmo", "Oma lasinalunen", "Pelihistoria", "Pelitili"]);
+	const buffer = await sharp({ create: { width: 300, height: 300, channels: 3, background: "#3b6e9b" } }).png().toBuffer();
+	await page.getByLabel("Valitse kuva").setInputFiles({ name: "oma.png", mimeType: "image/png", buffer });
+	await page.getByRole("button", { name: "Tallenna kuva" }).click();
+	await expect(page.getByRole("status")).toContainText("Kuva tallennettu");
+	await page.getByRole("link", { name: "Takaisin pöytään" }).click();
+	await expect(page.locator(".lobby-player")).toHaveCount(1);
+	await own.click();
+	const coaster = page.locator('.lobby-player img[src^="/api/coasters/"]');
+	await expect(coaster).toBeVisible();
+
+	await page.goto("/");
+	const profile = page.getByRole("link", { name: "Oma profiili: Lasse" });
+	await expect(profile).toHaveText("Lasse");
+	await expect(profile.locator('img[src^="/api/coasters/"]')).toBeVisible();
+});
+
 test("clears only confirmed guest receipts from the browser", async function ({ page, baseURL }) {
 	await page.goto("/");
 	const context = page.context();

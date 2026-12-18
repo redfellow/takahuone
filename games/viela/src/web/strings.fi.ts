@@ -75,7 +75,7 @@ export const FI = {
 		label: "Millä nimellä tilaat?",
 		placeholder: "Nimesi",
 		button: "Liity seuraan",
-		accountNote: "Ei tilejä. Nimi ja kutsulinkki riittävät.",
+		accountNote: "Et tarvitse tiliä. Nimi ja kutsulinkki riittävät.",
 		eyebrow: "Tamperelainen kapakkakierros",
 		heading: "Vielä yhdet?",
 		lede: "Heitä noppaa, etene kuppiloissa ja tiedä, milloin on aika tilata taksi. Ahne sammuu, viisas ratsastaa seitinohuita pilkkuun asti.",

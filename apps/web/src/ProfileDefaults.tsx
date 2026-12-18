@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "
 import { COASTER_UPLOAD, SHARED_PORTRAITS, type CoasterOriginal, type PlayerProfile, type ProfileLookChoice } from "@takahuone/kit/protocol";
 import { coasterUrl, PortraitChoices } from "@takahuone/kit/web";
 import { CENTRED, clampCrop, CoasterCrop, renderCrop, renderOriginal, type Crop } from "./CoasterCrop";
+import { portraitUrl } from "./portraits";
 import { accountRequest } from "./profile-api";
 import { FI } from "./strings.fi";
 
@@ -66,7 +67,7 @@ export function ProfileDefaults({ profile, busy, update, report, fail, perform }
 	const moved = !start || crop.zoom !== start.zoom || crop.x !== start.x || crop.y !== start.y;
 	const customImage = profile.coasterId ? coasterUrl(profile.coasterId) : "";
 	const portraits = SHARED_PORTRAITS.map(function (id, index) {
-		return { value: id, label: COPY.builtIn(index + 1), art: <img className="profile__portrait" src={`/games/viela/coasters/heads/${id}.jpg`} width={48} height={48} alt="" /> };
+		return { value: id, label: COPY.builtIn(index + 1), art: <img className="profile__portrait" src={portraitUrl(id)} width={48} height={48} alt="" /> };
 	});
 	const choices = [
 		{ value: "" as const, label: COPY.automatic, art: <span className="profile__automatic">(?)</span> },
@@ -148,7 +149,7 @@ export function ProfileDefaults({ profile, busy, update, report, fail, perform }
 			<h2 id="profile-coaster">{COPY.custom}</h2><p>{COPY.coasterHelp}</p>
 			{preview ? <CoasterCrop image={preview.image} src={preview.url} crop={crop} setCrop={setCrop} disabled={busy} />
 				: customImage && <img className="profile__coaster" src={customImage} alt={COPY.coasterPreview} width={128} height={128} />}
-			<label className="profile__file"><span>{COPY.chooseImage}</span><input ref={input} type="file" accept={TYPES.join(",")} disabled={busy}
+			<label className={`front__button profile__file${customImage || placing ? " front__button--quiet" : ""}`}><span>{COPY.chooseImage}</span><input ref={input} type="file" accept={TYPES.join(",")} disabled={busy}
 				onChange={event => choose(event.target.files?.[0] ?? null)} /></label>
 			{file && <p>{file.name}</p>}
 			{profile.coasterId && !profile.croppable && !placing && <p>{COPY.cropAgainHelp}</p>}

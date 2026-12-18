@@ -44,11 +44,15 @@ On startup, stored rooms SHALL be restored with their game, its lobby choices an
 - **THEN** it is restored as a Vielä yhdet room with the same match, mode, background and player looks
 
 ### Requirement: Room expiry
-A room SHALL be deleted after 30 minutes without activity. A lobby without a match SHALL also be deleted when its last online member disconnects, unless the room holds match history from any game it has played. On startup, rooms with no members SHALL be discarded.
+A room SHALL be deleted after 30 minutes without activity, also when everyone has disconnected from it. Disconnecting from a lobby SHALL count as activity. On startup, rooms with no members SHALL be discarded.
 
 #### Scenario: Inactive room
 - **WHEN** 30 minutes pass without activity in a room
 - **THEN** the room is deleted and its link reports that the room was not found
+
+#### Scenario: Only member comes back
+- **WHEN** the only person in a lobby reloads the page or visits another page and returns within 30 minutes
+- **THEN** the room, their seat and their host role are still there
 
 #### Scenario: Lobby with history
 - **WHEN** everyone disconnects from a roachlike lobby that holds the recap of an earlier match

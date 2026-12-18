@@ -301,10 +301,8 @@ test("the host copies the invite link and ends a match early, and reduced motion
 	const guest = await join(browser, roomId, "Vieras", { width: 1280, height: 800 }, { reducedMotion: "reduce" });
 	try {
 		await host.context.grantPermissions(["clipboard-read", "clipboard-write"]);
-		await host.page.getByRole("button", { name: "Kopioi kutsulinkki" }).click();
-		await expect(host.page.getByRole("button", { name: "Linkki kopioitu!" })).toBeVisible();
-		expect(await host.page.evaluate(async function () { return await navigator.clipboard.readText(); })).toMatch(new RegExp(`/r/${roomId}$`));
-		// The lobby's own invite link copies too, by keyboard as well as by click.
+		// The lobby has the invite link once, and it copies by keyboard as well as by click.
+		await expect(guest.page.getByRole("button", { name: "Kopioi kutsulinkki" })).toHaveCount(0);
 		await guest.context.grantPermissions(["clipboard-read", "clipboard-write"]);
 		await guest.page.evaluate(async function () { await navigator.clipboard.writeText(""); });
 		const invite = guest.page.locator(".invite-copy__button");
@@ -319,6 +317,10 @@ test("the host copies the invite link and ends a match early, and reduced motion
 		await expect(guest.page.locator(".app--reduced")).toHaveCount(1);
 		await expect(host.page.locator(".app--reduced")).toHaveCount(0);
 		await startGame([host.page, guest.page]);
+		// During play the top bar has the link.
+		await host.page.getByRole("button", { name: "Kopioi kutsulinkki" }).click();
+		await expect(host.page.getByRole("button", { name: "Linkki kopioitu!" })).toBeVisible();
+		expect(await host.page.evaluate(async function () { return await navigator.clipboard.readText(); })).toMatch(new RegExp(`/r/${roomId}$`));
 		// The dice tumble in the option buttons, except for the player whose system prefers reduced motion.
 		await rollWith(request, await activeOf([host.page, guest.page]), roomId, [3, 4, 1, 5], "first");
 		await expect(host.page.locator(".options--rolling")).toHaveCount(1);

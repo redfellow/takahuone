@@ -15,6 +15,7 @@
 	gap: 0.6rem 1rem;
 	padding: 0.7rem clamp(0.75rem, 3vw, 2rem);
 	border-bottom: 1px solid var(--line);
+	zoom: var(--game-ui-scale);
 }
 
 .landing > .room-topbar {
@@ -241,6 +242,42 @@
 
 @media (max-width: 420px) {
 	.header-brand .takahuone-brand { font-size: .75rem; }
+}
+
+/*
+ * On a phone the lobby's top bar leaves out what is also elsewhere: the volume is in the rules dialog, and the host's checkbox tells whether the table is open.
+ * A slider that is a game's only sound setting stays, and so does a lost connection.
+ */
+@media (max-width: 720px) {
+	.app:not(.app--game) > .room-topbar .topbar__status:not(:has(.dot--offline)),
+	.app:not(.app--game) > .room-topbar .topbar__sound + .sound-volume { display: none; }
+
+	.app:not(.app--game) > .room-topbar .topbar__sound-label {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+
+	.app:not(.app--game) > .room-topbar .sound-volume output { display: none; }
+}
+
+.profile-link {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.profile-link__image {
+	border-radius: 50%;
+	object-fit: cover;
+}
+
+/* Big screens enlarge the lobby and the invite page like the table. */
+.lobby,
+.landing__main {
+	zoom: var(--game-ui-scale);
 }
 
 /* "Olen valmis" and the countdown to the start stay on screen while the lobby scrolls under them. Games set the bar's colour. */

@@ -28,6 +28,8 @@ export const FI = {
 	profile: {
 		title: "Oma profiili",
 		home: "Etusivu",
+		backToTable: "Takaisin pöytään",
+		seatKept: "Paikkasi pöydässä säilyy. Merkitse itsesi valmiiksi, kun palaat.",
 		account: "Pelitili",
 		signInHelp: "Kirjaudu Googlella, niin pelihistoriasi ja valintasi kulkevat mukana laitteelta toiselle.",
 		unavailable: "Kirjautuminen ei ole käytössä. Voit pelata vieraana.",

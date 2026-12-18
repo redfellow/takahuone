@@ -574,8 +574,9 @@ describe("changing the game", function () {
 		await changeGame(returning, [returning], robots.id);
 		expect((returning.state!.lobby as CardLobby).history).toHaveLength(1);
 	});
-	it("deletes a lobby without any recap when everyone disconnects after a change", async function () {
-		const { runtime, url } = await start([robots, portraits]);
+	it("keeps an empty lobby and its seats for those who return, until 30 minutes have passed", async function () {
+		let time = Date.now();
+		const { runtime, url } = await start([robots, portraits], undefined, undefined, () => time);
 		const roomId = await createRoom(runtime, robots.id);
 		const [host] = await table(url, roomId, ["Aino"]);
 		await changeGame(host!, [host!], portraits.id);
@@ -583,7 +584,15 @@ describe("changing the game", function () {
 		const disconnected = once(serverSocket, "disconnect");
 		host!.socket.disconnect();
 		await disconnected;
-		expect((await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(404);
+		const returning = await connect(url, roomId, "Aino");
+		expect(returning.state).toMatchObject({ gameId: portraits.id, hostId: returning.state!.me });
+		expect(returning.state!.members).toMatchObject([{ name: "Aino", seated: true, online: true, ready: false }]);
+
+		const again = once(runtime.io.sockets.sockets.get(returning.socket.id!)!, "disconnect");
+		returning.socket.disconnect();
+		await again;
+		time += 31 * 60 * 1000;
+		await expect.poll(async () => (await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(404);
 	});
 });
 
@@ -656,7 +665,9 @@ describe("personal history persistence", function () {
 		const command = { id: randomUUID(), revision: host.state!.revision, action: { kind: "lobby", endRunning: true } };
 		expect(await host.socket.emitWithAck("command", command)).toEqual({ ok: true });
 		expect(await host.socket.emitWithAck("command", command)).toEqual({ ok: true });
+		const left = [guest, host].map(client => once(runtime.io.sockets.sockets.get(client.socket.id!)!, "disconnect"));
 		guest.socket.disconnect(); host.socket.disconnect();
+		await Promise.all(left);
 		timestamp += 31 * 60 * 1000;
 		await waitFor(() => runtime.store.all().length === 0);
 		expect(runtime.store.history.list(first.accountId)).toEqual([

@@ -522,7 +522,7 @@
 		max-width: 1120px;
 		margin: auto;
 		padding: 65px 40px;
-		min-height: 75dvh;
+		min-height: calc(75dvh / var(--game-ui-scale));
 	}
 
 	.lobby h1 {
