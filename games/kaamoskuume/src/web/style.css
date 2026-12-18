@@ -473,6 +473,8 @@
 	.results__haul small { color: var(--ink-muted); }
 	.results__haul .results__lost { color: var(--danger); }
 	.results__points { color: var(--accent); font: 1.2rem/1 var(--display); }
+	/* A big haul makes the dialog taller than a phone: the way on stays in sight at its bottom edge. */
+	.results > .button--primary { position: sticky; bottom: 0; width: 100%; box-shadow: 0 1.5rem 0 0.25rem var(--surface), 0 -0.6rem 0.6rem 0.25rem var(--surface); }
 
 	/* The picture behind the title takes the height that the rest leaves over. */
 	.standings { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(22 34 63 / 0.97); box-shadow: var(--shadow); overflow: hidden; }
