@@ -1169,7 +1169,31 @@
 		font-size: 9px;
 	}
 
+	.table__heading .spectators {
+		display: flex;
+		flex: 0 1 auto;
+		align-items: center;
+		gap: 10px;
+		min-width: 0;
+		font-size: 11px;
+	}
+
+	.spectators__title {
+		flex: none;
+		margin: 0;
+	}
+
+	.spectators__list {
+		max-height: 64px;
+	}
+
+	.spectators .player-coaster {
+		--size: 24px;
+		padding: 2px;
+	}
+
 	.table__limit {
+		flex: none;
 		padding: 8px 12px;
 		border: 1px solid #605740;
 		border-radius: 5px;
@@ -3630,8 +3654,19 @@
 		}
 
 		.table__heading {
+			flex-wrap: wrap;
 			align-items: start;
 			gap: 8px;
+		}
+
+		.table__heading > div {
+			flex: 1 1 0;
+		}
+
+		.table__heading .spectators {
+			flex: 1 0 100%;
+			order: 1;
+			margin-bottom: 8px;
 		}
 
 		.table__limit {

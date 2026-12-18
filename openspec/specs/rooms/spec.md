@@ -127,12 +127,26 @@ All games SHALL use the same invite copy behavior, with styling from the active 
 - **WHEN** writing the invite URL to the clipboard fails
 - **THEN** the URL is provided for manual copying and the control shows no success state
 
+### Requirement: Spectators in sight
+During a match in any game and on its final board, everyone SHALL see who is watching: "Katsomossa" with the number of connected people without a seat in the match, and each one's picture and name near the players. A spectator SHALL see themself marked "(sinä)". With nobody watching, nothing SHALL be shown.
+
+#### Scenario: A spectator arrives
+- **WHEN** Anneli opens the link of a running match
+- **THEN** everyone sees "Katsomossa 1" with Anneli's picture and name
+
 ### Requirement: Consistent game header geometry
 Both games SHALL use the Vielä yhdet header height for equivalent views when the controls fit in one row. On narrow screens the controls SHALL wrap and remain usable.
 
 #### Scenario: Compare room headers
 - **WHEN** both games are open at a viewport where their room header controls fit on one row
 - **THEN** their headers have the same height
+
+### Requirement: Short top bar on phones
+On a phone, upright or sideways, the top bar of every lobby and match SHALL leave out the volume slider when the game also has a button for its sounds, and the note on whether the table is open. The volume SHALL then be in the rules dialog. A lost connection SHALL still be shown. On a screen 390 px wide the bar SHALL have at most two rows under the logos, also for the host of a running match.
+
+#### Scenario: The host's bar during a match
+- **WHEN** the host of a running match looks at the top bar on a phone 390 px wide
+- **THEN** inviting, the rules and ending the match are in one row
 
 ### Requirement: Distinct home and lobby controls
 Invite and room headers SHALL show the Takahuone logo before the current game's logo. The Takahuone logo SHALL lead to the home page and SHALL ask before leaving a running match or a room with other connected human players. The game logo SHALL offer the return-to-lobby action to the host when a match is displayed.

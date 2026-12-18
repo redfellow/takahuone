@@ -3,7 +3,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactEleme
 import { animate } from "motion";
 import { lapOf, PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, startsLap, taxiSlips, type GameAction, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type Slip, type TurnLogEntry } from "../rules/index";
 import { drinkOf, GENTLEMEN, PLAYER_COLOURS, SKIP_AFTER_MS, type LobbyChoice, type LobbyView, type PlayerLook } from "../protocol";
-import { TurnCall, Tutorial, zoomOf, type TableProps } from "@takahuone/kit/web";
+import { Spectators, spectatorsOf, TurnCall, Tutorial, zoomOf, type TableProps } from "@takahuone/kit/web";
 import { DrinkGlass } from "./DrinkGlass";
 import { drinkVariables } from "./drinks";
 import { LESSONS } from "./lessons";
@@ -125,7 +125,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	const mySeat = game.seats.find(seat => seat.personId === room.me && !seat.removed);
 	const myTurn = running && !asleep && mySeat?.id === active.id;
 	/** Everyone who follows the match right now without a seat in it. */
-	const spectators = room.members.filter(member => member.online && !game.seats.some(seat => seat.personId === member.id && !seat.removed));
+	const spectators = spectatorsOf(room, game.seats);
 	// A player who is passing out is still on the lap their turn belonged to.
 	const lap = lapOf(game) - (asleep && asleep !== turn.seatId && startsLap(game, asleep, turn.seatId) ? 1 : 0);
 	const taxiWouldSlip = myTurn && turn.phase === "decide" && taxiSlips(game).length > 0;
@@ -538,10 +538,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 				<span className="player-panel__text"><strong>{seat.name}</strong><small>{FI.table.regulars(regularCount(seat))}{!online(seat) && !seat.removed ? ` · ${FI.table.offline}` : ""}</small></span>
 				{host && running && !seat.removed && !online(seat) && <button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); }}>{FI.table.remove}</button>}
 			</div>)}
-			{spectators.length > 0 && <section className="spectators" aria-labelledby="spectators-title">
-				<h2 id="spectators-title">{FI.table.spectators(spectators.length)}</h2>
-				<ul>{spectators.map(member => <li key={member.id}><Coaster look={room.lobby.looks[member.id]!} size="small" decorative /><span>{member.name}{member.id === room.me ? FI.table.self : ""}</span></li>)}</ul>
-			</section>}
+			<Spectators members={spectators} me={room.me} badge={member => <Coaster look={room.lobby.looks[member.id]!} size="small" decorative />} />
 			<section className="log"><h2>{FI.table.log}</h2><ol>{log.slice(-8).reverse().map((entry, index) => <li key={log.length - index}><LogLine entry={entry} /></li>)}</ol></section>
 		</aside>
 		{recap && <NightRecap game={game} lookOf={lookOf} recap={recap} />}

@@ -52,8 +52,11 @@ function normalizeName(name: string): string {
 }
 const COUNT_WORDS = ["nolla", "yksi", "kaksi", "kolme", "neljä", "viisi", "kuusi"] as const;
 
-/** Actions that only set the sender's own choice to a stated value, or leave, mean the same whatever else changed; two players readying at once must not lose a tap. */
-const REVISION_FREE: ReadonlySet<Command["action"]["kind"]> = new Set(["close-lobby", "leave-table", "ready"]);
+/**
+ * Actions that mean the same whatever else changed. Some set the sender's own choice to a stated value, or leave; two players readying at once must not lose a tap.
+ * Others are the host's answers to a question that stays open while the others play on: ending the match, returning to the lobby and removing the person named.
+ */
+const REVISION_FREE: ReadonlySet<Command["action"]["kind"]> = new Set(["close-lobby", "end", "leave-table", "lobby", "ready", "remove"]);
 /** Hosts rooms for the registered games. */
 export async function createRuntime(path: string, games: readonly [GameServer, ...GameServer[]], options: RuntimeOptions = {}): Promise<Runtime> {
 	const app = Fastify({ logger: false, bodyLimit: 32768 });

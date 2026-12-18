@@ -1,7 +1,7 @@
 // The expedition as everyone sees it: the trail, the torches, the turn and the prospectors' hauls.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
-import { TurnCall, Tutorial, type TableProps } from "@takahuone/kit/web";
+import { Spectators, spectatorsOf, TurnCall, Tutorial, type TableProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, PlayerLook } from "../protocol";
 import { landings } from "../rules/forecast";
 import { weightOf, type GameAction } from "../rules/index";
@@ -112,6 +112,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 			{/* The final standings have everyone's points, unless the match was cut short. */}
 			{shown.ranking.length === 0 && <ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} burns={weightOf(seat.load.length, shown.pocket)} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} caught={caughtSeats.has(seat.id)} ended={!running} busy={busy}
 				remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>}
+			<Spectators members={spectatorsOf(room, shown.seats)} me={room.me} badge={member => <Prospector look={room.lobby.looks[member.id]!} size="small" />} />
 			<details className="journal"><summary>{FI.table.journal}</summary><ol className="journal__lines">{journal.map(entry => <li key={entry.number}>{entry.line}</li>)}</ol></details>
 		</div>
 		<TurnCall mine={myTurn} ready={caughtUp} ring={function (reminder) { if (reminder) { play("turn"); } }} />
