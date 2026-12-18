@@ -109,7 +109,7 @@ test("the tutorial teaches a newcomer step by step, and the lobby remembers who 
 	}
 	await pages[1]!.getByRole("checkbox", choice).uncheck();
 	await startGame(pages);
-	await expect(pages[0]!.locator(".lesson")).toContainText("Tervetuloa kultaretkelle");
+	await expect(pages[0]!.locator(".lesson")).toContainText("Tavoite: kultaa kämpälle");
 	await expect(pages[1]!.locator(".lesson")).toHaveCount(0);
 	await pages[0]!.getByRole("button", { name: "Selvä" }).click();
 	let learner = await activeOf(pages);
@@ -121,10 +121,10 @@ test("the tutorial teaches a newcomer step by step, and the lobby remembers who 
 		learner = pages[0]!;
 	}
 	// A lesson about a choice goes away when the choice has been made.
-	await expect(learner.locator(".lesson")).toContainText("Lähde hankeen");
+	await expect(learner.locator(".lesson")).toContainText("Heitä ja lähde hankeen");
 	await forceDice(request, room, [3, 2]);
 	await learner.getByRole("button", { name: "Lähde hankeen" }).click();
-	await expect(learner.locator(".lesson")).toContainText("Löysit kultaa");
+	await expect(learner.locator(".lesson")).toContainText("Ota kulta");
 	await learner.getByRole("button", { name: "Lopeta opastus" }).click();
 	await expect(learner.locator(".lesson")).toHaveCount(0);
 
