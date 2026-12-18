@@ -220,7 +220,7 @@ test.describe("Takahuone on a phone", function () {
 		await expect(rooms).toBeInViewport({ ratio: 1 });
 		await page.goto("/");
 		const picker = gamePicker(page);
-		await picker.getByText("Vielä yhdet", { exact: true }).tap();
+		await picker.getByAltText("Vielä yhdet", { exact: true }).tap();
 		await expect(picker.getByRole("radio", { name: "Vielä yhdet", exact: true })).toBeChecked();
 		await picker.getByText("Örkkipokka", { exact: true }).tap();
 		await expect(picker.getByRole("radio", { name: "Örkkipokka", exact: true })).toBeChecked();

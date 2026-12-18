@@ -72,6 +72,8 @@ export interface GameCard {
 		readonly font: string; readonly weight: number; readonly uppercase?: boolean;
 		/** Evens out a font that looks smaller than the others. */
 		readonly scale?: number;
+		/** A picture of the name, for a logo whose letters are drawn rather than set in a font. It is shown in place of the text. */
+		readonly wordmark?: string;
 	};
 }
 
