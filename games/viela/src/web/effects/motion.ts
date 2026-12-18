@@ -1,5 +1,7 @@
 /** Web Animations for the board: pint hops and the passing-out spill. */
 
+import { zoomOf } from "@takahuone/kit/web";
+
 /** How long the pints of a passed-out turn take to fall; the Sammuit! pop-up waits for them. */
 export const SPILL_MS = 1150;
 
@@ -12,8 +14,9 @@ export function spillPint(pint: HTMLElement, index: number, start = 0): Animatio
 	const fallTo = Number(pint.dataset.fallTo);
 	const rounds = Array.from(lane.children) as HTMLElement[];
 	const target = fallTo > 0 ? lane.querySelector<HTMLElement>(`[data-round="${fallTo}"]`) : rounds.at(-1);
-	function middle(element: HTMLElement): number { const rect = element.getBoundingClientRect(); return rect.top + rect.height / 2; }
-	const drop = target ? middle(target) - middle(pint) + (fallTo > 0 ? 0 : round.getBoundingClientRect().height * 1.3) : 0;
+	const zoom = zoomOf(pint);
+	function middle(element: HTMLElement): number { const rect = element.getBoundingClientRect(); return (rect.top + rect.height / 2) / zoom; }
+	const drop = target ? middle(target) - middle(pint) + (fallTo > 0 ? 0 : round.getBoundingClientRect().height / zoom * 1.3) : 0;
 	const side = index % 2 === 0 ? 1 : -1;
 	const tipped = `rotate(${side * 100}deg)`;
 	const timing = { duration: SPILL_MS, delay: start + index * 70, easing: "linear", fill: "both" } as const;
@@ -43,7 +46,8 @@ export const PINT_HOP_MS = 260;
 export function animatePint(pint: HTMLElement): Animation[] {
 	const steps = Number(pint.dataset.moveSteps);
 	const destination = pint.parentElement!;
-	const center = (rect: DOMRect): number => rect.top + rect.height / 2;
+	const zoom = zoomOf(pint);
+	const center = (rect: DOMRect): number => (rect.top + rect.height / 2) / zoom;
 	const targetY = center(pint.getBoundingClientRect());
 	const positions = [0];
 	const landings = [destination];
@@ -51,7 +55,7 @@ export function animatePint(pint: HTMLElement): Animation[] {
 	for (let step = 0; step < steps; step++) {
 		const below = round.nextElementSibling;
 		const current = round.getBoundingClientRect();
-		const spacing = current.height + Number.parseFloat(getComputedStyle(round.parentElement!).rowGap);
+		const spacing = current.height / zoom + Number.parseFloat(getComputedStyle(round.parentElement!).rowGap);
 		const from = below ? center(below.getBoundingClientRect()) - targetY : center(current) + spacing - targetY;
 		positions.unshift(from);
 		if (below instanceof HTMLElement) {

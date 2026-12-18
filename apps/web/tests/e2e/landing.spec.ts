@@ -29,7 +29,7 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 
 	const sections = page.getByRole("navigation", { name: "Etusivun osiot" });
 	await expect(sections.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/redfellow/takahuone");
-	await expect(page.locator(".front__footer")).toContainText("v1.1.0");
+	await expect(page.locator(".front__footer")).toContainText("v1.1.1");
 	await tabTo(page, sections.getByRole("link", { name: "Pelit", exact: true }));
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/#pelit$/);

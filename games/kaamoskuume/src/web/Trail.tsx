@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import { zoomOf } from "@takahuone/kit/web";
 import type { PlayerLook } from "../protocol";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { ATTACK, CABIN, darkness, daylight, follow, glide, hop, HORIZON, hunt, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Glide, type Spot, type View, type Wolf } from "./landscape";
@@ -213,6 +214,8 @@ export function Trail({ match, walker, burn, wolves, lookOf, mySeatId, reduced, 
 	now.current = { places: seats.map(placeOf), active: watched, hunted: hunted !== null, torches: out.map(seat => ({ id: seat.id, spot: spotOf(seat) })), left: match.torches / match.fullTorches, spaces, reduced };
 
 	function view(): View { return { width: scene.current?.clientWidth || 1, height: scene.current?.clientHeight || 1 }; }
+	/** Pixels on the screen as pixels of the scene, which big screens zoom. */
+	function local(pixels: number): number { return pixels / zoomOf(scene.current!); }
 	function take(next: Camera): void { own.current = settle(next, view(), now.current.spaces); setFollowing(false); }
 	function current(): Camera { return own.current ?? camera.current ?? { x: 0, zoom: 1 }; }
 	function zoom(factor: number, pointer = view().width / 2): void { take(zoomAt(current(), factor, pointer, view(), now.current.spaces)); }
@@ -276,8 +279,8 @@ export function Trail({ match, walker, burn, wolves, lookOf, mySeatId, reduced, 
 		function wheel(event: WheelEvent): void {
 			event.preventDefault();
 			const box = element.getBoundingClientRect();
-			if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) { const { x, zoom: scale } = current(); take({ x: x + event.deltaX / scale, zoom: scale }); }
-			else { zoom(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016)), event.clientX - box.left); }
+			if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) { const { x, zoom: scale } = current(); take({ x: x + local(event.deltaX) / scale, zoom: scale }); }
+			else { zoom(Math.exp(-event.deltaY * (event.ctrlKey ? 0.01 : 0.0016)), local(event.clientX - box.left)); }
 		}
 		// React's own wheel listeners are passive and could not stop the page from scrolling.
 		element.addEventListener("wheel", wheel, { passive: false });
@@ -292,11 +295,11 @@ export function Trail({ match, walker, burn, wolves, lookOf, mySeatId, reduced, 
 		if (!dragging.current) { return; }
 		held.set(event.pointerId, event.clientX);
 		const { x, zoom: scale } = current();
-		if (others.length === 0) { take({ x: x - (event.clientX - before) / scale, zoom: scale }); }
+		if (others.length === 0) { take({ x: x - local(event.clientX - before) / scale, zoom: scale }); }
 		else {
 			const still = others[0]![1];
 			const left = scene.current!.getBoundingClientRect().left;
-			zoom(Math.max(20, Math.abs(event.clientX - still)) / Math.max(20, Math.abs(before - still)), (event.clientX + still) / 2 - left);
+			zoom(Math.max(20, Math.abs(event.clientX - still)) / Math.max(20, Math.abs(before - still)), local((event.clientX + still) / 2 - left));
 		}
 	}
 	function hold(event: React.PointerEvent): void {

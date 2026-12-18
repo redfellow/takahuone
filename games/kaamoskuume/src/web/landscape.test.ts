@@ -19,7 +19,13 @@ describe("the landscape", function () {
 		expect(zooms).toEqual([...zooms].sort((a, b) => b - a));
 		expect(zooms[0]).toBeGreaterThan(zooms.at(-1)! * 1.5);
 	});
-	it.each([["wide", WIDE], ["phone", PHONE]])("always shows the prospector in turn on a %s view", function (_name, view) {
+	it("comes closer on a big screen while everyone is near, and still shows a whole roll ahead", function () {
+		const big = { width: 1800, height: 900 };
+		const camera = follow([null, 0], 0, big, 32);
+		expect(camera.zoom).toBeGreaterThan(follow([null, 0], 0, { ...big, height: 450 }, 32).zoom);
+		expect(shows(camera, big, 6)).toBe(true);
+	});
+	it.each([["wide", WIDE], ["big", { width: 1800, height: 900 }], ["phone", PHONE]])("always shows the prospector in turn on a %s view", function (_name, view) {
 		for (let spaces = 1; spaces <= 32; spaces++) {
 			for (let place = 0; place < spaces; place++) {
 				for (const others of [[], [0], [spaces - 1]]) { expect(shows(follow([place, ...others], place, view, spaces), view, place)).toBe(true); }

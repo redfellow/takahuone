@@ -193,10 +193,10 @@
 		display: grid;
 		grid-template: "status status" auto "trail people" auto "turn people" 1fr / minmax(0, 1fr) 22rem;
 		gap: 0.75rem 1rem;
-		width: min(100%, 92rem);
-		margin: 0 auto;
-		padding: 0.75rem clamp(0.5rem, 2vw, 1.5rem) 1.5rem;
+		width: 100%;
+		padding: 0.75rem clamp(0.5rem, 2vw, 1.5rem) 1rem;
 		flex: 1;
+		zoom: var(--game-ui-scale);
 	}
 	.camp--ended { grid-template: "trail" 1fr "people" auto / minmax(0, 1fr); }
 	.camp--ended > .camp__trail { align-content: stretch; }
@@ -238,7 +238,8 @@
 	/* Choosing the order of burial needs the room more than the view does. */
 	.camp:has(.burial) .trail__scene { height: clamp(200px, 30vh, 380px); }
 	.trail__picture { position: absolute; inset: 0; isolation: isolate; pointer-events: none; }
-	.trail__sky { position: absolute; inset: 0 0 auto; height: max(var(--horizon), 1px); background-position: calc(50% + var(--shift) * 0.02) bottom; background-size: auto max(100%, 420px); }
+	/* One painting covers the whole sky, as its ends do not meet. It reaches past the edges, for it slides a little with the view. */
+	.trail__sky { position: absolute; inset: 0 -8rem auto; height: max(var(--horizon), 1px); background-position: calc(50% + var(--shift) * 0.02) bottom; background-size: max(100%, 1120px, var(--horizon) * 8 / 3) auto; }
 	.trail__sky--day { opacity: var(--day); background-image: url("/games/kaamoskuume/art/sky-day.webp"), linear-gradient(#7fb2e6, #dcecf9); }
 	.trail__sky--dusk { background-image: url("/games/kaamoskuume/art/sky-dusk.webp"), linear-gradient(#5f5f9e, #f3b29a); }
 	.trail__sky--night { opacity: var(--night); background-image: url("/games/kaamoskuume/art/sky-night.webp"), linear-gradient(#0a1030, #2c3a78); }
@@ -388,7 +389,7 @@
 	.throw__part--steps strong { color: var(--accent); }
 
 	.burial { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: end; gap: 0.8rem 2rem; }
-	.burial > .turn__facts { flex: 1 1 100%; max-width: 62rem; }
+	.burial > .turn__facts { flex: 0 0 100%; padding-inline-end: max(0px, 100% - 62rem); }
 	.burial__pick { display: grid; gap: 0.45rem; }
 	.burial__label { color: var(--accent); }
 	.burial__stashes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
@@ -503,6 +504,37 @@
 
 	.app--reduced :is(*, *::before, *::after) { animation: none !important; transition: none !important; }
 
+	/* With room for two columns the board takes the rest of the window, and a long list of prospectors scrolls beside it. */
+	@media (min-width: 901px) and (min-height: 501px) {
+		.camp:not(.camp--ended) {
+			grid-template-rows: auto 1fr auto;
+
+			.camp__trail { grid-template-rows: 1fr auto; align-content: stretch; }
+			.camp__view, .trail { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+			.trail__scene { height: auto; min-height: 330px; }
+			&:has(.burial) .trail__scene { min-height: 200px; }
+			.camp__people { contain: size; overflow-y: auto; scrollbar-width: thin; }
+			/* The panel keeps room for its warnings, so the board does not change size from turn to turn. */
+			.camp__turn { display: grid; align-self: stretch; min-height: 10rem; }
+			.turn { align-content: center; }
+		}
+	}
+	/* In a smaller window the panel is tighter, so that the dice, the turn and its choices still fit on one row. */
+	@media (min-width: 901px) and (min-height: 501px) and ((max-width: 1399px) or (max-height: 799px)) {
+		.camp:not(.camp--ended) {
+			.camp__turn { min-height: 8.5rem; }
+			.trail__scene { min-height: 280px; }
+			.turn { gap: 0.45rem 0.9rem; padding: 0.6rem 0.8rem; }
+			.turn__who { flex-basis: 9rem; }
+			.turn__title { font-size: 1.1rem; }
+			.turn__facts, .turn__burnt { font-size: 0.88rem; line-height: 1.3; }
+			.turn__choices .button--large { padding-inline: 0.8rem; font-size: 0.95rem; }
+			.throw { gap: 0.6rem; }
+			.throw__part strong { font-size: 1.3rem; }
+			.dice__die { width: 36px; height: 36px; }
+		}
+	}
+	@media (min-width: 901px) and (min-height: 501px) and (max-height: 759px) { .camp:not(.camp--ended) .camp__turn { min-height: 7.2rem; } }
 	@media (max-width: 900px) {
 		.camp { grid-template: "status" auto "trail" auto "turn" auto "people" auto / minmax(0, 1fr); }
 		.camp > .camp__status { position: sticky; top: 0; z-index: 6; padding: 0.35rem 0; }
@@ -510,6 +542,18 @@
 		/* Above the trail, so that the turn controls at the bottom never cover what just happened. */
 		.caption { order: -1; }
 		.diggers { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+	}
+	/* A phone held sideways has no room under the board, so the turn stands beside it. */
+	@media (orientation: landscape) and (max-height: 500px) {
+		.camp:not(.camp--ended) { grid-template: "status status" auto "trail turn" auto "people people" auto / minmax(0, 1fr) 15rem; }
+		.camp > .camp__turn { position: sticky; top: 3.2rem; bottom: auto; }
+		.turn { gap: 0.45rem 0.8rem; padding: 0.6rem; }
+		.turn__title { font-size: 1.05rem; }
+		.throw { gap: 0.55rem; }
+		.throw__part strong { font-size: 1.25rem; }
+		.dice__die { width: 34px; height: 34px; }
+		.trail__scene, .camp:has(.burial) .trail__scene { height: max(200px, 100dvh - 6rem); }
+		.caption { order: 1; }
 	}
 	@media (max-aspect-ratio: 4/5) {
 		.landing { background: url("/games/kaamoskuume/art/hero-phone.webp") bottom center / cover no-repeat, var(--bg); }

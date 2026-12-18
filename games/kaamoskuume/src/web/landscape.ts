@@ -16,6 +16,8 @@ export const CABIN = { x: 205, y: 440, width: 400 } as const;
 export const ZOOM = { least: 0.2, most: 1.8 } as const;
 /** What the camera does by itself stays within these, so that the gold can be told apart. */
 const FOLLOW = { least: 0.42, most: 0.95 } as const;
+/** A view taller than this is filled by coming closer, not by showing more sky. */
+const TALL = 560;
 /** Spaces shown beyond the furthest prospector: about as far as a roll takes them. */
 const AHEAD = 6;
 
@@ -120,7 +122,7 @@ export function settle(camera: Camera, view: View, spaces: number): Camera {
 export function follow(places: readonly (number | null)[], active: number | null, view: View, spaces: number, hunted = false): Camera {
 	const furthest = places.reduce<number>((far, place) => Math.max(far, place ?? -1), -1);
 	const right = trailSpot(Math.min(spaces - 1, furthest + AHEAD)).x + 110;
-	const zoom = between(FOLLOW.least, view.width / right, FOLLOW.most);
+	const zoom = between(FOLLOW.least, view.width / right, FOLLOW.most * Math.max(1, view.height / TALL));
 	const half = view.width / 2 / zoom;
 	const watched = standing(active, 0).x;
 	// In an attack the prospector and their wolf share the middle of the view.

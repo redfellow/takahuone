@@ -250,6 +250,10 @@ test("a match against computers is played to its end on a phone without sideways
 	await expect(page.locator(".trail")).toHaveCount(0);
 	await expectToFit();
 	await page.screenshot({ path: testInfo.outputPath("standings-phone.png") });
+	await page.setViewportSize({ width: 2800, height: 1400 });
+	await expectToFit();
+	await page.screenshot({ path: testInfo.outputPath("standings-big.png") });
+	await page.setViewportSize({ width: 375, height: 740 });
 	expect(problems).toEqual([]);
 	await page.getByRole("button", { name: "Uusi kultaretki" }).click();
 	await expect(page.locator(".camp__expedition")).toHaveText("Retki 1/3");
@@ -286,6 +290,51 @@ test("the viewer can zoom and drag the landscape and hand the camera back", asyn
 	await expect.poll(zoom).toBeGreaterThan(before);
 	await follow.click();
 	await expect(follow).toHaveCount(0);
+});
+
+test("the table fills the window, keeps the board steady from turn to turn, and grows on a big screen", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino", { viewport: { width: 1870, height: 930 } }), await join(browser, room, "Eero")];
+	await startGame(pages);
+	const page = pages[0]!;
+	const scene = page.locator(".trail__scene");
+	function measure(): Promise<{ zoom: string; beside: number; sideways: number; down: number; board: number }> {
+		return page.evaluate(function () {
+			const camp = document.querySelector(".camp")!;
+			const { scrollWidth, scrollHeight } = document.documentElement;
+			return {
+				zoom: getComputedStyle(camp).zoom,
+				beside: Math.round(innerWidth - camp.getBoundingClientRect().width),
+				sideways: scrollWidth - innerWidth,
+				down: scrollHeight - innerHeight,
+				board: Math.round(document.querySelector(".trail__scene")!.getBoundingClientRect().height),
+			};
+		});
+	}
+	const before = await measure();
+	expect(before).toMatchObject({ zoom: "1", beside: 0, sideways: 0, down: 0 });
+	expect(before.board).toBeGreaterThan(450);
+	const first = await activeOf(pages);
+	await first.getByRole("button", { name: "Lähde hankeen" }).click();
+	await expect(first.locator(".turn--mine.turn--dig")).toBeVisible();
+	expect(await measure()).toEqual(before);
+
+	await page.setViewportSize({ width: 2800, height: 1400 });
+	const big = await measure();
+	expect(big).toMatchObject({ zoom: "1.4", beside: 0, sideways: 0, down: 0 });
+	expect(big.board).toBeGreaterThan(before.board * 1.4);
+	// The landscape follows the pointer also when the table is zoomed.
+	const space = page.getByRole("listitem", { name: /^6\. / });
+	const box = (await scene.boundingBox())!;
+	const y = box.y + box.height * 0.9;
+	await page.mouse.move(box.x + box.width * 0.7, y);
+	await page.mouse.down();
+	await page.mouse.move(box.x + box.width * 0.6, y, { steps: 4 });
+	await expect(page.getByRole("button", { name: "Seuraa kaivajia" })).toBeVisible();
+	const left = (await space.boundingBox())!.x;
+	await page.mouse.move(box.x + box.width * 0.6 - 200, y, { steps: 4 });
+	await expect.poll(async () => Math.abs(left - (await space.boundingBox())!.x - 200)).toBeLessThan(3);
+	await page.mouse.up();
 });
 
 test("a tap on the landscape and a scroll past it leave the camera with the game", async function ({ browser, request }) {
