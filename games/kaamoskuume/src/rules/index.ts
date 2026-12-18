@@ -75,8 +75,8 @@ export type GameEvent =
 	| { type: "end" };
 export type LoggedEvent = GameEvent & { number: number };
 
-/** How one seat did on an ended expedition. `lost` counts the gold pieces the wolves cost them. */
-export interface SeatResult { seatId: string; gold: Gold[]; lost: number }
+/** How one seat did on an ended expedition. `lost` counts the gold pieces the wolves cost them, and `caught` is set also if they carried none; matches saved before it was recorded lack it. */
+export interface SeatResult { seatId: string; gold: Gold[]; lost: number; caught?: true }
 /** `stashes` holds the levels of the gold that was buried at the far end of the trail; matches saved before it was recorded lack it. */
 export interface ExpeditionResult { expedition: number; seats: SeatResult[]; stashes?: number[][] }
 export type EndReason = "finished" | "ended-by-host" | "too-few-players";
@@ -84,10 +84,10 @@ export type EndReason = "finished" | "ended-by-host" | "too-few-players";
 export interface Match {
 	id: string; startedAt: number; endedAt: number | null; rules: Rules; seats: Seat[];
 	expedition: number; torches: number; trail: Space[]; turn: Turn;
-	/** Who returned last on this expedition. */
-	lastBack: string | null;
-	/** Set while the expedition is being cleared up: who has yet to bury gold, and who starts the next one. */
-	ending: { queue: string[]; buried: Piece[]; starter: string; lost: Record<string, number> } | null;
+	/** Who started each expedition so far. Missing from matches saved before the order was drawn for each expedition. */
+	starters?: string[];
+	/** Set while the expedition is being cleared up: who has yet to bury gold. */
+	ending: { queue: string[]; buried: Piece[]; lost: Record<string, number> } | null;
 	/** Loads of players removed on this expedition; they are buried first. */
 	abandoned: Piece[];
 	results: ExpeditionResult[]; log: LoggedEvent[]; winnerSeatIds: string[]; endReason: EndReason | null;
@@ -136,27 +136,33 @@ function nextSeat(match: Match, fromSeatId: string, wanted: (seat: Seat) => bool
 export function createMatch(id: string, people: readonly Person[], random: Random, now: number, rules: Rules = rulesFor(people.length)): Match {
 	requireCondition(people.length >= MIN_SEATS && people.length <= MAX_SEATS, "Peliin tarvitaan 2–6 pelaajaa.");
 	requireCondition(new Set(people.map(person => person.id)).size === people.length, "Pelaajat eivät saa toistua.");
-	const starter = Math.min(people.length - 1, Math.floor(random() * people.length));
 	const match: Match = {
 		id, startedAt: now, endedAt: null, rules: structuredClone(rules),
 		seats: people.map((person, index) => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false, digger: freshDigger([]) })),
 		expedition: 0, torches: rules.torches,
 		trail: rules.levels.flatMap((values, index) => shuffle(values, random).map(value => [{ level: index + 1, value }])),
-		turn: { seatId: `s${starter}`, phase: "roll", lastActionAt: now },
-		lastBack: null, ending: null, abandoned: [], results: [], log: [], winnerSeatIds: [], endReason: null
+		turn: { seatId: "s0", phase: "roll", lastActionAt: now },
+		ending: null, abandoned: [], results: [], log: [], winnerSeatIds: [], endReason: null
 	};
-	startExpedition(match, `s${starter}`, now);
+	startExpedition(match, random, now);
 	return match;
 }
 
-function startExpedition(match: Match, starterId: string, now: number): void {
+/** Draws a new turn order. Someone who has not started an expedition yet comes first; when all have, anyone but the latest starter. */
+function drawOrder(match: Match, random: Random): void {
+	const drawn = shuffle(liveSeats(match), random);
+	const starters = match.starters ??= [];
+	const first = drawn.find(seat => !starters.includes(seat.id)) ?? drawn.find(seat => seat.id !== starters.at(-1))!;
+	starters.push(first.id);
+	match.seats = [first, ...drawn.filter(seat => seat !== first), ...match.seats.filter(seat => seat.removed)];
+}
+function startExpedition(match: Match, random: Random, now: number): void {
 	match.expedition++;
 	match.torches = match.rules.torches;
-	match.lastBack = null;
+	drawOrder(match, random);
 	for (const seat of match.seats) { seat.digger = freshDigger([...seat.digger.banked, []]); }
 	record(match, { type: "expedition", expedition: match.expedition, gear: gearOf(match) });
-	const starter = seatById(match, starterId);
-	startTurn(match, starter.removed ? nextSeat(match, starterId, () => true)! : starter, now);
+	startTurn(match, match.seats[0]!, now);
 }
 /** Passes the turn and burns the torches that the player's load costs. */
 function startTurn(match: Match, seat: Seat, now: number): void {
@@ -167,10 +173,10 @@ function startTurn(match: Match, seat: Seat, now: number): void {
 	record(match, { type: "turn", seatId: seat.id, burnt, torches: match.torches });
 }
 /** Ends the active turn: the next player out goes on, unless that was the expedition's last turn. */
-function endTurn(match: Match, now: number): void {
+function endTurn(match: Match, random: Random, now: number): void {
 	const next = match.torches > 0 ? nextSeat(match, match.turn.seatId, seat => !seat.digger.back) : null;
 	if (next) { startTurn(match, next, now); }
-	else { endExpedition(match, now); }
+	else { endExpedition(match, random, now); }
 }
 
 /** The trail's spaces that hold a digger other than `seatId`. */
@@ -199,7 +205,6 @@ function comeHome(match: Match, seat: Seat): void {
 	record(match, { type: "home", seatId: seat.id, pieces: digger.load.length });
 	digger.banked.at(-1)!.push(...digger.load.flat());
 	digger.load = []; digger.place = null; digger.back = true;
-	match.lastBack = seat.id;
 }
 function roll(match: Match, seat: Seat, turnBack: boolean, random: Random, now: number): void {
 	const { digger } = seat;
@@ -217,15 +222,15 @@ function roll(match: Match, seat: Seat, turnBack: boolean, random: Random, now: 
 	const end = path.at(-1);
 	if (steps === 0) { tallyOf(seat).stuck++; }
 	if (end === match.trail.length - 1) { tallyOf(seat).farEnd = true; }
-	if (end === null) { comeHome(match, seat); endTurn(match, now); return; }
+	if (end === null) { comeHome(match, seat); endTurn(match, random, now); return; }
 	if (end !== undefined) { digger.place = end; }
 	// Nobody can leave the cabin onto a full trail, so the expedition goes on without them.
-	if (digger.place === null) { comeHome(match, seat); endTurn(match, now); return; }
-	if (match.trail[digger.place] === null && digger.load.length === 0) { endTurn(match, now); return; }
+	if (digger.place === null) { comeHome(match, seat); endTurn(match, random, now); return; }
+	if (match.trail[digger.place] === null && digger.load.length === 0) { endTurn(match, random, now); return; }
 	match.turn.phase = "dig"; match.turn.lastActionAt = now;
 }
 
-function dig(match: Match, seat: Seat, action: Exclude<GameAction, { type: "roll" | "bury" }>, now: number): void {
+function dig(match: Match, seat: Seat, action: Exclude<GameAction, { type: "roll" | "bury" }>, random: Random, now: number): void {
 	const { digger } = seat;
 	const place = digger.place!;
 	const here = match.trail[place] ?? null;
@@ -244,21 +249,20 @@ function dig(match: Match, seat: Seat, action: Exclude<GameAction, { type: "roll
 		record(match, { type: "drop", seatId: seat.id, levels: levelsOf(piece) });
 	}
 	else { record(match, { type: "leave", seatId: seat.id }); }
-	endTurn(match, now);
+	endTurn(match, random, now);
 }
 
-function endExpedition(match: Match, now: number): void {
+function endExpedition(match: Match, random: Random, now: number): void {
 	const caught = liveSeats(match).filter(seat => seat.digger.place !== null).sort((a, b) => a.digger.place! - b.digger.place!);
-	const starter = caught.at(-1)?.id ?? match.lastBack ?? match.turn.seatId;
 	for (const seat of caught) { if (seat.digger.place! < DOORSTEP && seat.digger.load.length > 0) { tallyOf(seat).atTheDoor = true; } }
 	if (caught.length) { record(match, { type: "wolves", seatIds: caught.map(seat => seat.id) }); }
 	match.ending = {
-		queue: caught.map(seat => seat.id), starter, buried: [],
+		queue: caught.map(seat => seat.id), buried: [],
 		lost: Object.fromEntries(caught.map(seat => [seat.id, seat.digger.load.flat().length]))
 	};
 	for (const piece of match.abandoned) { layPiece(match, piece); }
 	match.abandoned = [];
-	clearUp(match, now);
+	clearUp(match, random, now);
 }
 /** Adds a piece to the last stash while it fits, and otherwise starts a new one, so a carried stash stays together. */
 export function layOnto<Item>(stashes: Item[][], piece: readonly Item[], stashSize: number): void {
@@ -281,7 +285,7 @@ function buryLoad(match: Match, seat: Seat, order: readonly number[]): void {
 	match.ending!.queue.shift();
 }
 /** Buries what needs no decision, stops at a player who must choose an order, and then starts the next expedition or ends the match. */
-function clearUp(match: Match, now: number): void {
+function clearUp(match: Match, random: Random, now: number): void {
 	const ending = match.ending!;
 	const last = match.expedition >= match.rules.expeditions;
 	while (ending.queue.length) {
@@ -295,7 +299,7 @@ function clearUp(match: Match, now: number): void {
 	match.trail = [...match.trail.filter(space => space !== null), ...ending.buried];
 	match.results.push({
 		expedition: match.expedition,
-		seats: liveSeats(match).map(seat => ({ seatId: seat.id, gold: [...seat.digger.banked.at(-1)!], lost: ending.lost[seat.id] ?? 0 })),
+		seats: liveSeats(match).map(seat => ({ seatId: seat.id, gold: [...seat.digger.banked.at(-1)!], lost: ending.lost[seat.id] ?? 0, ...(seat.id in ending.lost ? { caught: true as const } : {}) })),
 		stashes: ending.buried.map(levelsOf)
 	});
 	record(match, { type: "results", expedition: match.expedition });
@@ -305,7 +309,7 @@ function clearUp(match: Match, now: number): void {
 		finish(match, "finished", now);
 		return;
 	}
-	startExpedition(match, ending.starter, now);
+	startExpedition(match, random, now);
 }
 function finish(match: Match, reason: EndReason, now: number): void {
 	match.endReason = reason; match.endedAt = now;
@@ -344,32 +348,32 @@ export function applyAction(original: Match, seatId: string, action: GameAction,
 		const { order } = action;
 		requireCondition(order.length === seat.digger.load.length && seat.digger.load.every((_, index) => order.includes(index)), "Valitse jokaiselle kullalle paikka.");
 		buryLoad(match, seat, order);
-		clearUp(match, now);
+		clearUp(match, random, now);
 	}
 	else {
 		requireCondition(phase === "dig", phase === "roll" ? "Heitä ensin noppia." : "Hautaa ensin kultasi.");
-		dig(match, seat, action, now);
+		dig(match, seat, action, random, now);
 	}
 	return match;
 }
 
 /** Host skips the active player: they stay in place, or bury their gold in the order they picked it up. */
-export function skipTurn(original: Match, now: number): Match {
+export function skipTurn(original: Match, random: Random, now: number): Match {
 	requireCondition(!isEnded(original), "Peli on jo päättynyt.");
 	const match = structuredClone(original);
 	const seat = activeSeat(match);
 	if (match.turn.phase === "bury") {
 		buryLoad(match, seat, pickedOrder(seat));
-		clearUp(match, now);
+		clearUp(match, random, now);
 		return match;
 	}
 	record(match, { type: "skip", seatId: seat.id });
-	endTurn(match, now);
+	endTurn(match, random, now);
 	return match;
 }
 
 /** Takes a player out: their banked gold leaves the match, and what they carry is buried when the expedition ends. */
-export function removeSeat(original: Match, seatId: string, now: number): Match {
+export function removeSeat(original: Match, seatId: string, random: Random, now: number): Match {
 	requireCondition(!isEnded(original), "Peli on jo päättynyt.");
 	const match = structuredClone(original);
 	const seat = match.seats.find(candidate => candidate.id === seatId && !candidate.removed);
@@ -386,8 +390,8 @@ export function removeSeat(original: Match, seatId: string, now: number): Match 
 	seat.digger.load = []; seat.digger.place = null;
 	if (liveSeats(match).length < MIN_SEATS) { finish(match, "too-few-players", now); return match; }
 	if (match.turn.seatId !== seatId) { return match; }
-	if (match.ending) { clearUp(match, now); }
-	else { endTurn(match, now); }
+	if (match.ending) { clearUp(match, random, now); }
+	else { endTurn(match, random, now); }
 	return match;
 }
 

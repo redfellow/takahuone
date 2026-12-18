@@ -786,3 +786,80 @@ test("the tutorial explains a newcomer's first night step by step, and the lobby
 	}
 	finally { await learner.context.close(); await friend.context.close(); }
 });
+
+test("everyone sees whose turn it is and who is watching", async function ({ browser, request }) {
+	const roomId = await createRoom(request);
+	const longName = "Wilhelmiina Wäinämöinen";
+	const phone = await join(browser, roomId, longName, { width: 375, height: 812 });
+	const laptop = await join(browser, roomId, "Kone", { width: 1280, height: 800 });
+	const contexts = [phone.context, laptop.context];
+	try {
+		await startGame([phone.page, laptop.page]);
+		await expect(laptop.page.locator(".spectators, .board__spectators")).toHaveCount(0);
+		const watcher = await join(browser, roomId, "Ceci", { width: 390, height: 844 });
+		contexts.push(watcher.context);
+		const pages = [phone.page, laptop.page, watcher.page];
+		for (const page of pages) { await expect(page.locator(".spectators li")).toHaveText([page === watcher.page ? "Ceci (sinä)" : "Ceci"]); }
+		// The phones' list is below the screen, so the board's corner shows the spectator as well.
+		await expect(phone.page.locator(".board__spectators")).toBeInViewport({ ratio: 1 });
+		await expect(laptop.page.locator(".board__spectators")).toBeHidden();
+
+		// The lap changes only after both have had their turn.
+		for (const lap of ["Kierros 1", "Kierros 1", "Kierros 2"]) {
+			for (const page of pages) { await expect(page.locator(".turn-controls__lap")).toHaveText(lap); }
+			const active = await activeOf([phone.page, laptop.page]);
+			await playTurn(request, active, roomId, [[[1, 2, 4, 6], "7 ja 6"]]);
+			await active.getByRole("button", { name: "Taksi!", exact: true }).click();
+			await expect(active.locator(".table--my-turn")).toHaveCount(0);
+		}
+
+		for (const [active, name] of [[phone.page, longName], [laptop.page, "Kone"]] as const) {
+			const other = active === phone.page ? laptop.page : phone.page;
+			await turnTo(active, other, request, roomId);
+			for (const page of pages) {
+				const band = page.locator(".turn-controls__live .turn-controls__status");
+				await expect(band.locator("strong")).toHaveText(page === active ? "Sinun vuorosi" : `Vuorossa: ${name}`);
+				await expect(page.locator(".player-panel", { has: page.locator(".player-panel__turn") })).toContainText(name);
+				await expect(page.locator(".player-panel__turn")).toHaveCount(1);
+				// Even a long name keeps the band's height, so the board never moves with the turn.
+				expect((await band.boundingBox())!.height).toBeLessThan(62);
+			}
+			for (const page of [phone.page, watcher.page]) { await expect(page.locator(".turn-controls__live .turn-controls__coaster")).toBeVisible(); }
+		}
+
+		await watcher.context.close();
+		for (const page of [phone.page, laptop.page]) { await expect(page.locator(".spectators, .board__spectators")).toHaveCount(0); }
+	}
+	finally { for (const context of contexts) { await context.close(); } }
+});
+
+test("a box with two picks says tai between them without taking the pointer, and stays still for those who wait", async function ({ browser, request }) {
+	const roomId = await createRoom(request);
+	const first = await join(browser, roomId, "Reiska");
+	const second = await join(browser, roomId, "Vieras");
+	try {
+		await startGame([first.page, second.page]);
+		const active = await activeOf([first.page, second.page]);
+		const waiting = active === first.page ? second.page : first.page;
+		await rollWith(request, active, roomId, [1, 1, 6, 6], "first");
+		await choose(active, "2 ja 12");
+		await rollWith(request, active, roomId, [1, 3, 4, 5], "Vielä yhdet!");
+		await expect(active.locator(".options--armed")).toBeVisible();
+		const box = active.locator(".turn-controls__live .option--split").first();
+		const or = box.locator(".option__or");
+		await expect(or).toHaveText("tai");
+		const [upper, word, lower] = await Promise.all([box.locator(".option__pick").first().boundingBox(), or.boundingBox(), box.locator(".option__pick").last().boundingBox()]);
+		expect(word!.y).toBeGreaterThanOrEqual(upper!.y + upper!.height);
+		expect(word!.y + word!.height).toBeLessThanOrEqual(lower!.y);
+		// Crossing the word always points at one of the picks, so the preview never goes out in between.
+		for (let y = upper!.y + upper!.height - 2; y <= lower!.y + 2; y += 2) {
+			await active.mouse.move(word!.x + word!.width / 2, y);
+			expect(await active.evaluate(() => document.querySelectorAll(".option__pick:hover").length)).toBe(1);
+		}
+
+		const still = waiting.locator(".turn-controls__live .option--split").first();
+		await still.hover();
+		expect(await still.evaluate(element => getComputedStyle(element).transform)).toBe("none");
+	}
+	finally { await first.context.close(); await second.context.close(); }
+});

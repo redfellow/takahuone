@@ -129,7 +129,7 @@ export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 		return { kind: "removed", match: next, notice: `${name} poistettiin pelistä.` };
 	},
 	end: (match, now) => ({ match: endMatch(match, now), notice: "Isäntä sulki kapakan. Ei kuningasta tänä iltana." }),
-	skipTurn: (match, now) => ({ match: skipTurn(match, now), notice: "Vuoro ohitettiin." }),
+	skipTurn: (match, _random, now) => ({ match: skipTurn(match, now), notice: "Vuoro ohitettiin." }),
 
 	/** Rooms from before Takahuone kept the mode, the background and each member's look on the room itself. */
 	adoptOldRoom: function (stored) {

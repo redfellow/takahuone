@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
-import { Modal, stored, type TableProps } from "@takahuone/kit/web";
+import { Modal, stored, TurnCall, type TableProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, RoomAction } from "../protocol";
 import { CREATURES, type Creature, type GameAction, type GameView } from "../rules/index";
 import { selectNextAudio, selectRandomAudio } from "./audio";
@@ -217,7 +217,7 @@ export function Table({ room, command, busy, serverOffset, askConfirmation, redu
 	const routeSeatIds = new Set(game.challenge?.claims.flatMap(item => [item.senderId, item.receiverId]) ?? []);
 	const ownSeatIndex = me ? game.seats.findIndex(seat => seat.id === me.id) : -1;
 	const orderedSeats = ownSeatIndex >= 0 ? [...game.seats.slice(ownSeatIndex + 1), ...game.seats.slice(0, ownSeatIndex), game.seats[ownSeatIndex]!] : game.seats;
-	return <main ref={tableRef} className={`table${choosingTarget ? " table--choosing-target" : ""}${choosingResponse ? " table--choosing-response" : ""}`}><div className="table__heading"><div><p className="eyebrow">{FI.table.eyebrow}</p><h1>{!room.running ? FI.table.endedHeading : FI.table.activeHeading}</h1></div><span className="table__limit">{theme.threshold(game.threshold)}</span></div>
+	return <><main ref={tableRef} className={`table${choosingTarget ? " table--choosing-target" : ""}${choosingResponse ? " table--choosing-response" : ""}`}><div className="table__heading"><div><p className="eyebrow">{FI.table.eyebrow}</p><h1>{!room.running ? FI.table.endedHeading : FI.table.activeHeading}</h1></div><span className="table__limit">{theme.threshold(game.threshold)}</span></div>
 		{handoff?.path && <div className="handoff-card handoff-card--targeted" aria-hidden="true" style={handoffStyle(handoff.path)}><span>✳</span></div>}
 		{routePaths.length > 0 && <svg className="table-routes" aria-hidden="true"><defs><marker id="route-arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L0,6 L7,3 z" fill="context-stroke" /></marker></defs>{routePaths.map(function (route, index) { const current = index === routePaths.length - 1; return <g key={index} className={`table-routes__segment table-routes__segment--${index % 4}${current ? " table-routes__segment--current" : ""}`}><path className="table-routes__path" d={route.d} markerEnd="url(#route-arrow)" /><circle cx={route.labelX} cy={route.labelY} r="10" /><text x={route.labelX} y={route.labelY + 3}>{index + 1}</text></g>; })}</svg>}
 		<div className={`seats${room.running ? ` seats--around seats--${orderedSeats.length}` : ""}`}>{orderedSeats.map(function (seat) {
@@ -248,8 +248,10 @@ export function Table({ room, command, busy, serverOffset, askConfirmation, redu
 		{game.lastResolution && room.running && <details className="last-round"><summary>{FI.table.previousRound}</summary><RoundDetails theme={theme} resolution={game.lastResolution} names={Object.fromEntries(game.scores.map(s => [s.personId, s.name]))} /></details>}
 		{game.retired.length > 0 && <details className="retired"><summary>{FI.table.retiredCards(game.retired.length)}</summary><div className="retired__cards">{game.retired.map(c => <span key={c.id}><CreatureArt creature={c.creature} themeId={theme.id} small />{theme.labels[c.creature]}</span>)}</div></details>}
 		{showTutorial && <Modal close={dismissTutorial}><div className="tutorial"><h2>{FI.table.tutorialTitle}</h2><p>{tutorial === "start" ? theme.startHint : FI.table.responseHint}</p><button className="button button--primary" onClick={dismissTutorial}>{FI.table.dismissHint}</button></div></Modal>}
-
-	</main>;
+	</main>
+	{/* An answer has a sound of its own when the card arrives. */}
+	<TurnCall mine={room.running && !room.waitingSeatId && me !== undefined && me.id === required} ready={!result} ring={function (reminder) { if (reminder || game.phase === "initiation") { playSound(SOUNDS.response, 0.6); } }} />
+	</>;
 }
 function Actions({ theme, game, meId, command, busy, card, target, setCard, setTarget }: { theme: ThemeDefinition; game: GameView; meId: string | null; command: (action: RoomAction) => Promise<void>; busy: boolean; card: Creature | null; target: string; setCard: (creature: Creature) => void; setTarget: (target: string) => void }): ReactElement {
 	const [claim, setClaim] = useState<Creature | "">("");

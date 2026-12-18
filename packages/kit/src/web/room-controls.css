@@ -438,3 +438,33 @@ html:has(.lobby__actions) {
 	align-items: center;
 	gap: 0.4rem 1rem;
 }
+
+/* The call to the player whose turn begins: two soft waves of the game's accent colour over the whole window. With reduced motion only the edge lights up, without moving. */
+.turn-call {
+	position: fixed;
+	inset: 0;
+	z-index: 1200;
+	border: 6px solid var(--accent);
+	box-shadow: inset 0 0 90px 20px var(--accent);
+	pointer-events: none;
+	animation: kit-turn-call 0.8s ease-in-out 2 both;
+}
+
+.turn-call::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: var(--accent);
+	opacity: 0;
+	animation: kit-turn-call-wash 0.8s ease-out 2 both;
+}
+
+@keyframes kit-turn-call {
+	0%, 100% { opacity: 0; }
+	30% { opacity: 1; }
+}
+
+@keyframes kit-turn-call-wash {
+	0%, 100% { opacity: 0; }
+	25% { opacity: 0.42; }
+}

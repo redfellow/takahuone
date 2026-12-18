@@ -33,6 +33,16 @@ export function journalLine(event: LoggedEvent, nameOf: (seatId: string) => stri
 	return event.type === "turn" && event.burnt > 0 ? FI.events.torches(nameOf(event.seatId), event.burnt, event.torches) : describe(event, nameOf);
 }
 
+/** The seats that the wolves caught and that have not had a turn since. */
+export function caughtLately(log: readonly LoggedEvent[]): ReadonlySet<string> {
+	const caught = new Set<string>();
+	for (const event of log) {
+		if (event.type === "wolves") { for (const seatId of event.seatIds) { caught.add(seatId); } }
+		else if (event.type === "roll" || event.type === "skip") { caught.delete(event.seatId); }
+	}
+	return caught;
+}
+
 /** What the prospector mutters at that moment. Everyone hears the same line, because it follows from the event's number. */
 export function saying(event: LoggedEvent, trailLength: number): string | null {
 	const { sayings } = FI;

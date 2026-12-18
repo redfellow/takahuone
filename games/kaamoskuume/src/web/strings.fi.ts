@@ -70,7 +70,7 @@ export const FI = {
 		],
 		levels: "Tasojen arvot",
 		levelValues: ["0–3", "4–7", "8–11", "12–15"],
-		starter: "Aloittajan arpoo kone, koska kukaan ei kuitenkaan myönnä, milloin viimeksi pakeni susia.",
+		starter: "Kone arpoo järjestyksen uudelleen joka retkelle, ja aloittaja vaihtuu. Kukaan ei kuitenkaan myönnä, milloin viimeksi pakeni susia.",
 	},
 	levels: ["Hippuja", "Iso hippu", "Kimpale", "Jättimöykky"],
 	level: (level: number): string => `taso ${level}`,
@@ -122,6 +122,8 @@ export const FI = {
 		players: "Kullankaivajat",
 		safe: "Turvassa kämpällä",
 		inCabin: "Lähdössä",
+		/** Told of one whom the wolves caught, until their next turn. */
+		caught: "Sudet yllättivät",
 		carries: (count: number): string => count === 0 ? "Ei kuormaa" : `Kantaa: ${pieces(count)}`,
 		burns: (count: number): string => `polttaa ${torches(count)} vuorossa`,
 		score: (score: number): string => `${score} p`,

@@ -170,12 +170,13 @@ describe("a match", function () {
 describe("notices", function () {
 	it("do not claim that everyone got home when the wolves came before the burial", function () {
 		const match = createMatch("n", [{ id: "a", name: "Aino" }, { id: "b", name: "Eero" }], () => 0, 0);
+		const [first, second] = [match.seats[0]!.id, match.seats[1]!.id];
 		match.torches = 0;
 		Object.assign(match.seats[0]!.digger, { place: 0, turned: true });
 		Object.assign(match.seats[1]!.digger, { place: 9, load: [[{ level: 1, value: 1 }], [{ level: 3, value: 9 }]] });
-		const caught = kaamoskuume.apply(match, "s0", { type: "roll", turnBack: false }, () => 0, 1);
+		const caught = kaamoskuume.apply(match, first, { type: "roll", turnBack: false }, () => 0, 1);
 		expect(caught.notice).toContain("sudet hyökkäsivät");
-		const buried = kaamoskuume.apply(caught.match, "s1", { type: "bury", order: [1, 0] }, () => 0, 2);
+		const buried = kaamoskuume.apply(caught.match, second, { type: "bury", order: [1, 0] }, () => 0, 2);
 		expect(buried.notice).toContain("haudattu");
 	});
 });
@@ -208,15 +209,13 @@ describe("personal match results", function () {
 		match.endReason = "finished";
 		match.endedAt = 30;
 		match.winnerSeatIds = match.seats.filter(seat => seat.personId !== "c").map(seat => seat.id);
-		expect(kaamoskuume.matchResult!(match)).toEqual({
-			matchId: "expedition",
-			endedAt: 30,
-			participants: [
-				{ personId: "a", name: "A", outcome: "shared-win" },
-				{ personId: "b", name: "B", outcome: "shared-win" },
-				{ personId: "c", name: "C", outcome: "loss" }
-			]
-		});
+		const result = kaamoskuume.matchResult!(match)!;
+		expect(result).toMatchObject({ matchId: "expedition", endedAt: 30 });
+		expect(result.participants.toSorted((one, other) => one.personId.localeCompare(other.personId))).toEqual([
+			{ personId: "a", name: "A", outcome: "shared-win" },
+			{ personId: "b", name: "B", outcome: "shared-win" },
+			{ personId: "c", name: "C", outcome: "loss" }
+		]);
 	});
 
 	it("records an expedition ended by the host as unfinished", function () {

@@ -86,7 +86,7 @@ export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, 
 	};
 
 	/** Optional: lets the host skip the turn of a player who is offline or idle. */
-	skipTurn?(match: Match, now: number): Step<Match>;
+	skipTurn?(match: Match, random: Random, now: number): Step<Match>;
 	/** Optional: recognizes a room stored before rooms recorded their game, and returns the lobby state held in it. */
 	adoptOldRoom?(stored: Readonly<Record<string, unknown>>): Lobby | null;
 	/** Optional, development and tests only: `POST /api/test/<name>` turns its body into the room's next random numbers. */

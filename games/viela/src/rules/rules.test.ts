@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GameError, type Random } from "@takahuone/kit";
-import { applyAction, createMatch, endMatch, FLAVOUR_COUNT, legalOptions, modeOf, pairingChoices, pairings, passOutChance, previewMove, PUBS, regulars, removeSeat, ROUNDS, roundsRisen, skipTurn, taxiBlocked, type GameMode, type Match } from "./index";
+import { applyAction, createMatch, endMatch, FLAVOUR_COUNT, lapOf, legalOptions, LOG_LIMIT, modeOf, pairingChoices, pairings, passOutChance, previewMove, PUBS, regulars, removeSeat, ROUNDS, roundsRisen, skipTurn, taxiSlips, type GameMode, type Match } from "./index";
 
 const people = [{ id: "a", name: "Aino" }, { id: "b", name: "Benjamin" }, { id: "c", name: "Ceci" }];
 /** Random source that returns the given values in order, then 0. */
@@ -50,6 +50,34 @@ describe("turn structure", function () {
 		const finished = taxi(chosen);
 		expect(finished.log.at(-1)).toMatchObject({ durationMs: 3000 });
 		expect(finished.turn).toMatchObject({ startedAt: 4000, lastActionAt: 4000 });
+	});
+	it("counts a lap when the turn comes back to whoever began the night", function () {
+		let match = createMatch("m1", people, sequence(0.5), 1000);
+		expect(match.turn.seatId).toBe("s1");
+		const laps = [lapOf(match)];
+		for (let turn = 0; turn < 6; turn++) { match = skipTurn(match, 2000); laps.push(lapOf(match)); }
+		expect(laps).toEqual([1, 1, 1, 2, 2, 2, 3]);
+	});
+	it("keeps counting laps when whoever began the night is removed, on their turn or another's", function () {
+		const started = createMatch("m1", people, sequence(0.5), 1000);
+		let match = removeSeat(started, "s1", 2000);
+		expect([match.turn.seatId, lapOf(match)]).toEqual(["s2", 1]);
+		match = skipTurn(match, 3000);
+		expect([match.turn.seatId, lapOf(match)]).toEqual(["s0", 1]);
+		match = skipTurn(match, 4000);
+		expect([match.turn.seatId, lapOf(match)]).toEqual(["s2", 2]);
+		match = removeSeat(skipTurn(started, 2000), "s1", 3000);
+		expect([match.turn.seatId, lapOf(match)]).toEqual(["s2", 1]);
+	});
+	it("counts laps past the log's limit and in a match saved before the count", function () {
+		let match = newMatch();
+		for (let turn = 0; turn < LOG_LIMIT + 2; turn++) { match = skipTurn(match, 2000); }
+		expect(match.log).toHaveLength(LOG_LIMIT);
+		expect(lapOf(match)).toBe(LOG_LIMIT / 2 + 2);
+		const saved = skipTurn(skipTurn(skipTurn(newMatch(), 2000), 2000), 2000);
+		delete saved.lap; delete saved.starterSeatId;
+		expect(lapOf(saved)).toBe(2);
+		expect(lapOf(skipTurn(saved, 3000))).toBe(3);
 	});
 	it("does not invent a duration for an older saved turn without a start time", function () {
 		const legacy = newMatch();
@@ -393,33 +421,61 @@ describe("game modes", function () {
 		own.pubs[7]!.coasters = { s0: 2, s1: 4 };
 		expect(choose(rollWith(own, [3, 4, 1, 1]), [7, 2]).turn.pints).toEqual({ 7: 3, 2: 1 });
 	});
-	it("in Tukos refuses a taxi beside a rival's coaster until the pint moves on", function () {
-		const match = newMatch(2, "blocking");
+	/** A match in `mode` whose first seat may call a taxi with these pints. */
+	function deciding(count: number, mode: GameMode, pints: Match["turn"]["pints"]): Match {
+		const match = newMatch(count, mode);
+		match.turn.pints = pints; match.turn.phase = "decide";
+		return match;
+	}
+	it("in Varattu pöytä a taxi from a taken round banks one round less and leaves the rival alone", function () {
+		const match = deciding(2, "blocking", { 6: 4, 8: 2 });
+		match.pubs[6]!.coasters.s1 = 4; match.pubs[8]!.coasters.s1 = 3;
+		expect(taxiSlips(match)).toEqual([{ pub: 6, from: 4 }]);
+		const after = taxi(match);
+		expect(after.pubs[6]!.coasters).toEqual({ s0: 3, s1: 4 });
+		expect(after.pubs[8]!.coasters).toEqual({ s0: 2, s1: 3 });
+		expect(after.log.at(-1)).toMatchObject({ end: "taxi", banked: 5, slipped: [{ pub: 6, from: 4 }] });
+		expect(after.turn.seatId).toBe("s1");
+	});
+	it("in Varattu pöytä banks nothing from a taken first round", function () {
+		const match = deciding(2, "blocking", { 7: 1 });
+		match.pubs[7]!.coasters.s1 = 1;
+		const after = taxi(match);
+		expect(after.pubs[7]!.coasters).toEqual({ s1: 1 });
+		expect(after.log.at(-1)).toMatchObject({ banked: 0 });
+	});
+	it("in Varattu pöytä never slips below the player's own coaster, nor more than one round", function () {
+		const match = deciding(3, "blocking", { 7: 5 });
+		match.pubs[7]!.coasters = { s0: 4, s1: 5, s2: 5 };
+		expect(taxi(match).pubs[7]!.coasters).toEqual({ s0: 4, s1: 5, s2: 5 });
+		const stacked = deciding(3, "blocking", { 7: 5 });
+		stacked.pubs[7]!.coasters = { s1: 5, s2: 4 };
+		expect(taxi(stacked).pubs[7]!.coasters).toEqual({ s0: 4, s1: 5, s2: 4 });
+	});
+	it("in Varattu pöytä a pint that moves past the rival banks in full", function () {
+		const match = deciding(2, "blocking", { 6: 4 });
 		match.pubs[6]!.coasters.s1 = 4;
-		match.turn.pints = { 6: 4 }; match.turn.phase = "decide";
-		expect(taxiBlocked(match)).toBe(true);
-		expect(() => taxi(match)).toThrow(GameError);
 		const moved = choose(rollWith(match, [3, 3, 1, 1]), [6, 2]);
 		expect(moved.turn.pints).toEqual({ 6: 5, 2: 1 });
-		expect(taxiBlocked(moved)).toBe(false);
 		expect(taxi(moved).pubs[6]!.coasters).toEqual({ s0: 5, s1: 4 });
 	});
-	it("blocks no taxi outside Tukos", function () {
-		const match = newMatch(2, "speed");
-		match.pubs[6]!.coasters.s1 = 4;
-		match.turn.pints = { 6: 4 }; match.turn.phase = "decide";
-		expect(taxiBlocked(match)).toBe(false);
-		expect(taxi(match).log.at(-1)?.end).toBe("taxi");
+	it("slips no pint in the other modes", function () {
+		for (const mode of ["classic", "speed"] as const) {
+			const match = deciding(2, mode, { 6: 4 });
+			match.pubs[6]!.coasters.s1 = 4;
+			const after = taxi(match);
+			expect(after.pubs[6]!.coasters).toEqual({ s0: 4, s1: 4 });
+			expect(after.log.at(-1)).not.toHaveProperty("slipped");
+		}
 	});
-	it("in Tukos still wins at once when a choice completes a third regular pub", function () {
-		const match = newMatch(2, "blocking");
+	it("in Varattu pöytä wins at once when a choice completes a third regular pub beside a taken round", function () {
+		const match = deciding(2, "blocking", { 3: 4, 6: 4 });
 		match.pubs[2]!.regularOf = "s0"; match.pubs[12]!.regularOf = "s0";
 		match.pubs[6]!.coasters.s1 = 4;
-		match.turn.pints = { 3: 4, 6: 4 }; match.turn.phase = "decide";
-		expect(taxiBlocked(match)).toBe(true);
 		const after = choose(rollWith(match, [1, 2, 6, 6]), [3]);
 		expect(after.endReason).toBe("won");
 		expect(regulars(after, "s0")).toEqual([2, 3, 12]);
+		expect(after.pubs[6]!.coasters).toEqual({ s0: 3, s1: 4 });
 	});
 	it("previews a Pikakierros jump where the move will land", function () {
 		const match = newMatch(2, "speed");
@@ -467,7 +523,7 @@ describe("game modes", function () {
 		expect(rolled.turn.options.map(option => option.pubs)).toEqual([[2]]);
 		expect(choose(rolled, [2]).turn.pints).toEqual({ 2: 3 });
 	});
-	it("neither jumps nor blocks on a removed seat's coaster", function () {
+	it("neither jumps nor slips on a removed seat's coaster", function () {
 		for (const mode of ["speed", "blocking"] as const) {
 			let match = newMatch(3, mode);
 			match.pubs[7]!.coasters.s2 = 3;
@@ -475,7 +531,7 @@ describe("game modes", function () {
 			match.turn.pints = { 7: 2 }; match.turn.phase = "decide";
 			const after = choose(rollWith(match, [3, 4, 1, 1]), [7, 2]);
 			expect(after.turn.pints).toEqual({ 7: 3, 2: 1 });
-			expect(taxiBlocked(after)).toBe(false);
+			expect(taxiSlips(after)).toEqual([]);
 		}
 	});
 });

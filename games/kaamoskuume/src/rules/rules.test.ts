@@ -15,11 +15,12 @@ function seeded(seed: number): () => number {
 	};
 }
 function people(count: number): { id: string; name: string }[] { return NAMES.slice(0, count).map(name => ({ id: `p-${name}`, name })); }
-/** A match whose first player is always s0. */
+/** A match whose players take their first turns in the order s0, s1 and so on. */
 function match(count = 2, seed = 1): Match {
-	const random = seeded(seed);
-	let first = true;
-	return createMatch("m", people(count), function () { if (first) { first = false; return 0; } return random(); }, 1000);
+	const state = createMatch("m", people(count), seeded(seed), 1000);
+	state.seats.sort((one, other) => one.id.localeCompare(other.id));
+	state.starters = ["s0"]; state.turn.seatId = "s0";
+	return state;
 }
 /** A random source that rolls the given die faces. */
 function dice(...faces: number[]): () => number {
@@ -228,12 +229,48 @@ describe("the end of an expedition", function () {
 		const round = act(act(next, { type: "roll", turnBack: false }, 1, 3), { type: "leave" });
 		expect(act(act(round, { type: "roll", turnBack: false }, 1, 1), { type: "leave" }).turn.seatId).toBe("s1");
 	});
-	it("comes when everyone is back, and the last to return starts", function () {
+	it("comes when everyone is back, and another player starts", function () {
 		const state = match(3);
 		put(state, 0, 0, [], true); digger(state, 1).back = true; digger(state, 2).back = true;
 		const next = act(state, { type: "roll", turnBack: false }, 1, 1);
-		expect(next).toMatchObject({ expedition: 2, turn: { seatId: "s0" } });
+		expect(next.expedition).toBe(2);
+		expect(next.turn.seatId).not.toBe("s0");
 		expect(next.log.some(event => event.type === "wolves")).toBe(false);
+	});
+	it("draws a new order, and everyone starts an expedition before anyone starts another", function () {
+		const orders = new Set<string>();
+		for (let seed = 0; seed < 60; seed++) {
+			for (const count of [2, 3, 5]) {
+				const random = seeded(seed);
+				let state = createMatch("m", people(count), random, 0);
+				const starters = [state.turn.seatId];
+				for (let expedition = 2; expedition <= 3; expedition++) {
+					state.torches = 0;
+					state = skipTurn(state, random, 0);
+					expect(state).toMatchObject({ expedition, turn: { seatId: state.seats[0]!.id } });
+					starters.push(state.turn.seatId);
+					if (count === 3) { orders.add(state.seats.map(seat => seat.id).join()); }
+				}
+				expect(new Set(starters).size).toBe(Math.min(count, 3));
+				expect(starters[1]).not.toBe(starters[0]);
+				expect(starters[2]).not.toBe(starters[1]);
+			}
+		}
+		expect(orders.size).toBe(6);
+	});
+	it("keeps removed players out of the new order", function () {
+		const state = match(3);
+		const gone = removeSeat(state, "s1", seeded(1), 0);
+		gone.torches = 0;
+		const next = skipTurn(gone, seeded(1), 0);
+		expect(next.seats.map(seat => seat.id)).toEqual(["s2", "s0", "s1"]);
+		expect(next.turn.seatId).toBe("s2");
+	});
+	it("records a player caught with empty hands", function () {
+		const state = match(2);
+		state.torches = 0;
+		put(state, 0, 1, [], true); put(state, 1, 12, []);
+		expect(act(state, { type: "roll", turnBack: false }, 3, 3).results[0]!.seats).toEqual([{ seatId: "s0", gold: [], lost: 0 }, { seatId: "s1", gold: [], lost: 0, caught: true }]);
 	});
 	it("saves a player who gets home on the last turn and catches the others", function () {
 		const state = match(3);
@@ -241,11 +278,11 @@ describe("the end of an expedition", function () {
 		state.torches = 0;
 		put(state, 0, 1, [gold(4, 15)], true); put(state, 1, 12, [gold(2)]); put(state, 2, 20, [gold(2)]);
 		const next = act(state, { type: "roll", turnBack: false }, 3, 3);
-		expect(next).toMatchObject({ expedition: 2, turn: { seatId: "s2" } });
+		expect(next.expedition).toBe(2);
 		expect(next.results[0]!.seats).toEqual([
 			{ seatId: "s0", gold: [{ level: 4, value: 15 }], lost: 0 },
-			{ seatId: "s1", gold: [], lost: 1 },
-			{ seatId: "s2", gold: [{ level: 1, value: 3 }], lost: 1 }
+			{ seatId: "s1", gold: [], lost: 1, caught: true },
+			{ seatId: "s2", gold: [{ level: 1, value: 3 }], lost: 1, caught: true }
 		]);
 		expect(next.trail.at(-1)).toEqual([...gold(2), ...gold(2)]);
 	});
@@ -266,7 +303,7 @@ describe("the end of an expedition", function () {
 		expect(() => act(asked, { type: "bury", order: [0] })).toThrow("jokaiselle");
 		expect(() => act(asked, { type: "bury", order: [0, 0] })).toThrow("jokaiselle");
 		expect(act(asked, { type: "bury", order: [1, 0] }).trail.slice(-2)).toEqual([gold(1), stash]);
-		expect(skipTurn(asked, 0).trail.slice(-2)).toEqual([stash, gold(1)]);
+		expect(skipTurn(asked, seeded(1), 0).trail.slice(-2)).toEqual([stash, gold(1)]);
 	});
 	it("closes the pits and keeps the order", function () {
 		const state = match();
@@ -322,14 +359,14 @@ describe("absent players", function () {
 	it("stay in place with their load when skipped", function () {
 		const state = match();
 		put(state, 0, 5, [gold(1), gold(2)]); put(state, 1, 8);
-		const next = skipTurn(state, 0);
+		const next = skipTurn(state, seeded(1), 0);
 		expect(digger(next, 0)).toMatchObject({ place: 5, load: [gold(1), gold(2)] });
 		expect(next.turn.seatId).toBe("s1");
 	});
 	it("leave their load for the far end when removed", function () {
 		const state = match(4);
 		put(state, 0, 5, [gold(2), gold(1)]);
-		const gone = removeSeat(state, "s0", 0);
+		const gone = removeSeat(state, "s0", seeded(1), 0);
 		expect(gone.turn.seatId).toBe("s1");
 		expect(gone.abandoned).toHaveLength(2);
 		for (const seat of [2, 3]) { digger(gone, seat).back = true; }
@@ -342,12 +379,12 @@ describe("absent players", function () {
 		const state = match(3);
 		state.torches = 0;
 		put(state, 0, 1, [], true); put(state, 1, 10, [gold(3), gold(1)]); digger(state, 2).back = true;
-		const next = removeSeat(act(state, { type: "roll", turnBack: false }, 3, 3), "s1", 0);
+		const next = removeSeat(act(state, { type: "roll", turnBack: false }, 3, 3), "s1", seeded(1), 0);
 		expect(next).toMatchObject({ expedition: 2, turn: { seatId: "s2" } });
 		expect(next.trail.at(-1)).toHaveLength(2);
 	});
 	it("end the match without a winner when too few are left", function () {
-		expect(removeSeat(match(), "s0", 0)).toMatchObject({ endReason: "too-few-players", winnerSeatIds: [] });
+		expect(removeSeat(match(), "s0", seeded(1), 0)).toMatchObject({ endReason: "too-few-players", winnerSeatIds: [] });
 	});
 	it("do not keep the host from ending the match", function () {
 		const ended = endMatch(match(), 5);

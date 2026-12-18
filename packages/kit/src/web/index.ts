@@ -4,6 +4,7 @@ export { RoomPage } from "./RoomPage";
 export { canResume, forgetRoom, InternalLink, Modal, navigate, SoundVolume, rememberName, roomName, stored, useNumberPreference, usePathname, usePreference, zoomOf, type SoundSettingsProps } from "./ui";
 
 export { Tutorial } from "./Tutorial";
+export { TurnCall } from "./TurnCall";
 export type { Lesson } from "./lessons";
 export { HeaderBrand, TakahuoneBrand } from "./HeaderBrand";
 export { CoasterImage, coasterUrl } from "./CoasterImage";

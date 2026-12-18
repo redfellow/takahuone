@@ -836,6 +836,28 @@
 	.turn-controls__sizer { display: grid; grid-area: 1 / 1; gap: 0.55rem; min-width: 0; visibility: hidden; pointer-events: none; }
 	.turn-controls__sizer .option__pair--unused { visibility: hidden; }
 	.turn-controls__status, .turn-controls__sizer-status { display: grid; min-width: 0; overflow-wrap: anywhere; }
+	/* Whose turn it is: a band in the player's colour, and solid gold for the player whose turn it is. It keeps one height, whatever it says. */
+	.turn-controls__status--turn {
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-content: center;
+		align-items: center;
+		min-height: 3.6rem;
+		padding: 0.35rem 0.75rem;
+		border-left: 5px solid var(--player-colour);
+		border-radius: var(--radius);
+		background: linear-gradient(90deg, color-mix(in srgb, var(--player-colour) 62%, var(--bar)), color-mix(in srgb, var(--player-colour) 22%, var(--surface)));
+	}
+	.turn-controls__status--turn > :is(strong, .turn-controls__phase) { grid-column: 2; }
+	.turn-controls__status--turn > strong {
+		overflow: hidden;
+		font: 400 1.35rem/1.25 var(--display);
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.turn-controls__coaster { display: none; grid-row: 1 / span 2; margin-right: 0.6rem; }
+	.turn-controls__lap { display: grid; grid-row: 1 / span 2; grid-column: 3; justify-items: center; margin-left: 0.75rem; font-size: 0.75rem; line-height: 1.2; }
+	.turn-controls__lap b { font: 400 1.35rem/1.15 var(--display); }
+	.turn-controls__phase { font-size: 0.9rem; line-height: 1.3; }
 	/* Vielä yhdet! and Taksi! sit centred, so the next action is close to the option just chosen. */
 	.turn-controls__actions { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.55rem 0.8rem; min-width: 0; }
 	.turn-controls__actions > * { grid-column: 2; }
@@ -844,7 +866,6 @@
 	.turn-controls__actions > :is(.dice, .button--compact) { grid-column: 3; justify-self: start; }
 	.turn-controls__actions > .dice:first-child { grid-column: 2; }
 	.turn-controls__actions:empty { display: none; }
-	.turn-controls__status span, .turn-controls__sizer-status span { color: var(--ink-muted); font-size: 0.85rem; }
 	.turn-controls__result, .turn-controls__sizer-result {
 		margin: 0;
 		padding-top: 0.45rem;
@@ -855,7 +876,7 @@
 
 	.turn-controls__decide { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.55rem; }
 	.table--my-turn .turn-controls { border-color: var(--accent); box-shadow: inset 0 2px var(--accent), var(--shadow); }
-	.table--my-turn .turn-controls__status strong { color: var(--accent); }
+	.table--my-turn .turn-controls__live > .turn-controls__status--turn { border-color: #8f522b; background: var(--accent); color: var(--accent-ink); }
 
 	.dice { display: flex; gap: 4px; font-size: 2rem; line-height: 1; }
 	.dice--small { font-size: 1.5rem; }
@@ -908,6 +929,7 @@
 		flex: 1 1 9rem;
 		max-width: 12rem;
 		align-items: stretch;
+		justify-content: center;
 		gap: 0.35rem;
 	}
 
@@ -950,17 +972,58 @@
 	.option__pair--unused > .option__sum { color: var(--ink-muted); font-weight: 500; }
 
 	.players { grid-area: players; display: grid; align-content: start; gap: 0.45rem; min-width: 0; }
-	.player-panel { flex-wrap: wrap; }
+	.player-panel { position: relative; flex-wrap: wrap; }
 	.player-panel.player-panel--active {
+		z-index: 1;
 		border-color: var(--accent);
-		background: var(--green);
-		box-shadow: inset 3px 0 var(--accent), var(--shadow);
+		background: linear-gradient(90deg, color-mix(in srgb, var(--player-colour) 58%, var(--bar)), color-mix(in srgb, var(--player-colour) 30%, var(--surface)));
+		box-shadow: 0 0 0 2px var(--accent), 0 0 18px rgb(243 188 97 / 0.4), var(--shadow);
+	}
+	.player-panel--active .player-panel__text small { color: var(--ink); }
+	/* The tag sits on the card's upper edge, so it takes no room from the name. */
+	.player-panel__turn {
+		position: absolute;
+		top: 0;
+		right: 0.6rem;
+		padding: 0.1rem 0.5rem;
+		border-radius: 999px;
+		background: var(--accent);
+		color: var(--accent-ink);
+		font-size: 0.7rem;
+		font-weight: 800;
+		line-height: 1.3;
+		translate: 0 -60%;
 	}
 	.player-panel--removed .player-panel__text { text-decoration: line-through; }
 	.player-panel--removed .coaster { filter: grayscale(1); }
 	.player-panel--winner { border: 2px solid var(--taxi); }
 	.player-panel__text small { font-size: 0.78rem; }
 	.player-panel > .button { margin-left: auto; }
+
+	.spectators { margin-top: 0.45rem; color: var(--ink-muted); font-size: 0.85rem; }
+	.spectators h2 { margin-bottom: 0.35rem; font: 700 0.85rem/1.3 var(--font); }
+	/* A crowd scrolls inside its own box instead of pushing the log off the screen. */
+	.spectators ul { display: flex; flex-wrap: wrap; gap: 0.35rem; max-height: 6.5rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+	.spectators li {
+		display: flex;
+		align-items: center;
+		gap: 0.35rem;
+		min-width: 0;
+		padding: 0.15rem 0.6rem 0.15rem 0.2rem;
+		border: 1px solid var(--line);
+		border-radius: 999px;
+		background: var(--bar);
+		overflow-wrap: anywhere;
+	}
+	.spectators .coaster { width: 24px; height: 24px; }
+
+	.board__spectators { display: none; position: absolute; top: 8px; left: 8px; gap: 3px; color: var(--ink-muted); font-size: 0.7rem; line-height: 1.2; pointer-events: none; }
+	.board__spectator-pile { display: flex; }
+	.board__spectator-pile .coaster { width: 24px; height: 24px; }
+	.board__spectator-pile .coaster + .coaster { margin-left: -8px; }
+	@media (max-width: 840px), (orientation: landscape) and (max-height: 500px) {
+		.board__spectators { display: grid; }
+	}
 
 	.log {
 		margin-top: 0.45rem;
@@ -999,6 +1062,7 @@
 	}
 
 	.outcome__title { font-family: var(--display); font-size: clamp(1.5rem, 5vw, 2.25rem); font-weight: 700; line-height: 1; }
+	.outcome__slipped::first-letter { text-transform: uppercase; }
 	.outcome--passed-out { border-color: var(--danger); background: var(--brick); }
 	.outcome--regular { background: var(--green); }
 	.outcome--taxi { border-color: var(--taxi); }
@@ -1164,6 +1228,7 @@
 
 		.players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 		.log { display: none; }
+		.spectators { grid-column: 1 / -1; }
 		.player-panel { padding: 0.35rem; gap: 0.35rem; }
 		.player-panel .coaster { width: 30px; height: 30px; }
 
@@ -1243,7 +1308,9 @@
 			align-items: stretch;
 		}
 		.turn-controls > .coaster { display: none; }
+		.turn-controls__coaster { display: inline-grid; }
 		.players { grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); }
+		.spectators { grid-column: 1 / -1; }
 	}
 
 	@media (forced-colors: active) {
@@ -1260,10 +1327,14 @@
 		.pub__preview-step { background: Canvas; color: CanvasText; }
 	}
 
-	/* The active player's coaster beside the turn controls; phones have no room for it. */
+	/* The active player's coaster beside the turn controls; phones show it smaller, inside the band that tells whose turn it is. */
 	.turn-controls > .coaster { width: 4.5rem; height: 4.5rem; }
 	@media (max-width: 759px) {
 		.turn-controls > .coaster { display: none; }
+		.turn-controls__coaster { display: inline-grid; }
+	}
+	@media (prefers-reduced-motion: no-preference) {
+		.app:not(.app--reduced) :is(.turn-controls__live > .turn-controls__status--turn, .player-panel--active) { animation: viela-turn 0.9s ease-out; }
 	}
 
 	/* The passed-out player's coaster, slumped and dimmed. */
@@ -1552,11 +1623,11 @@
 	/* An unplayable pair recedes but stays readable: #7d6454 keeps 3.2:1 on the mat's darkest corner. */
 	.option .option__pair--unused > .option__sum { color: #7d6454; }
 	.option__pair + .option__pair { border-top-color: rgb(110 72 40 / 0.35); }
-	.option:not(:disabled):is(:hover, :focus-visible) {
+	button.option:not(:disabled):is(:hover, :focus-visible) {
 		box-shadow: inset 0 0 0 2px #c4632f, inset 0 0 0 5px #efe0c2, inset 0 0 0 6px rgb(196 99 47 / 0.6), 0 6px 0 #8a6236, 0 12px 22px rgb(0 0 0 / 0.45);
 		transform: translateY(-4px) rotate(-0.8deg);
 	}
-	.option:nth-child(even):not(:disabled):is(:hover, :focus-visible) { transform: translateY(-4px) rotate(0.8deg); }
+	button.option:nth-child(even):not(:disabled):is(:hover, :focus-visible) { transform: translateY(-4px) rotate(0.8deg); }
 	/* The lifted mat still reaches down to where it lay, so it does not drop from under a pointer at its lower edge. */
 	.option, .option__pick { position: relative; }
 	:is(button.option, .option__pick):not(:disabled):hover::after { position: absolute; inset: 100% 0 -8px; content: ""; }
@@ -1571,41 +1642,39 @@
 		cursor: default;
 	}
 	/* A pairing whose sums fit only one at a time: the mat holds a pick per sum and lifts with whichever is pointed at. */
-	.option--split {
+	.option.option--split {
 		position: relative;
 		display: flex;
+		gap: 0.1rem;
 		padding: 0.5rem 0.9rem;
 		border-radius: 14px;
 	}
-	/* "tai" sits at the end of the line between the two picks. */
+	/* "tai" between the two picks: a line of its own, readable but quieter than the sums. It never takes the pointer; the picks share its space. */
 	.option__or {
-		position: absolute;
-		top: 50%;
-		right: 0.7rem;
-		padding: 0 0.4rem;
-		border-radius: 999px;
-		background: #e6d4b0;
-		color: #5b4130;
-		font-size: 0.6rem;
-		font-weight: 800;
-		line-height: 1.2;
-		text-transform: uppercase;
-		transform: translateY(-50%);
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		color: #5b3a24;
+		font-size: 0.85rem;
+		font-weight: 700;
+		line-height: 1.1rem;
 		pointer-events: none;
 	}
+	.option__or::before, .option__or::after { flex: 1; height: 1px; background: rgb(91 58 36 / 0.45); content: ""; }
 	.option__pick {
 		appearance: none;
-		margin: -0.2rem -0.45rem;
-		padding: 0.2rem 0.45rem;
+		margin: 0 -0.45rem;
+		padding: 0.25rem 0.45rem;
 		border: 0;
 		border-radius: 8px;
-		background: transparent;
+		background: rgb(255 250 235 / 0.6);
+		box-shadow: inset 0 0 0 1px rgb(122 76 40 / 0.4);
 		color: inherit;
 		font: inherit;
 		text-align: left;
 		cursor: pointer;
 	}
-	.option__pick + .option__pick { margin-top: 0; padding-top: 0.35rem; }
+	.option__pick::before { position: absolute; inset: -0.7rem 0; content: ""; }
 	.option__pick:not(:disabled):is(:hover, :focus-visible), .option__pick.option--preview { background: rgb(196 99 47 / 0.16); }
 	.option__pick:disabled { cursor: default; }
 	.option--split:has(.option__pick:not(:disabled):is(:hover, :focus-visible)) {
@@ -1679,8 +1748,8 @@
 	.recap__figures dt { color: var(--ink-muted); }
 	.recap__figures dd { margin: 0; font-weight: 800; font-variant-numeric: tabular-nums; }
 
-	/* Tukos: the reason the Taxi button is refused, in the result line's place. */
-	.turn-controls__result--blocked, .turn-controls__sizer-result--blocked { color: #ffb38a; font-weight: 700; }
+	/* Varattu pöytä: what a taxi would cost, in the result line's place. */
+	.turn-controls__result--slip, .turn-controls__sizer-result--slip { color: #ffb38a; font-weight: 700; }
 	.recap__mode { margin: -0.25rem 0 0.75rem; color: var(--ink-muted); }
 	.rules__mode { margin: 0.75rem 0; }
 }
@@ -1707,6 +1776,8 @@
 	48% { filter: brightness(0.92); }
 	51% { filter: brightness(1.15); }
 }
+
+@keyframes viela-turn { from { filter: brightness(1.9); } }
 
 @keyframes viela-spotlight {
 	from { box-shadow: 0 0 0 2px var(--taxi), 0 0 120px 60px rgb(255 230 160 / 0.8), var(--shadow); }

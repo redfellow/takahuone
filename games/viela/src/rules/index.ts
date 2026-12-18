@@ -12,7 +12,7 @@ export const MAX_SEATS = 6;
 export const FLAVOUR_COUNT = 4;
 /** How many finished turns the match log keeps; older ones are dropped. */
 export const LOG_LIMIT = 200;
-/** Perinteinen (classic), Pikakierros (Speed: pints jump rivals' coasters) and Tukos (Blocking: no taxi beside a rival's coaster). */
+/** Perinteinen (classic), Pikakierros (speed: pints jump rivals' coasters) and Varattu pöytä (blocking: a taxi from a round a rival holds banks one round less). */
 export const GAME_MODES = ["classic", "speed", "blocking"] as const;
 export type GameMode = typeof GAME_MODES[number];
 
@@ -27,8 +27,10 @@ export function roundsRisen(roll: RollRecord, pub: number): number {
 	return roll.rose?.[pub] ?? roll.chosen?.filter(chosen => chosen === pub).length ?? 0;
 }
 export type TurnEnd = "taxi" | "passed-out" | "skipped" | "won" | "removed";
-/** `banked` counts the rounds a taxi or win moved the seat's coasters up; entries logged before it existed lack it. */
-export interface TurnLogEntry { seatId: string; name: string; rolls: RollRecord[]; end: TurnEnd; flavour: number | null; claimed: number[]; banked?: number; durationMs?: number }
+/** A pint that a taxi in Varattu pöytä banks one round below its own round `from`, since a rival's coaster holds that; from round 1 nothing is banked. */
+export interface Slip { pub: number; from: number }
+/** `banked` counts the rounds a taxi or win moved the seat's coasters up; entries logged before it existed lack it. `slipped` is there only when pints slipped. */
+export interface TurnLogEntry { seatId: string; name: string; rolls: RollRecord[]; end: TurnEnd; flavour: number | null; claimed: number[]; banked?: number; slipped?: Slip[]; durationMs?: number }
 export interface Turn {
 	seatId: string; phase: "roll" | "choose" | "decide"; lastActionAt: number; startedAt?: number;
 	dice: number[] | null; options: Option[]; pints: Pints; rolls: RollRecord[];
@@ -38,6 +40,8 @@ export interface Match {
 	/** Missing in matches saved before modes existed, which play classic. */
 	mode?: GameMode;
 	pubs: Record<number, Pub>; turn: Turn; log: TurnLogEntry[];
+	/** Who began the night and how many times the turn has gone round the table, from 1; missing in matches saved before they existed. */
+	starterSeatId?: string; lap?: number;
 	winnerSeatId: string | null; endReason: "won" | "ended-by-host" | "too-few-players" | null;
 }
 export type GameAction = { type: "roll" } | { type: "choose"; option: number } | { type: "taxi" };
@@ -55,6 +59,15 @@ function rollDie(random: Random): number {
 	return value;
 }
 
+/** How many times the turn has gone round the table, the lap under way included. */
+export function lapOf(match: Match): number { return match.lap ?? Math.floor(match.log.length / match.seats.length) + 1; }
+/** Whether the turn passing from one seat to the next comes round to the one who began the night, or past their removed seat. */
+export function startsLap(match: Match, fromSeatId: string, toSeatId: string): boolean {
+	const index = (seatId: string): number => match.seats.findIndex(seat => seat.id === seatId);
+	const starter = index(match.starterSeatId ?? match.log[0]?.seatId ?? fromSeatId);
+	const place = (seatId: string): number => (index(seatId) - starter + match.seats.length) % match.seats.length;
+	return place(toSeatId) <= place(fromSeatId);
+}
 export function modeOf(match: Match): GameMode { return match.mode ?? "classic"; }
 export function createMatch(id: string, people: readonly Person[], random: Random, now: number, mode: GameMode = "classic"): Match {
 	requireCondition(people.length >= MIN_SEATS && people.length <= MAX_SEATS, "Peliin tarvitaan 2–6 pelaajaa.");
@@ -65,7 +78,7 @@ export function createMatch(id: string, people: readonly Person[], random: Rando
 	const starter = seats[Math.min(seats.length - 1, Math.floor(random() * seats.length))]!;
 	return {
 		id, startedAt: now, endedAt: null, seats, mode, pubs, log: [], winnerSeatId: null, endReason: null,
-		turn: freshTurn(starter.id, now)
+		turn: freshTurn(starter.id, now), starterSeatId: starter.id, lap: 1
 	};
 }
 function freshTurn(seatId: string, now: number): Turn {
@@ -104,11 +117,12 @@ function rivalRounds(pub: Pub, seatId: string): Set<number> {
 	}
 	return taken;
 }
-/** In Tukos, whether one of the active seat's pints shares its round with another seat's coaster, which refuses a taxi. */
-export function taxiBlocked(match: Match): boolean {
-	if (modeOf(match) !== "blocking") { return false; }
-	const seatId = match.turn.seatId;
-	return Object.entries(match.turn.pints).some(([key, round]) => round !== undefined && rivalRounds(match.pubs[Number(key)]!, seatId).has(round));
+/** In Varattu pöytä, the active seat's pints on rounds that a rival's coaster already holds: a taxi now banks each of them one round lower. */
+export function taxiSlips(match: Match): Slip[] {
+	if (modeOf(match) !== "blocking") { return []; }
+	return Object.entries(match.turn.pints)
+		.map(([pub, round]) => ({ pub: Number(pub), from: round ?? 0 }))
+		.filter(({ pub, from }) => rivalRounds(match.pubs[pub]!, match.turn.seatId).has(from));
 }
 function tryMove(match: Match, seatId: string, pints: Pints, pubs: readonly number[]): Pints | null {
 	const next = { ...pints };
@@ -205,15 +219,17 @@ function nextSeatId(match: Match, fromSeatId: string): string {
 	}
 	return fromSeatId;
 }
-function endTurn(match: Match, end: TurnEnd, now: number, extra: { flavour?: number; claimed?: number[]; banked?: number } = {}): void {
+function endTurn(match: Match, end: TurnEnd, now: number, extra: { flavour?: number; claimed?: number[]; banked?: number; slipped?: Slip[] } = {}): void {
 	const seat = activeSeat(match);
 	const { startedAt, rolls } = match.turn;
 	// Older saved turns do not have a known start time.
 	const durationMs = startedAt === undefined || startedAt > now ? undefined : now - startedAt;
+	const lap = lapOf(match);
 	match.log.push({
 		seatId: seat.id, name: seat.name, rolls, end,
 		flavour: extra.flavour ?? null, claimed: extra.claimed ?? [],
 		...(extra.banked === undefined ? {} : { banked: extra.banked }),
+		...(extra.slipped?.length ? { slipped: extra.slipped } : {}),
 		...(durationMs === undefined ? {} : { durationMs }),
 	});
 	if (match.log.length > LOG_LIMIT) { match.log.splice(0, match.log.length - LOG_LIMIT); }
@@ -221,7 +237,9 @@ function endTurn(match: Match, end: TurnEnd, now: number, extra: { flavour?: num
 		match.turn = { ...freshTurn(seat.id, now), phase: "roll" };
 		return;
 	}
-	match.turn = freshTurn(nextSeatId(match, seat.id), now);
+	const next = nextSeatId(match, seat.id);
+	match.lap = lap + (startsLap(match, seat.id, next) ? 1 : 0);
+	match.turn = freshTurn(next, now);
 }
 
 export function applyAction(original: Match, seatId: string, action: GameAction, random: Random, now: number): Match {
@@ -264,21 +282,23 @@ export function applyAction(original: Match, seatId: string, action: GameAction,
 		return match;
 	}
 	requireCondition(turn.phase === "decide", turn.phase === "roll" ? "Heitä ainakin kerran ennen taksia." : "Valitse ensin, mihin kuppiloihin etenet.");
-	requireCondition(!taxiBlocked(match), "Tukos! Tuoppisi on toisen lasinalusen kohdalla. Heitä vielä yhdet.");
 	bankPints(match, seatId, now);
 	return match;
 }
 
-/** Turns the active seat's pints into coasters, claims completed pubs, and ends the turn as a taxi or a win. */
+/** Turns the active seat's pints into coasters, one round lower where Varattu pöytä finds the place taken, claims completed pubs, and ends the turn as a taxi or a win. */
 function bankPints(match: Match, seatId: string, now: number): void {
 	const turn = match.turn;
 	const claimed: number[] = [];
 	let banked = 0;
+	const slipped = taxiSlips(match);
 	for (const [key, round] of Object.entries(turn.pints)) {
 		const pubNumber = Number(key);
 		const pub = match.pubs[pubNumber]!;
-		banked += (round ?? 0) - (pub.coasters[seatId] ?? 0);
-		pub.coasters[seatId] = round;
+		const landed = (round ?? 0) - (slipped.some(slip => slip.pub === pubNumber) ? 1 : 0);
+		banked += landed - (pub.coasters[seatId] ?? 0);
+		// Only a pint on the first round slips to nothing, and then the seat had no coaster here either.
+		if (landed > 0) { pub.coasters[seatId] = landed; }
 		if (round !== undefined && round >= rounds(pubNumber)) {
 			pub.regularOf = seatId;
 			pub.coasters = { [seatId]: round };
@@ -287,11 +307,11 @@ function bankPints(match: Match, seatId: string, now: number): void {
 	}
 	turn.lastActionAt = now;
 	if (regulars(match, seatId).length >= REGULARS_TO_WIN) {
-		endTurn(match, "won", now, { claimed, banked });
+		endTurn(match, "won", now, { claimed, banked, slipped });
 		match.winnerSeatId = seatId; match.endReason = "won"; match.endedAt = now;
 		return;
 	}
-	endTurn(match, "taxi", now, { claimed, banked });
+	endTurn(match, "taxi", now, { claimed, banked, slipped });
 }
 
 /** Host skips the active seat's turn: pints are discarded, coasters kept. */

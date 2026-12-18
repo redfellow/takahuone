@@ -4,7 +4,7 @@ import type { PlayerLook } from "../protocol";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { ATTACK, CABIN, darkness, daylight, follow, glide, hop, HORIZON, hunt, settle, skies, standing, toScreen, torchReach, trailLine, trailSpot, worldWidth, zoomAt, type Camera, type Glide, type Spot, type View, type Wolf } from "./landscape";
 import { asset } from "./assets";
-import { remarkOf, type Remark } from "./describe";
+import { caughtLately, remarkOf, type Remark } from "./describe";
 import { Level, Nugget, StashDots } from "./Nugget";
 import type { Stage } from "./playback";
 import { colourOf, Prospector } from "./Prospector";
@@ -47,9 +47,9 @@ function SpeechBubble({ remark }: { remark: Remark }): ReactElement | null {
 	return <span className="trail__remark" style={{ animationDuration: `${remarkMs(remark.line)}ms` }}>{remark.levels && <Nugget levels={remark.levels} />}<q>{remark.line}</q></span>;
 }
 
-interface DiggerProps { /** How many torches their load burns right now. */ burnt: number; /** The steps that the gear they wear adds to each roll. */ gear: number; remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; lit: boolean; reduced: boolean; /** When a wolf hits them, in milliseconds from now. */ hit: number | null }
+interface DiggerProps { /** How many torches their load burns right now. */ burnt: number; /** The steps that the gear they wear adds to each roll. */ gear: number; remark: Remark | null; seat: PublicSeat; look: PlayerLook; place: number | null; spot: Spot; active: boolean; mine: boolean; /** Whether the wolves caught them on the expedition that just ended. */ caught: boolean; lit: boolean; reduced: boolean; /** When a wolf hits them, in milliseconds from now. */ hit: number | null }
 /** A prospector on the trail. When the place changes, they hop there from where they stood. */
-function TrailDigger({ burnt, gear, remark, seat, look, place, spot, active, mine, lit, reduced, hit }: DiggerProps): ReactElement {
+function TrailDigger({ burnt, gear, remark, seat, look, place, spot, active, mine, caught, lit, reduced, hit }: DiggerProps): ReactElement {
 	const ground = useRef<HTMLSpanElement>(null);
 	const pin = useRef<HTMLSpanElement>(null);
 	const last = useRef<{ place: number | null; spot: Spot } | null>(null);
@@ -85,7 +85,7 @@ function TrailDigger({ burnt, gear, remark, seat, look, place, spot, active, min
 	return <span ref={ground} className={classes.filter(Boolean).join(" ")} style={at(spot)} data-seat={seat.name} aria-hidden="true">
 		<span ref={pin} className="trail__pin">
 			{gear > 1 && <i className="trail__shoes" />}
-			<Prospector look={look} />
+			<Prospector look={look} caught={caught && place === null} />
 			{gear > 0 && <i className="trail__hat" />}
 			{place !== null && <i className={`trail__torch${burnt ? " trail__torch--burning" : lit ? "" : " trail__torch--out"}`} />}
 			{burnt > 0 && <b className="trail__burnt">−{burnt}<img src={asset("art/torch-out.webp")} alt="" /></b>}
@@ -183,6 +183,7 @@ export function Trail({ match, walker, burn, wolves, lookOf, mySeatId, reduced, 
 	}
 	const home = seats.filter(seat => placeOf(seat) === null);
 	function spotOf(seat: PublicSeat): Spot { return standing(placeOf(seat), match.seats.indexOf(seat)); }
+	const caught = caughtLately(match.log);
 	const spaces = match.trail.length;
 	const out = seats.filter(seat => placeOf(seat) !== null);
 	/** Comments made before the trail came into view are not repeated. */
@@ -339,7 +340,7 @@ export function Trail({ match, walker, burn, wolves, lookOf, mySeatId, reduced, 
 						{piece && (piece.length > 1 ? <StashDots levels={piece} /> : <Level level={piece[0]!} />)}
 					</div>;
 				})}
-				{seats.map(seat => <TrailDigger key={seat.id} burnt={burn?.seatId === seat.id ? burn.burnt : 0} gear={match.gear} remark={hunted ? null : remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} lit={match.torches > 0} reduced={reduced} hit={attack?.strikes.find(strike => strike.place === seat.place)?.ms ?? null} />)}
+				{seats.map(seat => <TrailDigger key={seat.id} burnt={burn?.seatId === seat.id ? burn.burnt : 0} gear={match.gear} remark={hunted ? null : remarks.get(seat.id)!} seat={seat} look={lookOf(seat)} place={placeOf(seat)} spot={spotOf(seat)} active={seat.id === match.turn.seatId} mine={seat.id === mySeatId} caught={caught.has(seat.id)} lit={match.torches > 0} reduced={reduced} hit={attack?.strikes.find(strike => strike.place === seat.place)?.ms ?? null} />)}
 				{hunted && <TrailEyes place={hunted[0]!} />}
 				{attack?.pack.map((wolf, index) => <TrailWolf key={index} wolf={wolf} />)}
 				{wolves?.struck.map(place => <SnowSpray key={place} place={place} />)}

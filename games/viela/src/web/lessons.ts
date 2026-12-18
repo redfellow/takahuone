@@ -1,5 +1,5 @@
 import type { Lesson } from "@takahuone/kit/web";
-import { modeOf, pairingChoices, PINTS_PER_TURN, regulars, ROUNDS, taxiBlocked, type Match, type Seat, type TurnEnd } from "../rules/index";
+import { modeOf, pairingChoices, PINTS_PER_TURN, regulars, ROUNDS, taxiSlips, type Match, type Seat, type TurnEnd } from "../rules/index";
 import { FI } from "./strings.fi";
 
 /** The match, the learner's seat, whether the match waits for their choice, and whether nobody is passing out just now. */
@@ -16,7 +16,7 @@ const texts = FI.lessons;
 export const LESSONS: readonly Lesson<Classroom>[] = [
 	{ id: "split", ...texts.split, choice: true, when: room => choosing(room) && pairingChoices(room.match, room.match.turn.dice!).some(choice => choice.moves.length === 2) },
 	{ id: "pairs", ...texts.pairs, choice: true, when: choosing },
-	{ id: "blocked", ...texts.blocked, choice: true, when: room => deciding(room) && taxiBlocked(room.match) },
+	{ id: "slip", ...texts.slip, choice: true, when: room => deciding(room) && taxiSlips(room.match).length > 0 },
 	{ id: "last-round", ...texts.lastRound, choice: true, when: room => deciding(room) && Object.entries(room.match.turn.pints).some(([pub, round]) => round === ROUNDS[Number(pub) as keyof typeof ROUNDS]) },
 	{ id: "decide", ...texts.decide, choice: true, when: deciding },
 	{ id: "three-pints", ...texts.threePints, choice: true, when: room => deciding(room) && Object.keys(room.match.turn.pints).length >= PINTS_PER_TURN },
