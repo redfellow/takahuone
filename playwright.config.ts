@@ -2,10 +2,10 @@ import { randomUUID } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { defineConfig } from "@playwright/test";
-import { GAMES, HUB } from "./ops/e2e-projects.ts";
+import { GAMES, HUB, SITE } from "./ops/e2e-projects.ts";
 
-/** One project for the front page and one for each game: `npm run test:e2e -- --project viela` runs a single game. */
-const projects = [{ name: HUB, testDir: "apps/web/tests/e2e" }, ...GAMES.map(game => ({ name: game, testDir: `games/${game}/tests/e2e` }))];
+/** One project for the front page, one for the showcase page and one for each game: `npm run test:e2e -- --project viela` runs a single game. */
+const projects = [{ name: HUB, testDir: "apps/web/tests/e2e" }, { name: SITE, testDir: "site/tests" }, ...GAMES.map(game => ({ name: game, testDir: `games/${game}/tests/e2e` }))];
 
 const testDatabase = process.env.TAKAHUONE_E2E_DB ?? join(tmpdir(), `takahuone-e2e-${randomUUID()}.sqlite`);
 process.env.TAKAHUONE_E2E_DB = testDatabase;

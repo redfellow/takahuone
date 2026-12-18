@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { affectedProjects, GAMES, HUB } from "./e2e-projects";
+import { affectedProjects, GAMES, HUB, SITE } from "./e2e-projects";
 
 const games = ["kaamoskuume", "roachlike", "viela"];
 
@@ -15,6 +15,10 @@ describe("the browser tests a change needs", function () {
 		}
 	});
 	it("runs only the hub for the hub's own tests", function () { expect(affectedProjects(["apps/web/tests/e2e/landing.spec.ts"], games)).toEqual([HUB]); });
+	it("runs the showcase page's tests only when the page has changed", function () {
+		expect(affectedProjects(["site/public/index.html"], games)).toEqual([SITE]);
+		expect(affectedProjects(["site/public/index.html", "games/viela/src/server.ts"], games)).toEqual([HUB, "viela", SITE]);
+	});
 	it("runs nothing for texts, requirements and unit tests", function () {
 		expect(affectedProjects(["README.md", "openspec/specs/viela/game-rules/spec.md", "games/viela/docs/notes.html", "packages/kit/src/web/lessons.test.ts"], games)).toEqual([]);
 	});

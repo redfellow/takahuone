@@ -5,6 +5,7 @@ data
 backups
 restore-test
 **/conceptart
+site
 .env
 .env.*
 .secrets

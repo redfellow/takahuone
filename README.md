@@ -2,6 +2,8 @@
 
 **Takahuone** ("the back room") is one web app where a group of friends plays browser games together, usually over a video call. One person makes a table and shares its link, and everyone joins with just a name. The interface is in Finnish.
 
+To host it for your own friends, see the [showcase page and hosting guide](https://redfellow.github.io/takahuone/) (in Finnish).
+
 | Game | Players | |
 | --- | --- | --- |
 | [Vielä yhdet](games/viela/README.md) | 2–6 | A push-your-luck dice game: a pub crawl through Tampere |
