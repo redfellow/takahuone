@@ -5,6 +5,7 @@ import { canResume, InternalLink, navigate, rememberName, RoomPage, roomName, st
 import { GAMES, GAMES_BY_ID } from "./games";
 import { Landing } from "./Landing";
 import { Profile } from "./Profile";
+import { ProfileLink } from "./ProfileLink";
 import { collectGuestHistory, initialAccount } from "./profile-api";
 import { FI } from "./strings.fi";
 import "@fontsource/alfa-slab-one/400.css";
@@ -14,8 +15,8 @@ type Lookup = { info: RoomInfo } | { error: string };
 
 function collectResults(): void { void collectGuestHistory().catch(() => undefined); }
 
-function Invite({ roomId, enterImmediately, defaultName }: { roomId: string; enterImmediately: boolean; defaultName?: string }): ReactElement {
-	const [name, setName] = useState(() => stored(`takahuone:name:${roomId}`) || defaultName || roomName(roomId));
+function Invite({ roomId, enterImmediately, profile }: { roomId: string; enterImmediately: boolean; profile: PlayerProfile | null }): ReactElement {
+	const [name, setName] = useState(() => stored(`takahuone:name:${roomId}`) || profile?.name || roomName(roomId));
 	const [joined, setJoined] = useState(() => enterImmediately || canResume(roomId));
 	const [lookup, setLookup] = useState<Lookup | null>(null);
 	const [error, setError] = useState("");
@@ -50,7 +51,7 @@ function Invite({ roomId, enterImmediately, defaultName }: { roomId: string; ent
 		const message = !lookup ? FI.landing.searchingRoom : "error" in lookup ? lookup.error : FI.error.gameUnavailable;
 		return <main className="front-status"><h1>{message}</h1><InternalLink className="front__button" href="/">{FI.landing.back}</InternalLink></main>;
 	}
-	if (joined) { return <RoomPage games={GAMES} roomId={roomId} name={name} info={info} returnToJoin={() => setJoined(false)} onMatchFinished={collectResults} />; }
+	if (joined) { return <RoomPage games={GAMES} roomId={roomId} name={name} info={info} returnToJoin={() => setJoined(false)} onMatchFinished={collectResults} lobbyLink={<ProfileLink profile={profile} roomId={roomId} className="button button--quiet button--compact" />} />; }
 	return <div className={web.rootClass}><web.JoinPage name={name} setName={setName} join={join} error={error} appearance={info?.appearance} /></div>;
 }
 
@@ -87,7 +88,7 @@ function App(): ReactElement {
 	}
 	if (!account) { return <main className="front-status" aria-busy="true" />; }
 	if (pathname === "/profiili") { return <Profile account={account} onProfile={updateProfile} />; }
-	return roomId ? <Invite key={roomId} roomId={roomId} enterImmediately={roomId === created} defaultName={account.profile?.name} /> : <Landing onCreated={openCreatedRoom} defaultName={account.profile?.name} />;
+	return roomId ? <Invite key={roomId} roomId={roomId} enterImmediately={roomId === created} profile={account.profile} /> : <Landing onCreated={openCreatedRoom} profile={account.profile} />;
 }
 
 createRoot(document.getElementById("root")!).render(<StrictMode><App /></StrictMode>);

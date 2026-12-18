@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactElement } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type ReactElement, type ReactNode } from "react";
 import type { RoomInfo, RoomView } from "../protocol";
 import type { GameRoom, GameWeb } from "./contract";
 import { HeaderBrand } from "./HeaderBrand";
@@ -13,7 +13,7 @@ import { useRoomSession, type RoomSession } from "./useRoomSession";
 interface Switching { failed: boolean; retry: () => void }
 
 /** Opens a room with its own game. Public appearance gives visitors the right logo even before join is acknowledged. */
-export function RoomPage({ games, roomId, name, info, returnToJoin, onMatchFinished }: { games: readonly [GameWeb, ...GameWeb[]]; roomId: string; name: string; info?: RoomInfo; returnToJoin: () => void; onMatchFinished?: () => void }): ReactElement {
+export function RoomPage({ games, roomId, name, info, returnToJoin, onMatchFinished, lobbyLink }: { games: readonly [GameWeb, ...GameWeb[]]; roomId: string; name: string; info?: RoomInfo; returnToJoin: () => void; onMatchFinished?: () => void; /** The app's own link in the lobby's top bar. */ lobbyLink?: ReactNode }): ReactElement {
 	const session = useRoomSession(roomId, name);
 	const { state, error } = session;
 	const wasRunning = useRef(false);
@@ -52,13 +52,13 @@ export function RoomPage({ games, roomId, name, info, returnToJoin, onMatchFinis
 	if (session.closed) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{FI.session.roomGone}</h1><InternalLink className="button" href="/">{FI.common.back}</InternalLink></main></div>; }
 	if (state && !game && previous?.web && previous.game) {
 		const switching = { failed: failed || !known, retry: () => setAttempt(count => count + 1) };
-		return <div className={previous.web.rootClass}><OpenRoom key={previous.web.id} web={previous.web} game={previous.game} games={games} room={previous.room} session={session} switching={switching} /></div>;
+		return <div className={previous.web.rootClass}><OpenRoom key={previous.web.id} web={previous.web} game={previous.game} games={games} room={previous.room} session={session} switching={switching} lobbyLink={lobbyLink} /></div>;
 	}
 	if (!state || !game) { return <div className={web.rootClass}><main className="status-page"><HeaderBrand><web.Logo room={state ?? undefined} appearance={info?.appearance} /></HeaderBrand><h1>{problem || FI.session.searching}</h1>{problem ? <button className="button" onClick={returnToJoin}>{FI.common.back}</button> : <InternalLink className="button" href="/">{FI.common.back}</InternalLink>}</main></div>; }
-	return <div className={web.rootClass}><OpenRoom key={web.id} web={web} game={game} games={games} room={state} session={session} /></div>;
+	return <div className={web.rootClass}><OpenRoom key={web.id} web={web} game={game} games={games} room={state} session={session} lobbyLink={lobbyLink} /></div>;
 }
 
-function OpenRoom({ web, game, games, room, session, switching }: { web: GameWeb; game: GameRoom; games: readonly GameWeb[]; room: RoomView; session: RoomSession; switching?: Switching }): ReactElement {
+function OpenRoom({ web, game, games, room, session, switching, lobbyLink }: { web: GameWeb; game: GameRoom; games: readonly GameWeb[]; room: RoomView; session: RoomSession; switching?: Switching; lobbyLink?: ReactNode }): ReactElement {
 	const { error, setError, connected, pending, command } = session;
 	const busy = pending !== null || !connected || switching !== undefined;
 	const changingRoomSetting = connected && (pending === "choice" || pending === "set-open");
@@ -131,9 +131,9 @@ function OpenRoom({ web, game, games, room, session, switching }: { web: GameWeb
 			<span className="topbar__status"><i className={`dot${connected ? "" : " dot--offline"}`} />{status}</span>
 			<game.TopbarItems {...controls} />
 			{!volumeOnly && <button type="button" className={`button button--quiet button--compact topbar__sound${sound ? "" : " topbar__sound--off"}`} aria-pressed={sound} title={sound ? FI.common.soundOn : FI.common.soundOff}
-				onClick={() => setSound(!sound)}><span aria-hidden="true">{sound ? "🔊" : "🔇"}</span> {FI.common.sound}</button>}
+				onClick={() => setSound(!sound)}><span aria-hidden="true">{sound ? "🔊" : "🔇"}</span> <span className="topbar__sound-label">{FI.common.sound}</span></button>}
 			<SoundVolume volume={volume} setVolume={setVolume} previewVolume={previewVolume} compact showLabel={volumeOnly} disabled={!volumeOnly && !sound} />
-			<InviteCopy roomId={room.id} onError={setError} compact />
+			{started ? <InviteCopy roomId={room.id} onError={setError} compact /> : lobbyLink}
 			<button className="button button--quiet button--compact" onClick={() => setRules(true)}>{FI.common.rules}</button>
 			{host && room.running && <button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.session.confirmEnd, function () { void command({ kind: "end" }); }); }}>{FI.session.stopGame}</button>}
 		</nav></header>
@@ -143,7 +143,7 @@ function OpenRoom({ web, game, games, room, session, switching }: { web: GameWeb
 			? <div role="alert" className="error error--banner game-switch__status game-switch__status--failed">{FI.switchGame.failed}<button type="button" className="button button--compact" onClick={switching.retry}>{FI.switchGame.retry}</button></div>
 			: <div role="status" className="game-switch__status">{FI.switchGame.loading}</div>)}
 		{room.match !== null ? <game.Table room={room} command={command} busy={busy} reduced={reduced} serverOffset={session.serverOffset} askConfirmation={askConfirmation} tutorial={teaching.tutorial} stopTutorial={() => teaching.setTutorial(false)} />
-			: <Lobby game={game} games={games} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} soundSettings={soundSettings} teaching={teaching} onError={setError} />}
+			: <Lobby game={game} games={games} {...controls} time={time + session.serverOffset} askConfirmation={askConfirmation} reduced={reduced} setReduced={setReduced} teaching={teaching} onError={setError} />}
 		<footer className="app__footer"><span aria-live="polite">{room.notice}</span>{game.footerCredit && <small className="app__credit">{game.footerCredit}</small>}</footer>
 		{rules && <Modal close={() => setRules(false)}><web.RulesHelp room={room} />{game.tutorial && <TutorialChoice teaching={teaching} />}<label className="check"><input type="checkbox" checked={reduced} onChange={e => setReduced(e.target.checked)} /> {FI.common.reducedMotion}</label>{!volumeOnly && <SoundSettings {...soundSettings} />}</Modal>}
 		{confirmationDialog}

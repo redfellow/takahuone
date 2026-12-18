@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactElement, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type AnchorHTMLAttributes, type ReactElement, type ReactNode } from "react";
 import { FI } from "./strings.fi";
 import "@fontsource/bitter/800.css";
 import "./room-controls.css";
@@ -43,6 +43,14 @@ export function InternalLink({ href, onClick, ...props }: AnchorHTMLAttributes<H
 		event.preventDefault();
 		navigate(href);
 	}} />;
+}
+/** Whether the window matches the media query now. */
+export function useMedia(query: string): boolean {
+	return useSyncExternalStore(function (changed) {
+		const media = matchMedia(query);
+		media.addEventListener("change", changed);
+		return function () { media.removeEventListener("change", changed); };
+	}, () => matchMedia(query).matches);
 }
 export function usePreference(key: string, fallback: boolean): [boolean, (value: boolean) => void] {
 	const [value, setValue] = useState(stored(key, String(fallback)) === "true");

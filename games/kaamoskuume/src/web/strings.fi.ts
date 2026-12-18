@@ -14,7 +14,7 @@ export const FI = {
 		label: "Millä nimellä kaivat?",
 		placeholder: "Nimi",
 		button: "Astu kämppään",
-		accountNote: "Ei tiliä eikä salasanaa. Pelkkä nimi riittää.",
+		accountNote: "Et tarvitse tiliä etkä salasanaa. Pelkkä nimi riittää.",
 		rules: "Miten pelataan?",
 		credit: "Sudet ovat fiktiivisiä. Ahneus ei.",
 	},

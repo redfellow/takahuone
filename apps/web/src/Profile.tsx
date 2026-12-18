@@ -73,6 +73,8 @@ function GoogleButton({ clientId, signedIn, report }: { clientId: string; signed
 }
 
 export function Profile({ account, onProfile }: { account: AccountState; onProfile: (value: PlayerProfile | null) => void }): ReactElement {
+	// The lobby the player came from.
+	const [table] = useState(() => new URLSearchParams(location.search).get("poyta") ?? "");
 	const [local, setLocal] = useState(guestHistory);
 	const [results, setResults] = useState<PersonalResult[]>([]);
 	const [more, setMore] = useState(false);
@@ -152,13 +154,15 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 
 	const shown = signedIn ? results : [...local].sort((a, b) => b.result.endedAt - a.result.endedAt).map(entry => entry.result);
 	return <div className="front profile">
-		<header className="front__header"><TakahuoneBrand /><nav className="front__nav"><InternalLink href="/">{COPY.home}</InternalLink></nav></header>
+		<header className="front__header"><TakahuoneBrand /><nav className="front__nav"><InternalLink href="/">{COPY.home}</InternalLink>{table && <InternalLink className="front__button" href={`/r/${encodeURIComponent(table)}`}>{COPY.backToTable}</InternalLink>}</nav></header>
 		<main className="front__main profile__main">
 			<h1>{COPY.title}</h1>
+			{table && <p className="profile__table">{COPY.seatKept}</p>}
 			{!signedIn && <section className="front__panel profile__panel" aria-labelledby="profile-account">
 				<h2 id="profile-account">{COPY.account}</h2><p>{COPY.signInHelp}</p>
 				{clientId ? <GoogleButton clientId={clientId} signedIn={onProfile} report={setError} /> : <p>{COPY.unavailable}</p>}
 			</section>}
+			{profile && <ProfileDefaults profile={profile} busy={busy} update={onProfile} report={setNotice} fail={setError} perform={perform} />}
 			{signedIn && local.length > 0 && <section className="front__panel profile__panel" aria-labelledby="profile-import">
 				<h2 id="profile-import">{COPY.importHeading}</h2><p>{COPY.importHelp(local.length)}</p>
 				<details><summary>{COPY.preview}</summary><ResultList results={local.map(entry => entry.result)} /></details>
@@ -170,11 +174,10 @@ export function Profile({ account, onProfile }: { account: AccountState; onProfi
 				{shown.length ? <ResultList results={shown} /> : <p>{COPY.empty}</p>}
 				{signedIn && more && <button className="front__button" disabled={busy} onClick={() => void perform(loadMore)}>{COPY.more}</button>}
 			</section>
-			{profile && <ProfileDefaults profile={profile} busy={busy} update={onProfile} report={setNotice} fail={setError} perform={perform} />}
 			{signedIn && <section className="front__panel profile__panel" aria-labelledby="profile-session">
 				<h2 id="profile-session">{COPY.account}</h2>
 				<div className="profile__actions">
-					<button className="front__button" disabled={busy} onClick={() => void perform(() => manageAccount(false))}>{COPY.signOut}</button>
+					<button className="front__button front__button--quiet" disabled={busy} onClick={() => void perform(() => manageAccount(false))}>{COPY.signOut}</button>
 					<button className="profile__quiet" disabled={busy} onClick={() => setDeleting(!deleting)}>{deleting ? COPY.cancel : COPY.deleteAccount}</button>
 				</div>
 				{deleting && <div className="profile__delete">

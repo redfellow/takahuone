@@ -98,7 +98,7 @@ export const FI = {
 		joinLabel: "Millä nimellä sinua kirotaan?",
 		namePlaceholder: "Nimesi pöydässä",
 		join: "Liity pöytään ↗",
-		accountNote: "Ei tiliä. Ei salasanaa. Vain kavereiden kutsulinkki.",
+		accountNote: "Et tarvitse tiliä etkä salasanaa. Kavereiden kutsulinkki riittää.",
 		creatingRoom: "Avataan pöytää…",
 		createRoom: "Perusta oma pöytä ↗",
 		resumeRoom: "Palaa aiempaan huoneeseen",

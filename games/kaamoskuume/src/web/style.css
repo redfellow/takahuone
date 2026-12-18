@@ -148,7 +148,8 @@
 	.lobby__aside { align-self: start; padding: 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: rgb(22 34 63 / 0.88); }
 	.countdown { display: flex; align-items: baseline; gap: 0.75rem; }
 	.countdown strong { color: var(--accent); font-family: var(--display); }
-	.supplies { margin: 1rem 0; padding-top: 1rem; border-top: 1px solid var(--line); }
+	.supplies { margin: 1rem 0; }
+	.invite-copy + .supplies { padding-top: 1rem; border-top: 1px solid var(--line); }
 	.supplies__title { font-size: 1.05rem; }
 	.supplies__list { margin: 0; padding-left: 1.1rem; }
 

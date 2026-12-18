@@ -29,7 +29,7 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 
 	const sections = page.getByRole("navigation", { name: "Etusivun osiot" });
 	await expect(sections.getByRole("link", { name: "GitHub" })).toHaveAttribute("href", "https://github.com/redfellow/takahuone");
-	await expect(page.locator(".front__footer")).toContainText("v1.1.2");
+	await expect(page.locator(".front__footer")).toContainText("v1.1.3");
 	await tabTo(page, sections.getByRole("link", { name: "Pelit", exact: true }));
 	await page.keyboard.press("Enter");
 	await expect(page).toHaveURL(/#pelit$/);
@@ -72,11 +72,10 @@ test("Takahuone creates and lists both games, and each invite keeps its own look
 		const roachHeader = roachHost.locator(".room-topbar");
 		expect((await roachHeader.boundingBox())!.height).toBe((await vielaHeader.boundingBox())!.height);
 		await roachContext.grantPermissions(["clipboard-read", "clipboard-write"]);
-		const inviteButton = roachHeader.getByRole("button", { name: "Kopioi kutsulinkki" });
+		const inviteButton = roachHost.locator(".lobby .invite-copy__button");
 		await inviteButton.click();
-		const copied = roachHeader.getByRole("button", { name: "Linkki kopioitu!" });
-		await expect(copied).toHaveAttribute("data-copied", "true");
-		await expect(copied).toHaveCSS("border-top-color", "rgb(208, 169, 78)");
+		await expect(inviteButton).toHaveAttribute("data-copied", "true");
+		await expect(inviteButton).toHaveCSS("border-top-color", "rgb(208, 169, 78)");
 		expect(await roachHost.evaluate(() => navigator.clipboard.readText())).toBe(roachHost.url());
 		await roachHost.screenshot({ path: testInfo.outputPath("roachlike-lobby.png"), fullPage: true, animations: "disabled" });
 		await expect(inviteButton).toHaveAttribute("data-copied", "false", { timeout: 4000 });
@@ -244,4 +243,19 @@ test.describe("Takahuone on a phone", function () {
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 		await page.screenshot({ path: testInfo.outputPath("roachlike-lobby-phone.png"), fullPage: true });
 	});
+});
+
+test("the games stand in one row and the whole form is in sight on a laptop, and the page grows on a big screen", async function ({ page }) {
+	await page.setViewportSize({ width: 1440, height: 800 });
+	await page.goto("/");
+	const cards = page.locator(".front-card");
+	await expect(cards).toHaveCount(3);
+	const tops = await cards.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
+	expect(new Set(tops).size).toBe(1);
+	const create = page.getByRole("button", { name: "Kokoa porukka" });
+	await expect(create).toBeInViewport({ ratio: 1 });
+	const ordinary = (await create.boundingBox())!.height;
+	await page.setViewportSize({ width: 2800, height: 1500 });
+	await expect.poll(async () => (await create.boundingBox())!.height / ordinary).toBeCloseTo(1.4, 1);
+	expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactElement } from "react";
-import { nameSchema, type OpenRoomView } from "@takahuone/kit/protocol";
+import { nameSchema, type OpenRoomView, type PlayerProfile } from "@takahuone/kit/protocol";
 import { forgetRoom, gameColours, GameName, InternalLink, roomName, stored, TakahuoneBrand } from "@takahuone/kit/web";
 import { GAMES, GAMES_BY_ID } from "./games";
+import { ProfileLink } from "./ProfileLink";
 import { FI } from "./strings.fi";
 
 const LAST_GAME = "takahuone:game";
 
-export function Landing({ onCreated, defaultName }: { onCreated: (roomId: string, name: string) => void; defaultName?: string }): ReactElement {
+export function Landing({ onCreated, profile }: { onCreated: (roomId: string, name: string) => void; profile: PlayerProfile | null }): ReactElement {
 	const [selected, setSelected] = useState(function () {
 		const last = stored(LAST_GAME);
 		return GAMES_BY_ID.has(last) ? last : "";
 	});
-	const [name, setName] = useState(() => defaultName || roomName(""));
+	const [name, setName] = useState(() => profile?.name || roomName(""));
 	const [error, setError] = useState("");
 	const [creating, setCreating] = useState(false);
 	const [openRooms, setOpenRooms] = useState<OpenRoomView[]>([]);
@@ -80,7 +81,7 @@ export function Landing({ onCreated, defaultName }: { onCreated: (roomId: string
 			<nav className="front__nav" aria-label={FI.landing.navigation}>
 				<a href="#pelit">{FI.landing.gamesLink}</a>
 				<a href="#avoimet">{FI.landing.openRooms}</a>
-				<InternalLink href="/profiili">{FI.profile.title}</InternalLink>
+				<ProfileLink profile={profile} named />
 				<a className="front__github" href="https://github.com/redfellow/takahuone">
 					<svg viewBox="0 0 16 16" width="16" height="16" fill="currentColor" aria-hidden="true">
 						<path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.18-.89-1.18-.73-.5.06-.49.06-.49.8.06 1.22.83 1.22.83.71 1.22 1.87.87 2.32.67.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.96 0-.88.31-1.59.82-2.15-.08-.2-.35-1.01.08-2.1 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.03 2.2-.82 2.2-.82.43 1.09.16 1.9.08 2.1.51.56.82 1.27.82 2.15 0 3.08-1.87 3.76-3.66 3.96.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0Z" />

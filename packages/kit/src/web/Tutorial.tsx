@@ -18,9 +18,11 @@ export function TutorialChoice({ teaching }: { teaching: Teaching }): ReactEleme
 	return <label className="check"><input type="checkbox" checked={teaching.tutorial} onChange={event => teaching.setTutorial(event.target.checked)} /> {FI.tutorial.choice}</label>;
 }
 
-/** The rules in a few lines, open for those who have not played the game before. */
-export function QuickRules({ lines, teaching, tutorial }: { lines: readonly string[]; teaching: Teaching; tutorial: boolean }): ReactElement {
-	const [open, setOpen] = useState(!teaching.played);
+/** The rules in a few lines, open on a person's first visit to the game's lobby. */
+export function QuickRules({ gameId, lines, teaching, tutorial }: { gameId: string; lines: readonly string[]; teaching: Teaching; tutorial: boolean }): ReactElement {
+	const seen = `${gameId}:rules-seen`;
+	const [open, setOpen] = useState(() => !teaching.played && stored(seen) !== "true");
+	useEffect(function () { localStorage.setItem(seen, "true"); }, [seen]);
 	return <details className="quick-rules" open={open} onToggle={event => setOpen(event.currentTarget.open)}>
 		<summary className="quick-rules__title">{FI.tutorial.quickRules}</summary>
 		<ol className="quick-rules__lines">{lines.map(line => <li key={line}>{line}</li>)}</ol>

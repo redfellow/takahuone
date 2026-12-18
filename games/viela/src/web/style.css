@@ -1557,6 +1557,9 @@
 		transform: translateY(-4px) rotate(-0.8deg);
 	}
 	.option:nth-child(even):not(:disabled):is(:hover, :focus-visible) { transform: translateY(-4px) rotate(0.8deg); }
+	/* The lifted mat still reaches down to where it lay, so it does not drop from under a pointer at its lower edge. */
+	.option, .option__pick { position: relative; }
+	:is(button.option, .option__pick):not(:disabled):hover::after { position: absolute; inset: 100% 0 -8px; content: ""; }
 	/* The waiting players' mats stay mats, a little dimmer, instead of taking the dark disabled-button look. */
 	.option:disabled:where(:not(.app--changing-room-setting .table--my-turn *)) {
 		border-style: none;

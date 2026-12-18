@@ -597,6 +597,20 @@ test("pointing at an option draws guide lines to its pubs, and the lettering com
 		expect(ends).toEqual([{ pub: "7", inside: true }, { pub: "6", inside: true }]);
 		await first.mouse.move(0, 0);
 		await expect(first.locator(".guides__line")).toHaveCount(0);
+		// A mat lifts when pointed at. A pointer at its lower edge keeps it lifted, so it neither flickers nor misses a click.
+		const mat = first.getByRole("button", { name: /^7 ja 6:/ });
+		const place = (await mat.boundingBox())!;
+		await first.mouse.move(place.x + place.width / 2, place.y + place.height - 1);
+		const pointed = await mat.evaluate(async function (element) {
+			const frames: boolean[] = [];
+			for (let frame = 0; frame < 20; frame++) {
+				await new Promise(function (done) { requestAnimationFrame(done); });
+				frames.push(element.matches(":hover"));
+			}
+			return frames;
+		});
+		expect(pointed.slice(2)).not.toContain(false);
+		await first.mouse.move(0, 0);
 
 		const fonts = await first.evaluate(async function () {
 			const slab = await document.fonts.load("16px 'Alfa Slab One'", "Pöytä äöå");

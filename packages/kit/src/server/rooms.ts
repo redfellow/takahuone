@@ -130,9 +130,6 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	function online(id: string): boolean { return connections.has(id); }
 	function computerAt(room: Room, id: string): boolean { return room.members.some(member => member.id === id && member.computer); }
 	function memberOnline(room: Room, id: string): boolean { return online(id) || computerAt(room, id); }
-	function holdsHistory(room: Room): boolean {
-		return Object.entries(room.lobbies).some(([id, lobby]) => gamesById.get(id)?.history?.hasEntries(lobby));
-	}
 	function save(room: Room, receipt?: { actor: string; commandId: string }): void {
 		room.revision++;
 		store.save(room.id, JSON.stringify(room), receipt, pendingResults.get(room));
@@ -705,9 +702,9 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			if (room.seated.includes(identity.personId)) { room.countdownAt = null; }
 			if (room.vote && (room.vote.voters.includes(identity.personId) || room.vote.requesterId === identity.personId)) { room.vote = null; }
 			try {
-				if (room.members.some(m => m.computer || online(m.id))) { touch(room); save(room); broadcast(room); return; }
-				if (room.match !== null || holdsHistory(room)) { save(room); return; }
-				deleteRoom(room);
+				// A lobby waits for its people, who may be visiting their profiles or reloading the page.
+				if (room.match === null || room.members.some(m => m.computer || online(m.id))) { touch(room); }
+				save(room); broadcast(room);
 			}
 			catch (error) { console.error(`takahuone: could not record a disconnect in room ${room.id}`, error); }
 		});
