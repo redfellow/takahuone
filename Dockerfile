@@ -10,6 +10,7 @@ COPY apps/web/package.json apps/web/package.json
 COPY games/viela/package.json games/viela/package.json
 COPY games/roachlike/package.json games/roachlike/package.json
 COPY games/kaamoskuume/package.json games/kaamoskuume/package.json
+COPY games/sauna/package.json games/sauna/package.json
 COPY packages/kit/package.json packages/kit/package.json
 RUN npm ci
 COPY . .

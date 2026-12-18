@@ -3,7 +3,8 @@ import { expect, test } from "@playwright/test";
 const LOBBIES = [
 	{ gameId: "viela", join: "Liity seuraan" },
 	{ gameId: "roachlike", join: "Liity pöytään" },
-	{ gameId: "kaamoskuume", join: "Astu kämppään" }
+	{ gameId: "kaamoskuume", join: "Astu kämppään" },
+	{ gameId: "sauna", join: "Astu saunaan" }
 ] as const;
 
 for (const { gameId, join } of LOBBIES) {

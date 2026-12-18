@@ -55,14 +55,15 @@ for (const [path, contentType] of [
 	[bundle, /javascript/],
 	["/games/viela/art/logo.svg", /^image\/svg\+xml/],
 	["/games/roachlike/images/cards.png", /^image\/png/],
-	["/games/kaamoskuume/art/favicon.png", /^image\/png/]
+	["/games/kaamoskuume/art/favicon.png", /^image\/png/],
+	["/games/sauna/art/favicon.svg", /^image\/svg\+xml/]
 ]) {
 	const response = await request(path, { method: "HEAD" });
 	assert.match(response.headers.get("content-type") ?? "", contentType, `Asset: ${path}`);
 }
 
 const rooms = [];
-for (const gameId of ["viela", "roachlike", "kaamoskuume"]) {
+for (const gameId of ["viela", "roachlike", "kaamoskuume", "sauna"]) {
 	const response = await request("/api/rooms", {
 		method: "POST",
 		headers: { "content-type": "application/json" },
