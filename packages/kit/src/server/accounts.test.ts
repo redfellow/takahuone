@@ -150,6 +150,8 @@ it("persists preferences and only serves the current processed image from an aut
 	const justUnderLimit = Buffer.concat([png, Buffer.alloc(511_999 - png.length)]).toString("base64");
 	const first = await app.inject({ method: "PUT", url, headers: cookieHeader, payload: { image: justUnderLimit } });
 	const coasterId = first.json<{ profile: { coasterId: string } }>().profile.coasterId;
+	// A new coaster becomes the default look.
+	expect(first.json<{ profile: { look: string } }>().profile.look).toBe("custom");
 	const image = await app.inject(`/api/coasters/${coasterId}`);
 	expect(image.headers["content-type"]).toBe("image/webp");
 	expect(await sharp(image.rawPayload).metadata()).toMatchObject({ format: "webp", width: 256, height: 256 });
@@ -163,9 +165,11 @@ it("persists preferences and only serves the current processed image from an aut
 	const replacement = await app.inject({ method: "PUT", url, headers: cookieHeader, payload });
 	const replacementId = replacement.json<{ profile: { coasterId: string } }>().profile.coasterId;
 	expect(replacementId).not.toBe(coasterId);
+	expect(replacement.json<{ profile: { look: string } }>().profile.look).toBe("custom");
 	expect((await app.inject(`/api/coasters/${coasterId}`)).statusCode).toBe(404);
 	expect((await app.inject({ method: "DELETE", url, headers })).statusCode).toBe(401);
-	expect((await app.inject({ method: "DELETE", url, headers: cookieHeader })).json()).toEqual({ profile: { name: "Aino", look: "olot", coasterId: null } });
+	// Removing the coaster that was the default look leaves the look to the table.
+	expect((await app.inject({ method: "DELETE", url, headers: cookieHeader })).json()).toEqual({ profile: { name: "Aino", look: "", coasterId: null } });
 	expect((await app.inject(`/api/coasters/${replacementId}`)).statusCode).toBe(404);
 });
 

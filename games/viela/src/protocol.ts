@@ -18,6 +18,7 @@ export type Drink = typeof DRINKS[number];
 /** What players choose in the lobby besides their seat and readiness. The Bat-Signal background can also be changed during a match. */
 export const lobbyChoiceSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("set-avatar"), gentleman: z.number().int().min(0).max(GENTLEMEN.length - 1) }),
+	z.object({ kind: z.literal("use-coaster") }),
 	z.object({ kind: z.literal("set-drink"), drink: z.enum(DRINKS) }),
 	z.object({ kind: z.literal("set-background"), batSignal: z.boolean() }),
 	z.object({ kind: z.literal("set-mode"), mode: z.enum(GAME_MODES) })
@@ -29,7 +30,7 @@ export const PLAYER_COLOURS = ["hsl(4 62% 52%)", "hsl(38 80% 50%)", "hsl(96 42% 
 export interface PlayerLook { coasterId?: string; colour: number; gentleman: number; drink?: Drink }
 export function drinkOf(look: PlayerLook): Drink { return look.drink ?? "lager"; }
 
-/** The lobby as one person sees it: `looks` by member id, and the characters that person can still pick. */
-export interface LobbyView { mode: GameMode; batSignalBackground: boolean; looks: Readonly<Record<string, PlayerLook>>; avatarChoices: readonly number[] }
+/** The lobby as one person sees it: `looks` by member id, and the characters that person can still pick, besides their own uploaded coaster. */
+export interface LobbyView { mode: GameMode; batSignalBackground: boolean; looks: Readonly<Record<string, PlayerLook>>; avatarChoices: readonly number[]; ownCoaster: string | null }
 export type RoomView = KitRoomView<Match, LobbyView>;
 export type RoomAction = KitRoomAction<GameAction, LobbyChoice>;

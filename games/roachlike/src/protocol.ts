@@ -15,7 +15,8 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 export const PORTRAITS = SHARED_PORTRAITS;
 export const lobbyChoiceSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("set-theme"), themeId: z.enum(THEME_IDS) }),
-	z.object({ kind: z.literal("set-coaster"), portrait: z.number().int().min(0).max(PORTRAITS.length - 1) })
+	z.object({ kind: z.literal("set-coaster"), portrait: z.number().int().min(0).max(PORTRAITS.length - 1) }),
+	z.object({ kind: z.literal("use-coaster") })
 ]);
 export type LobbyChoice = z.infer<typeof lobbyChoiceSchema>;
 
@@ -24,8 +25,8 @@ export const ROACHLIKE_SEATS = { min: 2, max: 6 } as const;
 export const PLAYER_COLOURS = ["hsl(4 60% 58%)", "hsl(38 70% 55%)", "hsl(88 45% 50%)", "hsl(168 45% 48%)", "hsl(208 60% 62%)", "hsl(262 50% 68%)", "hsl(318 50% 64%)", "hsl(25 35% 52%)"] as const;
 /** A player's coaster, as places in `PORTRAITS` and `PLAYER_COLOURS`. */
 export interface PlayerCoaster { coasterId?: string; portrait: number; colour: number }
-/** The lobby as one person sees it: `coasters` by member id, and the portraits that person can still pick. */
-export interface LobbyView { theme: ThemeRef; history: Recap[]; coasters: Readonly<Record<string, PlayerCoaster>>; portraitChoices: readonly number[] }
+/** The lobby as one person sees it: `coasters` by member id, and the portraits that person can still pick, besides their own uploaded coaster. */
+export interface LobbyView { theme: ThemeRef; history: Recap[]; coasters: Readonly<Record<string, PlayerCoaster>>; portraitChoices: readonly number[]; ownCoaster: string | null }
 export interface Appearance { theme: ThemeRef }
 export type RoomView = KitView<GameView, LobbyView>;
 export type RoomAction = KitAction<GameAction, LobbyChoice>;

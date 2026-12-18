@@ -22,7 +22,7 @@ Takahuone SHALL support optional Google sign-in and identify returning accounts 
 - **THEN** it refuses sign-in and creates no account session
 
 ### Requirement: Profile defaults
-An account holder SHALL be able to save a default player name and use one visible portrait grid to choose a shared built-in character, their uploaded coaster, or automatic assignment. The same saved look SHALL apply across games and devices.
+An account holder SHALL be able to save a default player name and use one visible portrait grid to choose a shared built-in character, their uploaded coaster, or automatic assignment. The same saved look SHALL apply across games and devices. Saving a custom coaster SHALL make it the default look, and removing the coaster while it is the default SHALL leave the look to the table.
 
 #### Scenario: Preferences on a second device
 - **WHEN** the signed-in player creates or joins a new table on another device
@@ -32,8 +32,16 @@ An account holder SHALL be able to save a default player name and use one visibl
 - **WHEN** a signed-in player opens the profile and selects a built-in character
 - **THEN** a single expanded grid shows the choices, and the saved character is used when assigning their initial look in each game
 
+#### Scenario: A new coaster is the default
+- **WHEN** a signed-in player saves a custom coaster
+- **THEN** it becomes their default look without another choice, and the tables they join next show it
+
 ### Requirement: Custom coaster
-A signed-in player SHALL be able to upload, preview, replace and remove one custom coaster usable across all hosted games. Uploads SHALL be single-frame JPEG, PNG or WebP under 512,000 bytes, with each side between 257 and 4096 pixels inclusive. Takahuone SHALL serve a 256 × 256 WebP with metadata removed.
+A signed-in player SHALL be able to upload, preview, replace and remove one custom coaster usable across all hosted games. Before saving, the player SHALL be able to move and zoom the chosen picture inside a round coaster, by pointer, touch, the keyboard and a zoom slider, and the picture SHALL always cover the whole coaster. The browser SHALL accept a JPEG, PNG or WebP picture under 20,000,000 bytes whose sides are each longer than 256 pixels, and SHALL upload the square the coaster shows. Uploads SHALL be single-frame JPEG, PNG or WebP under 512,000 bytes, with each side between 257 and 4096 pixels inclusive. Takahuone SHALL serve a 256 × 256 WebP with metadata removed.
+
+#### Scenario: Place the picture
+- **WHEN** the player chooses a picture, drags it and zooms in before saving
+- **THEN** the saved coaster shows the part of the picture that was in the circle
 
 #### Scenario: Replace valid art
 - **WHEN** the player uploads and confirms a valid image
@@ -42,6 +50,13 @@ A signed-in player SHALL be able to upload, preview, replace and remove one cust
 #### Scenario: Invalid upload
 - **WHEN** the player uploads an unsupported or unreadable image, an image 256 pixels or smaller on either side, or an image that reaches or exceeds 512,000 bytes
 - **THEN** the app explains the failure and keeps the previous coaster
+
+### Requirement: Own coaster at the table
+In each hosted game's lobby, a seated, signed-in player who has a custom coaster SHALL find it first among the characters they can pick, and picking it SHALL show it as their look again after they had picked another character.
+
+#### Scenario: Back to the own coaster
+- **WHEN** a seated player with a custom coaster picks a built-in character and then the own coaster
+- **THEN** their look at the table is their custom coaster again
 
 ### Requirement: Sign out and account deletion
 Takahuone SHALL allow players to sign out and delete their account. Deletion SHALL revoke account sessions and remove the profile, its private history and its custom artwork.

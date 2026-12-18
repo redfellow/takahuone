@@ -34,7 +34,7 @@ export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	seats: { min: MIN_SEATS, max: MAX_SEATS },
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,
-	ownChoices: new Set<LobbyChoice["kind"]>(["set-avatar", "set-drink"]),
+	ownChoices: new Set<LobbyChoice["kind"]>(["set-avatar", "use-coaster", "set-drink"]),
 	notices: { welcome: "Tervetuloa kapakkakierrokselle.", lobby: "Uusi ilta, samat janoiset ystävät. Ilmoittaudu valmiiksi." },
 
 	newLobby: () => ({ mode: "classic", batSignalBackground: false, looks: {} }),
@@ -66,6 +66,11 @@ export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 				delete look.coasterId;
 				return {};
 			}
+			case "use-coaster":
+				requireCondition(atTable, "Valitse hahmo istumalla pöytään aulassa.");
+				requireCondition(context.coasterId !== undefined, "Lisää ensin oma lasinalunen profiiliisi.");
+				lobby.looks[context.personId]!.coasterId = context.coasterId;
+				return {};
 			case "set-drink":
 				// Players may share a drink: it only colours their beer, and the coaster tells them apart.
 				requireCondition(atTable, "Valitse juoma istumalla pöytään aulassa.");
@@ -87,7 +92,7 @@ export const viela: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	readyKey: lobby => lobby.mode,
 	viewLobby: function (lobby, viewer): LobbyView {
 		const looks = Object.fromEntries(Object.entries(lobby.looks).map(([id, look]) => [id, { ...look, drink: drinkOf(look) }]));
-		return { mode: lobby.mode, batSignalBackground: lobby.batSignalBackground, looks, avatarChoices: avatarChoices(lobby, viewer) };
+		return { mode: lobby.mode, batSignalBackground: lobby.batSignalBackground, looks, avatarChoices: avatarChoices(lobby, viewer), ownCoaster: viewer.coasterId ?? null };
 	},
 
 	start: (id, people, lobby, random, now) => ({ match: createMatch(id, people, random, now, lobby.mode), notice: "Kippis! Ilta alkaa." }),

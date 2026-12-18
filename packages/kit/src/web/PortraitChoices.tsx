@@ -1,4 +1,10 @@
 import type { ReactElement, ReactNode } from "react";
+import { FI } from "./strings.fi";
+
+/** The value of the choice that shows the player's own uploaded coaster. */
+export const OWN_COASTER = "own";
+/** The choice of the player's own uploaded coaster, first among a game's characters. */
+export function ownCoasterChoice(art: ReactNode): PortraitChoice<typeof OWN_COASTER> { return { value: OWN_COASTER, label: FI.common.ownCoaster, art }; }
 
 interface PortraitChoice<Value> {
 	value: Value;

@@ -725,21 +725,21 @@ test("the tutorial explains a newcomer's first night step by step, and the lobby
 		await startGame([learner.page, friend.page]);
 		const lesson = learner.page.locator(".lesson");
 		await expect(friend.page.locator(".lesson")).toHaveCount(0);
-		await expect(lesson).toContainText("Kolme kantapaikkaa voittaa");
+		await expect(lesson).toContainText("Tavoite: kolme kantapaikkaa");
 		await lesson.getByRole("button", { name: "Selvä" }).click();
 		if (await activeOf([learner.page, friend.page]) === friend.page) {
 			await playTurn(request, friend.page, roomId, [[[3, 4, 1, 5], "7 ja 6"]]);
 			await friend.page.getByRole("button", { name: "Taksi!", exact: true }).click();
 		}
 		await rollWith(request, learner.page, roomId, [1, 1, 6, 6], "first");
-		await expect(lesson).toContainText("Jaa nopat pareiksi");
+		await expect(lesson).toContainText("Valitse noppien jako");
 		await choose(learner.page, "2 ja 12");
-		await expect(lesson).toContainText("Vielä yhdet vai taksi?");
+		await expect(lesson).toContainText("Heitä uudestaan tai ota taksi");
 		await rollWith(request, learner.page, roomId, [1, 2, 1, 2], "Vielä yhdet!");
 		await choose(learner.page, "3 ja 3");
-		await expect(lesson).toContainText("Kaikki tuopit on jaettu");
+		await expect(lesson).toContainText("Mieti, uskallatko vielä");
 		await rollWith(request, learner.page, roomId, [4, 4, 4, 4], "Vielä yhdet!");
-		await expect(lesson).toContainText("Sammuit");
+		await expect(lesson).toContainText("Ota taksi aiemmin");
 		await lesson.getByRole("button", { name: "Lopeta opastus" }).click();
 		await expect(lesson).toHaveCount(0);
 	}

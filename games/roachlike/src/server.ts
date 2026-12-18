@@ -61,7 +61,7 @@ export const roachlike: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	seats: ROACHLIKE_SEATS,
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,
-	ownChoices: new Set<LobbyChoice["kind"]>(["set-coaster"]),
+	ownChoices: new Set<LobbyChoice["kind"]>(["set-coaster", "use-coaster"]),
 	notices: { welcome: "Tervetuloa pöytään.", lobby: "Uusi peli, samat huonot ystävät. Ilmoittaudu valmiiksi." },
 	newLobby: () => ({ theme: { ...DEFAULT_THEME }, history: [], coasters: {} }),
 	restoreLobby,
@@ -92,6 +92,12 @@ export const roachlike: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 			delete coaster.coasterId;
 			return {};
 		}
+		if (choice.kind === "use-coaster") {
+			requireCondition(!context.playing && context.seated.includes(context.personId), "Valitse lasinalunen istumalla pöytään aulassa.");
+			requireCondition(context.coasterId !== undefined, "Lisää ensin oma lasinalunen profiiliisi.");
+			lobby.coasters[context.personId]!.coasterId = context.coasterId;
+			return {};
+		}
 		requireCondition(context.host && context.countdownAt === null, "Vain isäntä voi vaihtaa teemaa lähtölaskennan ulkopuolella.");
 		const theme = { id: choice.themeId, version: 1 };
 		lobby.theme = theme;
@@ -103,7 +109,7 @@ export const roachlike: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 		};
 	},
 	readyKey: () => "roachlike", // Changing the look does not change the rules everyone agreed to.
-	viewLobby: (lobby, viewer): LobbyView => ({ ...lobby, portraitChoices: portraitChoices(lobby, viewer) }),
+	viewLobby: (lobby, viewer): LobbyView => ({ ...lobby, portraitChoices: portraitChoices(lobby, viewer), ownCoaster: viewer.coasterId ?? null }),
 	publicAppearance: lobby => ({ theme: lobby.theme }),
 	start: (id, people, lobby, random, now) => ({ match: rules(() => createMatch(id, people, random, now, lobby.theme)), notice: "Kortit jaettu. Älä luota kehenkään." }),
 	apply: (match, seatId, action, _random, now) => ({ match: rules(() => applyAction(match, seatId, action, now)) }),

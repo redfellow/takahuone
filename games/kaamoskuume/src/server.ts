@@ -49,7 +49,7 @@ export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	seats: { min: MIN_SEATS, max: MAX_SEATS },
 	actionSchema: gameActionSchema,
 	choiceSchema: lobbyChoiceSchema,
-	ownChoices: new Set<LobbyChoice["kind"]>(["set-character"]),
+	ownChoices: new Set<LobbyChoice["kind"]>(["set-character", "use-coaster"]),
 	notices: { welcome: "Tervetuloa kämpälle. Sulje ovi, sudet tulevat muuten perässä.", lobby: "Kamiina on taas lämmin. Ilmoittaudu valmiiksi." },
 
 	newLobby: () => ({ looks: {} }),
@@ -74,14 +74,19 @@ export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	leave: function (lobby, personId) { delete lobby.looks[personId]; },
 	choose: function (lobby, choice, context) {
 		requireCondition(!context.playing && context.seated.includes(context.personId), "Valitse hahmo istumalla pöytään aulassa.");
-		requireCondition(characterChoices(lobby, context).includes(choice.character), "Toinen pelaaja valitsi jo tämän hahmon.");
 		const look = lobby.looks[context.personId]!;
+		if (choice.kind === "use-coaster") {
+			requireCondition(context.coasterId !== undefined, "Lisää ensin oma lasinalunen profiiliisi.");
+			look.coasterId = context.coasterId;
+			return {};
+		}
+		requireCondition(characterChoices(lobby, context).includes(choice.character), "Toinen pelaaja valitsi jo tämän hahmon.");
 		look.character = choice.character;
 		delete look.coasterId;
 		return {};
 	},
 	readyKey: () => "kaamoskuume",
-	viewLobby: (lobby, viewer): LobbyView => ({ looks: lobby.looks, characterChoices: characterChoices(lobby, viewer) }),
+	viewLobby: (lobby, viewer): LobbyView => ({ looks: lobby.looks, characterChoices: characterChoices(lobby, viewer), ownCoaster: viewer.coasterId ?? null }),
 
 	start: (id, people, _lobby, random, now) => ({ match: createMatch(id, people, random, now), notice: "Soihdut palavat. Kultaa kohti!" }),
 	apply: function (match, seatId, action, random, now) {

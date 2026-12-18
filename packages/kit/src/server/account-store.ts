@@ -66,8 +66,11 @@ export class AccountStore {
 		return this.profile(id);
 	}
 
+	/** A new coaster becomes the default look, because uploading one says the player wants to be seen with it. Removing it leaves the choice to the table. */
 	public setCoaster(id: string, image: Buffer | null): PlayerProfile | null {
-		this.db.prepare("UPDATE accounts SET coaster_id = ?, coaster = ? WHERE id = ?").run(image ? randomUUID() : null, image, id);
+		const look = image ? JSON.stringify("custom") : null;
+		this.db.prepare("UPDATE accounts SET coaster_id = ?, coaster = ?, looks = CASE WHEN ? IS NOT NULL THEN ? WHEN looks = ? THEN ? ELSE looks END WHERE id = ?")
+			.run(image ? randomUUID() : null, image, look, look, JSON.stringify("custom"), JSON.stringify(""), id);
 		return this.profile(id);
 	}
 

@@ -8,6 +8,7 @@ export const FI = {
 		confirmYes: "Kyllä",
 		confirmCancel: "Peruuta",
 		reducedMotion: "Vähennä animaatioita",
+		ownCoaster: "Oma lasinalunen",
 		sound: "Äänet",
 		soundOn: "Äänet päällä",
 		soundOff: "Äänet pois",

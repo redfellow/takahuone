@@ -7,7 +7,7 @@ import { randomUUID } from "node:crypto";
 import Database from "better-sqlite3";
 import type { Reply } from "@takahuone/kit/protocol";
 import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
-import type { PlayerLook, RoomAction, RoomView } from "./protocol";
+import type { LobbyView, PlayerLook, RoomAction, RoomView } from "./protocol";
 import { createMatch, removeSeat } from "./rules/index";
 import { assignLook, viela } from "./server";
 
@@ -758,5 +758,22 @@ describe("personal match results", function () {
 		const match = createMatch("evening", people, () => 0, 0);
 		const ended = removeSeat(match, match.seats[1]!.id, 30);
 		expect(viela.matchResult!(ended)?.participants.map(player => player.outcome)).toEqual(["unfinished", "left"]);
+	});
+});
+
+describe("an own coaster", function () {
+	it("can be chosen at the table by someone who has one, and only then", function () {
+		const lobby = viela.newLobby();
+		viela.welcome(lobby, "aino", [], []);
+		const seated = { personId: "aino", host: true, seated: ["aino"], playing: false, countdownAt: null };
+		expect((viela.viewLobby(lobby, seated) as LobbyView).ownCoaster).toBeNull();
+		expect(() => viela.choose(lobby, { kind: "use-coaster" }, seated, null)).toThrow("Lisää ensin oma lasinalunen profiiliisi.");
+		const signedIn = { ...seated, coasterId: "c0a57e75-0000-4000-8000-000000000001" };
+		expect((viela.viewLobby(lobby, signedIn) as LobbyView).ownCoaster).toBe(signedIn.coasterId);
+		viela.choose(lobby, { kind: "use-coaster" }, signedIn, null);
+		expect(lobby.looks.aino!.coasterId).toBe(signedIn.coasterId);
+		viela.choose(lobby, { kind: "set-avatar", gentleman: 2 }, signedIn, null);
+		expect(lobby.looks.aino!.coasterId).toBeUndefined();
+		expect(() => viela.choose(lobby, { kind: "use-coaster" }, { ...signedIn, playing: true }, null)).toThrow();
 	});
 });

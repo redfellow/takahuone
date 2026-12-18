@@ -524,6 +524,15 @@ body { margin: 0; }
 .profile__automatic { font-weight: 700; }
 .profile__portrait-choice[aria-pressed="true"], .profile__portrait-choice:hover { border-color: var(--front-brass); }
 .profile__portrait, .profile__coaster { object-fit: cover; border: 2px solid var(--front-border); border-radius: 50%; }
+.coaster-crop { display: grid; width: min(100%, 16rem); gap: .6rem; justify-items: center; }
+.coaster-crop__frame { position: relative; width: 100%; aspect-ratio: 1; overflow: hidden; border: 3px solid var(--front-brass); border-radius: 50%; background: rgb(0 0 0 / .35); touch-action: none; cursor: grab; user-select: none; }
+.coaster-crop__frame:active { cursor: grabbing; }
+.coaster-crop__frame:focus-visible { outline: 2px solid var(--front-focus); outline-offset: 3px; }
+.coaster-crop__frame[aria-disabled="true"] { cursor: default; opacity: .7; }
+.coaster-crop__image { position: absolute; max-width: none; pointer-events: none; }
+.coaster-crop__zoom { display: grid; width: 100%; gap: .2rem; }
+.coaster-crop__zoom input { width: 100%; min-height: 44px; accent-color: var(--front-brass); }
+.coaster-crop__hint { margin: 0; font-size: .9rem; text-align: center; opacity: .85; }
 .profile__file { position: relative; display: inline-flex; min-height: 44px; align-items: center; color: var(--front-brass); text-decoration: underline; cursor: pointer; }
 .profile__file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
 .profile__file:focus-within { outline: 2px solid var(--front-focus); outline-offset: 3px; }
