@@ -14,7 +14,7 @@ The server SHALL create a room on `POST /api/rooms` with a unique three-word Fin
 - **THEN** the next unused combination is returned
 
 ### Requirement: Open room listing
-New rooms SHALL be open. `GET /api/rooms/open` SHALL list open rooms that have members, most recently active first, each with its game, the host name, seated count, spectator count and whether a match is playing. Only the host SHALL change visibility, and only in the lobby. A private room SHALL still be joinable by its link.
+New rooms SHALL be open. `GET /api/rooms/open` SHALL list open rooms where at least one person is online, most recently active first, each with its game, the host name, seated count, spectator count and whether a match is playing. Only the host SHALL change visibility, and only in the lobby. A room that is private, or that everyone has left without closing, SHALL still be joinable by its link.
 
 #### Scenario: Host makes the lobby private
 - **WHEN** the host sets the room private in the lobby
@@ -23,6 +23,10 @@ New rooms SHALL be open. `GET /api/rooms/open` SHALL list open rooms that have m
 #### Scenario: The list names the game
 - **WHEN** a client asks for the open rooms while a roachlike room is open
 - **THEN** that room's entry names roachlike as its game
+
+#### Scenario: Everyone has gone
+- **WHEN** the last person online at an open table closes the browser, and only computer players or offline members remain
+- **THEN** the room is not listed until a person is online there again
 
 ### Requirement: Joining and seating
 A join SHALL need a room ID and a name of 1–24 Unicode code points after trimming and NFC normalization, and SHALL fail for an unknown room. A new person SHALL be seated automatically when no match is running and fewer than the game's maximum are seated; otherwise they SHALL join as a spectator. The first human joiner SHALL become host.
@@ -56,6 +60,17 @@ Only seated people SHALL ready up. When the game's minimum is met and every seat
 #### Scenario: Unready cancels
 - **WHEN** a seated person unreadies during the countdown
 - **THEN** the countdown is cancelled
+
+### Requirement: Ready button in sight
+In the lobby of every game, the button for readying up and the countdown to the start SHALL stay on screen while the player scrolls the players, characters and other choices, on desktop and on phones.
+
+#### Scenario: Long lobby on a laptop
+- **WHEN** a seated player opens a lobby that is taller than a 1280×720 window
+- **THEN** "Olen valmis" is visible without scrolling
+
+#### Scenario: Countdown at the top of the page
+- **WHEN** the countdown starts while a phone player is at the top of the lobby
+- **THEN** the countdown is visible without scrolling
 
 ### Requirement: Lobby management
 A member SHALL be able to leave in a lobby or after a match ends. During a running match only spectators SHALL be able to leave. When the host leaves, the host role SHALL pass to the next remaining human, or to the next human to join if none remain. Disconnecting alone SHALL NOT transfer the host role. The host SHALL be able to remove another lobby member, whose connection SHALL be closed. The host SHALL be able to close the lobby when no match is running. Closing, or the last member leaving, SHALL delete the room and close affected connections.

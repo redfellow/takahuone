@@ -551,7 +551,9 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	}
 	app.get("/api/health", async function () { return { ok: true }; });
 	app.get("/api/rooms/open", async function (): Promise<OpenRoomView[]> {
-		return [...rooms.values()].filter(room => room.open && room.members.length > 0).sort((a, b) => b.lastActivityAt - a.lastActivityAt).map(function (room) {
+		// A table everyone has left without closing it stays for them to return to, but nobody is there to join.
+		const attended = (room: Room): boolean => room.members.some(member => !member.computer && online(member.id));
+		return [...rooms.values()].filter(room => room.open && attended(room)).sort((a, b) => b.lastActivityAt - a.lastActivityAt).map(function (room) {
 			return { id: room.id, gameId: room.gameId, hostName: room.members.find(member => member.id === room.hostId)?.name ?? "Tuntematon", seatedCount: room.seated.length, spectatorCount: room.members.length - room.seated.length, playing: running(room) };
 		});
 	});

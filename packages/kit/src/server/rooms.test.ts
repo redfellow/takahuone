@@ -118,6 +118,22 @@ describe("games in rooms", function () {
 			{ id: coinRoom, gameId: coins.id, hostName: "Pekka", seatedCount: 1, spectatorCount: 0, playing: false }
 		]);
 	});
+	it("lists a table only while a person is there, and again when one returns", async function () {
+		const { runtime, url } = await start([robots]);
+		async function listed(): Promise<string[]> {
+			return (await runtime.app.inject({ method: "GET", url: "/api/rooms/open" })).json<OpenRoomView[]>().map(room => room.id);
+		}
+		const roomId = await createRoom(runtime, robots.id);
+		const host = await connect(url, roomId, "Aino");
+		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: true });
+		expect(await listed()).toEqual([roomId]);
+		host.socket.disconnect();
+		await expect.poll(listed).toEqual([]);
+		// The link still opens the table, and a person at it brings it back to the list.
+		expect((await runtime.app.inject({ method: "GET", url: `/api/rooms/${roomId}` })).statusCode).toBe(200);
+		await connect(url, roomId, "Pekka");
+		expect(await listed()).toEqual([roomId]);
+	});
 	it("gives invite visitors only the game's public appearance even during a match", async function () {
 		const dressedCards: typeof cards = { ...cards, publicAppearance: lobby => ({ tablecloth: lobby.stake > 1 ? "green" : "blue" }) };
 		const { runtime, url } = await start([dressedCards, coins]);
