@@ -8,6 +8,7 @@ interface Deeds { tally?: Partial<Tally>; gold?: Gold[][]; lost?: number[] }
 /** An ended match in which each seat did what is given. */
 function ended(deeds: readonly Deeds[], winners: readonly string[] = ["s0"]): Match {
 	const match = createMatch("m", deeds.map((_, index) => ({ id: `p${index}`, name: `P${index}` })), () => 0, 0);
+	match.seats.sort((one, other) => one.id.localeCompare(other.id));
 	deeds.forEach(function (deed, index) {
 		const seat = match.seats[index]!;
 		seat.tally = { ...EMPTY_TALLY, ...deed.tally };

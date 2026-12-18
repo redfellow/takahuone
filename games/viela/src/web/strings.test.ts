@@ -13,6 +13,10 @@ describe("Finnish copy", function () {
 		expect(FI.table.logDrank(["Plevna", "Telakka", "Ruma"])).toBe("joi kuppiloissa Plevna, Telakka ja Ruma");
 		expect(FI.table.logClaimed(["Ruma"])).toBe("uusi kantapaikka Ruma");
 	});
+	it("tells where a taxi banked one round less", function () {
+		expect(FI.table.slipped(["Plevna"])).toBe("paikka varattu, kierros alaspäin: Plevna");
+		expect(FI.table.slipped(["Plevna", "Ruma"])).toBe("paikka varattu, kierros alaspäin: Plevna ja Ruma");
+	});
 	it("has a flavour line for every server flavour index", function () {
 		expect(FI.flavour).toHaveLength(FLAVOUR_COUNT);
 	});

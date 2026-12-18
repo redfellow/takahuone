@@ -87,14 +87,15 @@ test("two players pass out, take a taxi to a regular pub and crown a Kapakkakuni
 		await rollWith(request, first, roomId, [5, 6, 5, 6], "Vielä yhdet!");
 		await expect(first.locator(".options--armed")).toBeVisible();
 		// 5+6 with 5+6 comes up twice, so the move has two boxes.
-		await first.getByRole("button", { name: /^11:/ }).first().click();
+		const viewers = [host.page, guest.page, watcher.page];
+		// Bottle caps burst over every viewer's table for a moment, so the watch for them starts before the click.
+		const caps = viewers.map(page => expect(page.locator(".caps .cap")).toHaveCount(20, { timeout: 15000 }));
+		await Promise.all([...caps, first.getByRole("button", { name: /^11:/ }).first().click()]);
 		await expect(first.locator(".outcome--king")).toBeVisible();
 		await expect(first.getByRole("button", { name: "Taksi!", exact: true })).toHaveCount(0);
 		await expect(first.getByRole("button", { name: "Vielä yhdet!" })).toHaveCount(0);
 		const winnerName = first === host.page ? "Aino" : "Benjamin";
-		const viewers = [host.page, guest.page, watcher.page];
-		// Bottle caps burst over every viewer's table and the spotlight finds the winner's panel.
-		await Promise.all(viewers.map(page => expect(page.locator(".caps .cap")).toHaveCount(20)));
+		// The spotlight finds the winner's panel.
 		for (const page of viewers) {
 			await expect(page.locator(".turn-controls")).toContainText(`${winnerName} on Kapakkakuningas!`);
 			await expect(page.locator(".outcome--king")).toBeVisible();

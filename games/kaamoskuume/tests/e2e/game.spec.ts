@@ -198,11 +198,23 @@ test("the wolves come when the torches run out, and the caught players bury thei
 		const dialog = page.getByRole("dialog");
 		await expect(dialog).toContainText("Retki 1 on ohi");
 		await expect(dialog.getByText(/^Sudet veivät:/)).toHaveCount(2);
+		await expect(dialog.locator(".prospector--caught")).toHaveCount(2);
 		await expect(dialog.getByRole("heading")).toHaveClass(/results__title--lost/);
 		await dialog.getByRole("button", { name: "Jatketaan" }).click();
 		await expect(page.locator(".camp__expedition")).toHaveText("Retki 2/3");
 		await expect(page.getByRole("meter", { name: "Soihtuja" })).toHaveAttribute("aria-valuenow", "25");
 		await expect(page.getByRole("listitem", { name: /kätkö, 3 kultaa/ }).first()).toBeVisible();
+		// Back at the cabin both are crossed out, on the trail and on their cards.
+		await expect(page.locator(".trail .prospector--caught")).toHaveCount(2);
+		await expect(page.locator(".digger .prospector--caught")).toHaveCount(2);
+		await expect(page.locator(".digger").getByText("Sudet yllättivät")).toHaveCount(2);
+	}
+	// The one who leaves for the next expedition is crossed out no more.
+	const leaving = await activeOf(pages);
+	await leaving.locator(".turn--mine .button--primary:enabled").first().click();
+	for (const page of pages) {
+		await expect(page.locator(".trail .prospector--caught")).toHaveCount(1);
+		await expect(page.locator(".digger .prospector--caught")).toHaveCount(1);
 	}
 });
 

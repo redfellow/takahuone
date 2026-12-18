@@ -1,13 +1,15 @@
 import type { ReactElement } from "react";
 import { Modal } from "@takahuone/kit/web";
 import type { PlayerLook } from "../protocol";
-import type { ExpeditionResult } from "../rules/index";
+import type { ExpeditionResult, SeatResult } from "../rules/index";
 import type { PublicMatch, PublicSeat } from "../rules/view";
 import { Nugget } from "./Nugget";
 import { Prospector } from "./Prospector";
 import { FI } from "./strings.fi";
 
 function points(result: ExpeditionResult["seats"][number] | undefined): number { return result?.gold.reduce((sum, gold) => sum + gold.value, 0) ?? 0; }
+function wasCaught(entry: SeatResult): boolean { return entry.caught ?? entry.lost > 0; }
+function caughtText(entry: SeatResult): string { return entry.lost > 0 ? FI.results.lost(entry.lost) : FI.table.caught; }
 
 /** What an ended expedition brought: the values are seen here for the first time. */
 export function ExpeditionResults({ result, seats, lookOf, close }: { result: ExpeditionResult; seats: readonly PublicSeat[]; lookOf: (seat: PublicSeat) => PlayerLook; close: () => void }): ReactElement {
@@ -17,11 +19,11 @@ export function ExpeditionResults({ result, seats, lookOf, close }: { result: Ex
 		<ul className="results__list">{result.seats.map(function (entry) {
 			const seat = seats.find(candidate => candidate.id === entry.seatId)!;
 			return <li key={entry.seatId} className="results__row">
-				<Prospector look={lookOf(seat)} />
+				<Prospector look={lookOf(seat)} caught={wasCaught(entry)} />
 				<div className="results__haul"><strong>{seat.name}</strong>
 					{entry.gold.length > 0 && <span className="results__gold">{entry.gold.map((gold, index) => <Nugget key={index} levels={[gold.level]} value={gold.value} />)}</span>}
-					{entry.gold.length === 0 && entry.lost === 0 && <small>{FI.results.nothing}</small>}
-					{entry.lost > 0 && <small className="results__lost">{FI.results.lost(entry.lost)}</small>}
+					{entry.gold.length === 0 && !wasCaught(entry) && <small>{FI.results.nothing}</small>}
+					{wasCaught(entry) && <small className="results__lost">{caughtText(entry)}</small>}
 				</div>
 				<strong className="results__points">{FI.results.points(points(entry))}</strong>
 			</li>;
@@ -48,7 +50,7 @@ export function FinalStandings({ match, lookOf, host, busy, rematch, lobby }: Fi
 					return <td key={result.expedition}><div className="standings__entry">
 						<strong>{points(entry)}</strong>
 						{entry && entry.gold.length > 0 && <span className="standings__gold">{entry.gold.map((gold, index) => <Nugget key={index} levels={[gold.level]} value={gold.value} />)}</span>}
-						{entry && entry.lost > 0 && <small title={FI.results.lost(entry.lost)} aria-label={FI.results.lost(entry.lost)}>🐺 −{entry.lost}</small>}
+						{entry && wasCaught(entry) && <small title={caughtText(entry)} aria-label={caughtText(entry)}>🐺{entry.lost > 0 && ` −${entry.lost}`}</small>}
 					</div></td>;
 				})}
 				<td className="standings__total">{seat.score}</td>

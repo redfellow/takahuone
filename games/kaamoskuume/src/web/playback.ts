@@ -54,7 +54,7 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 	const playing = useRef(false);
 	/** Whose burial order the table waits for, as last shown. */
 	const burying = useRef(match.turn.phase === "bury" ? match.turn.seatId : null);
-	/** Where everyone is after the events played so far. */
+	/** Where everyone is after the events played so far, in the order of the shown state: the next state may already have the order of a new expedition. */
 	const whereabouts = useRef(placesIn(match));
 	const alive = useRef(true);
 	const settings = useRef({ reduced, mySeatId });
@@ -79,7 +79,7 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 				change({ roll: { dice: event.dice, rolling: false, key: event.number } });
 				await wait(READ_MS);
 				if (still()) { return; }
-				const slot = next.seats.findIndex(seat => seat.id === event.seatId);
+				const slot = [...whereabouts.current.keys()].indexOf(event.seatId);
 				let before = event.from;
 				for (const place of event.path) {
 					change({ walker: { seatId: event.seatId, place } });

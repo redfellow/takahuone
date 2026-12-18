@@ -514,7 +514,7 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 			requireCondition(room.waitingSeatId === null, "Odotetaan korvaavaa pelaajaa.");
 			const active = game.activeSeat(match);
 			requireCondition(!memberOnline(room, active.personId) || now() - game.lastActionAt(match) > SKIP_AFTER_MS, "Vuoron voi ohittaa vasta, kun pelaaja on ollut minuutin toimettomana.");
-			advance(room, game.skipTurn(match, now()));
+			advance(room, game.skipTurn(match, roomRandom(room.id), now()));
 			return;
 		}
 		requireCondition(isHost, "Vain isäntä voi poistaa pelaajan.");

@@ -7,9 +7,9 @@ const ROUNDS_TALL = 13;
 const MIN_ROUND = 16;
 const MAX_ROUND = 64;
 
-/** The rounds' height that makes the board and turn controls end at the bottom of the window. */
-export function fittedRound(current: number, slack: number): number {
-	return Math.max(MIN_ROUND, Math.min(MAX_ROUND, Math.floor(current + slack / ROUNDS_TALL)));
+/** The rounds' height, in multiples of `step`, that makes the board and turn controls end at the bottom of the window. */
+export function fittedRound(current: number, slack: number, step = 1): number {
+	return Math.max(MIN_ROUND, Math.min(MAX_ROUND, Math.floor((current + slack / ROUNDS_TALL) / step) * step));
 }
 
 function fit(table: HTMLElement, controls: HTMLElement): void {
@@ -23,13 +23,15 @@ function fit(table: HTMLElement, controls: HTMLElement): void {
 	const round = table.querySelector(".pub__round");
 	if (!round) { return; }
 	const zoom = zoomOf(table);
+	// A zoomed table has no whole pixels to keep, and whole steps would leave a wider gap under it.
+	const step = zoom > 1 ? 0.5 : 1;
 	for (let pass = 0; pass < 2; pass++) {
 		const current = round.getBoundingClientRect().height / zoom;
 		const footer = document.querySelector(".app__footer")?.getBoundingClientRect().height ?? 0;
 		const padding = Number.parseFloat(getComputedStyle(table).paddingBottom) || 0;
 		const slack = innerHeight - (controls.getBoundingClientRect().bottom + scrollY + padding * zoom + footer);
-		const next = fittedRound(current, slack / zoom);
-		if (Math.abs(next - current) < 1) { return; }
+		const next = fittedRound(current, slack / zoom, step);
+		if (Math.abs(next - current) < step) { return; }
 		table.style.setProperty("--round-height", `${next}px`);
 	}
 }

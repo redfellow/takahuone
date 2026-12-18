@@ -1,6 +1,7 @@
 /** Web Animations for the board: pint hops and the passing-out spill. */
 
 import { zoomOf } from "@takahuone/kit/web";
+import type { Slip } from "../../rules/index";
 
 /** How long the pints of a passed-out turn take to fall; the Sammuit! pop-up waits for them. */
 export const SPILL_MS = 1150;
@@ -138,6 +139,28 @@ export function flyOffCoasters(board: HTMLElement, delay: number): Animation[] {
 			{ translate: "0 0", rotate: "0deg", scale: "1", opacity: 1 },
 			{ translate: `${side * (60 + index * 14)}px -140px`, rotate: `${side * 560}deg`, scale: "1.6", opacity: 0 }
 		], { duration: FLY_OFF_MS, delay: delay + index * 60, easing: "cubic-bezier(0.3, 0, 0.6, 1)", fill: "both" });
+	});
+}
+
+/** How long a new coaster takes to bounce off a taken round, and when in that time it hits the round below. */
+export const SLIP_MS = 620;
+export const SLIP_HIT_MS = 340;
+/** Bounces the seat's new coasters off the taken rounds and lets them fall to the rounds below. A pint that slipped off the first round left no coaster to move. */
+export function slipCoasters(board: HTMLElement, seatId: string, slips: readonly Slip[], delay: number): Animation[] {
+	return slips.flatMap(function ({ pub, from }) {
+		const lane = board.querySelector(`.pub--${pub} .pub__rounds`);
+		const coaster = lane?.querySelector<HTMLElement>(`.coaster[data-seat="${seatId}"]`);
+		const old = lane?.querySelector(`[data-round="${from}"]`);
+		if (!coaster || !old) { return []; }
+		const height = (coaster.parentElement!.getBoundingClientRect().top - old.getBoundingClientRect().top) / zoomOf(coaster);
+		// The individual translate property keeps the coaster's own pile offset in its transform.
+		return [coaster.animate([
+			{ offset: 0, translate: `0 ${-height}px`, rotate: "0deg", easing: "ease-out" },
+			{ offset: 0.25, translate: `0 ${-height - 10}px`, rotate: "-14deg", easing: "ease-in" },
+			{ offset: SLIP_HIT_MS / SLIP_MS, translate: "0 0", rotate: "8deg", easing: "ease-out" },
+			{ offset: 0.75, translate: "0 -5px", rotate: "-3deg", easing: "ease-in" },
+			{ offset: 1, translate: "0 0", rotate: "0deg" }
+		], { duration: SLIP_MS, delay, fill: "backwards" })];
 	});
 }
 

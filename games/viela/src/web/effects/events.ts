@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef } from "react";
-import { passOutChance, ROUNDS, roundsRisen, type Match, type Pints, type TurnLogEntry } from "../../rules/index";
+import { passOutChance, ROUNDS, roundsRisen, type Match, type Pints, type Slip, type TurnLogEntry } from "../../rules/index";
 
 /** A rival's coaster that a claimed pub sweeps off the board. */
 export interface RivalCoaster { seatId: string; round: number }
@@ -10,6 +10,7 @@ export type TableEvent =
 	| { type: "roll"; seatId: string; dice: readonly number[]; risk: number; again: boolean; passedOut: boolean }
 	| { type: "move"; seatId: string; steps: Readonly<Record<number, number>>; lastCall: readonly number[] }
 	| { type: "taxi"; seatId: string; pints: Pints }
+	| { type: "slip"; seatId: string; slips: readonly Slip[] }
 	| { type: "passOut"; seatId: string; pints: Pints; entry: TurnLogEntry }
 	| { type: "claim"; seatId: string; pub: number; rivals: readonly RivalCoaster[] }
 	| { type: "crown"; seatId: string }
@@ -46,6 +47,7 @@ function endedTurnEvents(previous: Match, next: Match, entry: TurnLogEntry): Tab
 	}
 	else if (entry.end === "taxi" || entry.end === "won") {
 		events.push({ type: "taxi", seatId, pints });
+		if (entry.slipped?.length) { events.push({ type: "slip", seatId, slips: entry.slipped }); }
 		for (const pub of entry.claimed) { events.push({ type: "claim", seatId, pub, rivals: rivalsIn(previous, pub, seatId) }); }
 		if (entry.end === "won") { events.push({ type: "crown", seatId }); }
 	}

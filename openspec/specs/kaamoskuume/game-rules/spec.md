@@ -152,12 +152,20 @@ After the lost gold is laid, every empty pit SHALL be removed and the remaining 
 - **WHEN** an expedition ends with five empty pits on the trail
 - **THEN** the next expedition's trail has no gaps and keeps the order of the gold that was left
 
-### Requirement: Who starts the next expedition
-The player who was left farthest from the cabin SHALL start the next expedition. If everyone came back, the last to return SHALL start.
+### Requirement: The turn order is drawn for each expedition
+At the start of every expedition the server SHALL draw a new random turn order. A player who has not started an expedition of the match yet SHALL start before anyone starts a second one, and nobody SHALL start two expeditions in a row. The table SHALL list the players in the turn order, the starter first.
 
-#### Scenario: Someone was left outside
-- **WHEN** two players are caught outside and one came back last of the rest
-- **THEN** the caught player who was farther from the cabin starts
+#### Scenario: Three players
+- **WHEN** a match of three players is played to its end
+- **THEN** each of them has started one expedition
+
+#### Scenario: Two players
+- **WHEN** a match of two players is played to its end
+- **THEN** the starter changes for every expedition
+
+#### Scenario: The player list
+- **WHEN** a new expedition starts
+- **THEN** the player in turn is first on the list, whatever the order of the lobby was
 
 ### Requirement: Winning
 After the last expedition, the player with the highest total value of gold brought to the cabin SHALL win. A tie SHALL go to the tied player with the most level 4 gold pieces, then level 3, level 2 and level 1. Players still tied SHALL share the win.

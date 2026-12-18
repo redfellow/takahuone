@@ -1,9 +1,9 @@
 import { CoasterImage } from "@takahuone/kit/web";
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 import { animate } from "motion";
-import { PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, taxiBlocked, type GameAction, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type TurnLogEntry } from "../rules/index";
+import { lapOf, PINTS_PER_TURN, PUBS, ROUNDS, modeOf, pairingChoices, pairings, previewMove, roundsRisen, startsLap, taxiSlips, type GameAction, type Match, type Option, type PairBlock, type PairingChoice, type Pints, type Seat, type Slip, type TurnLogEntry } from "../rules/index";
 import { drinkOf, GENTLEMEN, PLAYER_COLOURS, SKIP_AFTER_MS, type LobbyChoice, type LobbyView, type PlayerLook } from "../protocol";
-import { Tutorial, zoomOf, type TableProps } from "@takahuone/kit/web";
+import { TurnCall, Tutorial, zoomOf, type TableProps } from "@takahuone/kit/web";
 import { DrinkGlass } from "./DrinkGlass";
 import { drinkVariables } from "./drinks";
 import { LESSONS } from "./lessons";
@@ -11,7 +11,7 @@ import { FI } from "./strings.fi";
 import { asset } from "./assets";
 import { Coaster } from "./Coaster";
 import { grimeStyle } from "./grime";
-import { animatePint, burstCaps, dropShutter, flipDuration, flipPints, FLY_OFF_MS, flyOffCoasters, motionReduced, PINT_HOP_MS, ringBell, SPILL_MS, spillPint, sweepTaxi } from "./effects/motion";
+import { animatePint, burstCaps, dropShutter, flipDuration, flipPints, FLY_OFF_MS, flyOffCoasters, motionReduced, PINT_HOP_MS, ringBell, SLIP_HIT_MS, slipCoasters, SPILL_MS, spillPint, sweepTaxi } from "./effects/motion";
 import { useTableEvents, type RivalCoaster, type TableEvent } from "./effects/events";
 import { diceStage } from "./effects/dice-gl";
 import { DiceTray, flyDice, FLY_MS, READ_MS, RISKY_CHANCE, throwTimings, type Thrown } from "./effects/dice";
@@ -43,6 +43,7 @@ export function optionPairs(dice: readonly number[], option: Option): OptionPair
 	});
 }
 function pubName(pub: number): string { return FI.pubs[pub] ?? String(pub); }
+function slippedText(slips: readonly Slip[]): string { return FI.table.slipped(slips.map(slip => pubName(slip.pub))); }
 
 const TURN_END_VERBS = {
 	"taxi": FI.table.logTaxi, "passed-out": FI.table.logPassedOut, "skipped": FI.table.logSkipped,
@@ -123,8 +124,11 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	}, [turn.lastActionAt, serverOffset]);
 	const mySeat = game.seats.find(seat => seat.personId === room.me && !seat.removed);
 	const myTurn = running && !asleep && mySeat?.id === active.id;
-	// In Tukos the player must roll on while a pint shares a round with a rival's coaster.
-	const blocked = myTurn && turn.phase === "decide" && taxiBlocked(game);
+	/** Everyone who follows the match right now without a seat in it. */
+	const spectators = room.members.filter(member => member.online && !game.seats.some(seat => seat.personId === member.id && !seat.removed));
+	// A player who is passing out is still on the lap their turn belonged to.
+	const lap = lapOf(game) - (asleep && asleep !== turn.seatId && startsLap(game, asleep, turn.seatId) ? 1 : 0);
+	const taxiWouldSlip = myTurn && turn.phase === "decide" && taxiSlips(game).length > 0;
 	const latestRoll = turn.rolls.findLast(roll => roll.chosen?.length);
 	const latestChoice = latestRoll?.chosen;
 	const confirmed = running && turn.phase === "decide" && latestChoice?.length
@@ -238,6 +242,17 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		setFlip({ seatId: event.seatId, pints: event.pints });
 		later(flipEnds.current + 120, () => setFlip(null));
 	}
+	/** The new coasters bounce off the taken rounds to the ones below, or fly off the pub from its first round. */
+	function slip({ seatId, slips }: Extract<TableEvent, { type: "slip" }>, motion: boolean): void {
+		const delay = flipEnds.current;
+		tableAudio.play("clink", delay + (motion ? SLIP_HIT_MS : 0));
+		if (!motion) { return; }
+		slipCoasters(board.current!, seatId, slips, delay);
+		const gone = slips.filter(({ from }) => from === 1);
+		if (!gone.length) { return; }
+		setFlying(current => [...current, ...gone.map(({ pub, from }) => ({ pub, rivals: [{ seatId, round: from }], delay }))]);
+		later(delay + 900, () => setFlying(current => current.filter(entry => !gone.some(({ pub }) => pub === entry.pub))));
+	}
 	function claim(event: Extract<TableEvent, { type: "claim" }>, motion: boolean): void {
 		const delay = flipEnds.current;
 		const shutter = delay + (motion && event.rivals.length ? FLY_OFF_MS : 0);
@@ -263,12 +278,11 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		}
 		if (!motion) { return; }
 		// The new player's coaster slides from their panel into the turn panel.
-		const target = controls.current?.querySelector<HTMLElement>(":scope > .coaster");
+		const target = Array.from(controls.current?.querySelectorAll<HTMLElement>(":scope > .coaster, .turn-controls__live .turn-controls__coaster") ?? []).find(coaster => coaster.offsetWidth > 0);
 		const source = table.current?.querySelector<HTMLElement>(".player-panel--active > .coaster");
 		if (!target || !source) { return; }
 		const from = source.getBoundingClientRect();
 		const to = target.getBoundingClientRect();
-		if (!to.width) { return; }
 		// The boxes are measured on the screen, but the coaster moves inside a table that big screens zoom.
 		const zoom = zoomOf(target);
 		animate(target, {
@@ -285,6 +299,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		else if (event.type === "move") { movePints(event, motion); }
 		else if (event.type === "passOut") { passOut(event, motion); }
 		else if (event.type === "taxi") { bank(event, motion); }
+		else if (event.type === "slip") { slip(event, motion); }
 		else if (event.type === "claim") { claim(event, motion); }
 		else if (event.type === "crown") { crown(event, motion); }
 		else if (event.type === "turnStart") { startTurn(event, motion); }
@@ -413,6 +428,11 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		<section ref={board} className="board" aria-label="Kapakkakierros" style={drinkVariables(spilledDrink)}>
 			{thrown && <DiceTray key={thrown.key} thrown={thrown} leaving={trayLeaving} />}
 			<div className="board__light" aria-hidden="true"><div className="board__sweep" /></div>
+			{/* On phones the spectators' list is below the screen, so their coasters also lie on the empty corner of the bar top. */}
+			{spectators.length > 0 && <div className="board__spectators" aria-hidden="true">
+				<span>{FI.table.spectators(spectators.length)}</span>
+				<span className="board__spectator-pile">{spectators.slice(0, SPECTATORS_ON_BOARD).map(member => <Coaster key={member.id} look={room.lobby.looks[member.id]!} size="small" decorative />)}</span>
+			</div>}
 			{PUBS.map(function (pub) {
 				const pubState = game.pubs[pub]!;
 				const regular = pubState.regularOf ? game.seats.find(seat => seat.id === pubState.regularOf) : undefined;
@@ -424,7 +444,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 				const lit = running && turn.pints[pub] !== undefined;
 				// With all pints in play, the dice can no longer reach the other open lanes.
 				const outOfReach = running && !lit && !regular && Object.keys(turn.pints).length >= PINTS_PER_TURN;
-				const flyingOff = flying.find(entry => entry.pub === pub);
+				const flyingOff = flying.filter(entry => entry.pub === pub).flatMap(entry => entry.rivals);
 				// Beer fills the lane up to the active pint; spilled pints keep theirs until the dice have settled.
 				const beer = turn.pints[pub] ?? (spill && thrown ? spill.pints[pub] : undefined) ?? 0;
 				return <div key={pub} className={`pub pub--${pub}${regular ? " pub--regular" : ""}${previewed ? " pub--preview" : ""}${lit ? " pub--lit" : ""}${outOfReach ? " pub--out-of-reach" : ""}`} style={regular ? { "--player-colour": PLAYER_COLOURS[lookOf(regular).colour] } as React.CSSProperties : undefined}>
@@ -450,7 +470,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 								{landing ? <span className="pub__landing" aria-hidden="true" /> : null}
 								{round === height && <span className="pub__bell" aria-hidden="true" />}
 								{coasters.map((seat, index) => <Coaster key={seat.id} look={lookOf(seat)} size="small" label={seat.name} pile={[index, coasters.length]} seat={seat.id} />)}
-								{flyingOff?.rivals.filter(rival => rival.round === round).map(function (rival) {
+								{flyingOff.filter(rival => rival.round === round).map(function (rival) {
 									const look = lookOfId(rival.seatId);
 									return look && <Coaster key={rival.seatId} className="coaster--flying" look={look} size="small" decorative />;
 								})}
@@ -469,16 +489,17 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 			})}
 		</section>
 
-		<section ref={controls} className="turn-controls" aria-live="polite">
+		<section ref={controls} className="turn-controls" aria-live="polite" style={{ "--player-colour": PLAYER_COLOURS[lookOf(active).colour] } as React.CSSProperties}>
 			{running && <Coaster key={active.id} look={lookOf(active)} size="large" decorative />}
 			<div className="turn-controls__body">
-				{running && <TurnSizer blocking={modeOf(game) === "blocking"} />}
+				{running && <TurnSizer slipping={modeOf(game) === "blocking"} />}
 				<div className="turn-controls__live">
-					<div className="turn-controls__status">
-						{running ? <strong>{active.id === mySeat?.id ? FI.table.yourTurn : FI.table.turnOf(active.name)}</strong> : <strong>{winner ? FI.table.kingIs(winner.name) : FI.table.noKing}</strong>}
-						{awaitsRoll && <span>{FI.table.firstRoll}</span>}
-						{running && !myTurn && !asleep && <span>{turn.phase === "roll" ? FI.table.waitingRoll : turn.phase === "choose" ? FI.table.waitingChoice : FI.table.waitingDecision}</span>}
-					</div>
+					{running ? <div key={active.id} className="turn-controls__status turn-controls__status--turn">
+						<Coaster className="turn-controls__coaster" look={lookOf(active)} decorative />
+						<strong>{active.id === mySeat?.id ? FI.table.yourTurn : FI.table.turnOf(active.name)}</strong>
+						{!asleep && <span className="turn-controls__phase">{FI.table[myTurn ? "myPhase" : "theirPhase"][turn.phase]}</span>}
+						<span className="turn-controls__lap"><span>{FI.table.lap}</span> <b>{lap}</b></span>
+					</div> : <div className="turn-controls__status"><strong>{winner ? FI.table.kingIs(winner.name) : FI.table.noKing}</strong></div>}
 					{/* The primary action, whether the options or Vielä yhdet, always appears in the same place. */}
 					<div className="turn-controls__actions">
 						{running && !asleep && turn.phase === "choose" && <div className={`options${rolling ? " options--rolling" : ""}${throwing ? " options--throwing" : ""}${armed && !throwing ? " options--armed" : ""}`} role="group" aria-label={FI.table.chooseOption}>
@@ -491,7 +512,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 						</div>}
 						{myTurn && turn.phase === "decide" && <div className="turn-controls__decide">
 							<button className="button button--primary button--large" disabled={busy} onClick={() => play({ type: "roll" })}>{FI.table.again}</button>
-							<button className="button button--large button--taxi" disabled={busy || blocked} aria-describedby={blocked ? "taxi-blocked" : undefined} onClick={() => play({ type: "taxi" })}>{FI.table.taxi}</button>
+							<button className="button button--large button--taxi" disabled={busy} aria-describedby={taxiWouldSlip ? "taxi-slips" : undefined} onClick={() => play({ type: "taxi" })}>{FI.table.taxi}</button>
 						</div>}
 						{lastDice && !thrown && !(running && !asleep && turn.phase === "choose" && turn.dice) && <div className={`dice${rolling ? " dice--rolling" : ""}`} aria-label={`Nopat ${lastDice.join(", ")}`}>{lastDice.map((die, index) => <span key={index} className={`die die--${die}`}>{DIE_FACES[die]}</span>)}</div>}
 						{canSkip && <button className="button button--quiet button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.skipConfirm(active.name), function () { void command({ kind: "skip-turn" }); }); }}>{FI.table.skip}</button>}
@@ -504,18 +525,23 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 					{touchChoice !== null && option ? <button ref={confirmChoice} type="button" className="button button--primary options__confirm"
 						disabled={!armed || throwing || busy} onClick={() => play({ type: "choose", option: touchChoice })}>
 						{FI.table.confirmPairing}
-					</button> : blocked ? <p id="taxi-blocked" className="turn-controls__result turn-controls__result--blocked" role="status">{FI.table.taxiBlocked}</p>
+					</button> : taxiWouldSlip ? <p id="taxi-slips" className="turn-controls__result turn-controls__result--slip" role="status">{FI.table.taxiSlips}</p>
 						: result && <p className="turn-controls__result">{result}</p>}
 				</div>
 			</div>
 		</section>
 
 		<aside className="players">
-			{game.seats.map(seat => <div key={seat.id} className={`player-panel${seat.id === active.id && running ? " player-panel--active" : ""}${seat.removed ? " player-panel--removed" : ""}${seat.id === game.winnerSeatId ? " player-panel--winner" : ""}${seat.id === crowned && !running ? " player-panel--spotlight" : ""}`}>
+			{game.seats.map(seat => <div key={seat.id} className={`player-panel${seat.id === active.id && running ? " player-panel--active" : ""}${seat.removed ? " player-panel--removed" : ""}${seat.id === game.winnerSeatId ? " player-panel--winner" : ""}${seat.id === crowned && !running ? " player-panel--spotlight" : ""}`} style={{ "--player-colour": PLAYER_COLOURS[lookOf(seat).colour] } as React.CSSProperties}>
+				{seat.id === active.id && running && <span className="player-panel__turn">{FI.table.inTurn}</span>}
 				<Coaster look={lookOf(seat)} />
 				<span className="player-panel__text"><strong>{seat.name}</strong><small>{FI.table.regulars(regularCount(seat))}{!online(seat) && !seat.removed ? ` · ${FI.table.offline}` : ""}</small></span>
 				{host && running && !seat.removed && !online(seat) && <button className="button button--danger button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); }}>{FI.table.remove}</button>}
 			</div>)}
+			{spectators.length > 0 && <section className="spectators" aria-labelledby="spectators-title">
+				<h2 id="spectators-title">{FI.table.spectators(spectators.length)}</h2>
+				<ul>{spectators.map(member => <li key={member.id}><Coaster look={room.lobby.looks[member.id]!} size="small" decorative /><span>{member.name}{member.id === room.me ? FI.table.self : ""}</span></li>)}</ul>
+			</section>}
 			<section className="log"><h2>{FI.table.log}</h2><ol>{log.slice(-8).reverse().map((entry, index) => <li key={log.length - index}><LogLine entry={entry} /></li>)}</ol></section>
 		</aside>
 		{recap && <NightRecap game={game} lookOf={lookOf} recap={recap} />}
@@ -524,10 +550,13 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		{caps && <div className="caps" aria-hidden="true">{Array.from({ length: 20 }, (_, index) => <span key={index} className={`cap cap--${index % 4}`} />)}</div>}
 		{tutorial && running && mySeat && <Tutorial lessons={LESSONS} context={{ match: game, seat: mySeat, mine: myTurn && !throwing, calm: !asleep }} moment={myTurn ? `${game.log.length}-${turn.phase}-${turn.rolls.length}` : ""} matchId={game.id} stop={stopTutorial} />}
 		{outcome && <Outcome entry={outcome} mine={outcome.seatId === mySeat?.id} look={lookOfId(outcome.seatId)} />}
+		<TurnCall mine={myTurn} ring={function (reminder) { if (reminder) { tableAudio.play("turn"); } }} />
 	</main>;
 }
 
 const OPTIONS_ARM_MS = 350;
+/** How many spectators' coasters fit the corner of a phone's board; the number beside them counts everyone. */
+const SPECTATORS_ON_BOARD = 5;
 /** How long a new turn is shown before its first dice are thrown, and how soon a roll that failed is tried again. */
 const FIRST_ROLL_MS = 1400;
 const RETRY_MS = 800;
@@ -562,10 +591,12 @@ function PairingBox({ dice, choice, pick }: { dice: readonly number[]; choice: P
 			{choice.moves.map(function (move, index) {
 				const props = pick(move);
 				const { preview, ...rest } = props ?? { preview: false, disabled: true };
-				return <button key={index} type="button" className={`option__pair option__pick${preview ? " option--preview" : ""}`} {...rest}
-					aria-label={`${FI.table.option(move)}: ${names(move)}`}><PairContent pair={pairs[index]!} block={null} /></button>;
+				return <Fragment key={index}>
+					{index > 0 && <span className="option__or" aria-hidden="true">{FI.table.or}</span>}
+					<button type="button" className={`option__pair option__pick${preview ? " option--preview" : ""}`} {...rest}
+						aria-label={`${FI.table.option(move)}: ${names(move)}`}><PairContent pair={pairs[index]!} block={null} /></button>
+				</Fragment>;
 			})}
-			<span className="option__or" aria-hidden="true">{FI.table.or}</span>
 		</div>;
 	}
 	const move = choice.moves[0];
@@ -583,17 +614,18 @@ function PairingBox({ dice, choice, pick }: { dice: readonly number[]; choice: P
 /** An invisible copy of the turn panel's tallest state: three pairings that each offer two picks, labelled with the longest texts.
  * On a touch screen the result line's place is sized for the confirm button that replaces it when an option is tapped.
  * It shares the live content's grid cell, so the panel, and with it the board, keeps one height through the turn. */
-function TurnSizer({ blocking }: { blocking: boolean }): ReactElement {
+function TurnSizer({ slipping }: { slipping: boolean }): ReactElement {
 	const labels = [pubName(4), FI.table.pairBlocks["no-pint"]];
 	return <div className="turn-controls__sizer" aria-hidden="true" inert>
-		<div className="turn-controls__sizer-status"><strong>{FI.table.yourTurn}</strong><span>{FI.table.waitingChoice}</span></div>
+		<div className="turn-controls__sizer-status turn-controls__status--turn"><strong>{FI.table.yourTurn}</strong><span className="turn-controls__phase">{FI.table.theirPhase.choose}</span></div>
 		<div className="options">{[0, 1, 2].map(index => <span key={index} className="option option--split">
-			{labels.map(label => <span key={label} className="option__pair option__pick">
-				<span className="die die--6" /><span className="die die--6" /><span className="option__sum">12</span><span className="option__pub">{label}</span>
-			</span>)}
+			{labels.map((label, pick) => <Fragment key={label}>
+				{pick > 0 && <span className="option__or">{FI.table.or}</span>}
+				<span className="option__pair option__pick"><span className="die die--6" /><span className="die die--6" /><span className="option__sum">12</span><span className="option__pub">{label}</span></span>
+			</Fragment>)}
 		</span>)}</div>
-		{/* In Tukos the result line may give the blocked taxi's longer, bolder reason instead. */}
-		<p className={`turn-controls__sizer-result${blocking ? " turn-controls__sizer-result--blocked" : ""}`}>{blocking ? FI.table.taxiBlocked : FI.table.waitingChoice}</p>
+		{/* In Varattu pöytä the result line may tell in a longer, bolder text what a taxi would do. */}
+		<p className={`turn-controls__sizer-result${slipping ? " turn-controls__sizer-result--slip" : ""}`}>{slipping ? FI.table.taxiSlips : FI.table.theirPhase.choose}</p>
 		<span className="button button--primary turn-controls__sizer-confirm">{FI.table.confirmPairing}</span>
 	</div>;
 }
@@ -652,8 +684,9 @@ function LogLine({ entry }: { entry: TurnLogEntry }): ReactElement {
 	const verb = { "taxi": FI.table.logTaxi, "passed-out": FI.table.logPassedOut, "skipped": FI.table.logSkipped, "won": FI.table.logWon, "removed": FI.table.logRemoved }[entry.end];
 	const advanced = [...new Set(entry.rolls.flatMap(roll => roll.chosen ?? []))].map(pubName);
 	const claimed = entry.claimed.length ? ` — ${FI.table.logClaimed(entry.claimed.map(pubName))}` : "";
-	if (entry.end === "taxi" && advanced.length) { return <><strong>{entry.name}</strong> {FI.table.logDrank(advanced, logVariant(entry))}{claimed}</>; }
-	return <><strong>{entry.name}</strong> {verb}{claimed}{advanced.length > 0 && <small> ({advanced.join(", ")})</small>}</>;
+	const slipped = entry.slipped && ` — ${slippedText(entry.slipped)}`;
+	if (entry.end === "taxi" && advanced.length) { return <><strong>{entry.name}</strong> {FI.table.logDrank(advanced, logVariant(entry))}{claimed}{slipped}</>; }
+	return <><strong>{entry.name}</strong> {verb}{claimed}{advanced.length > 0 && <small> ({advanced.join(", ")})</small>}{slipped}</>;
 }
 
 function Outcome({ entry, mine, look }: { entry: TurnLogEntry; mine: boolean; look: PlayerLook | null }): ReactElement | null {
@@ -662,7 +695,7 @@ function Outcome({ entry, mine, look }: { entry: TurnLogEntry; mine: boolean; lo
 		return <div className="outcome outcome--passed-out" role="status">{look && <Coaster look={look} size="large" decorative />}<span className="outcome__title">{mine ? FI.table.passedOut : FI.table.passedOutOther(entry.name)}</span><span>{FI.flavour[entry.flavour ?? 0]}</span><span className="dice dice--small">{dice.map((die, index) => <span key={index} className={`die die--${die}`}>{DIE_FACES[die]}</span>)}</span></div>;
 	}
 	if (entry.end === "taxi") {
-		return <div className={`outcome ${entry.claimed.length ? "outcome--regular" : "outcome--taxi"}`} role="status"><span className="outcome__title">{mine ? FI.table.taxi : FI.table.taxiOther(entry.name)}</span>{entry.claimed.map(pub => <span key={pub}>{FI.table.newRegular(pubName(pub))}</span>)}</div>;
+		return <div className={`outcome ${entry.claimed.length ? "outcome--regular" : "outcome--taxi"}`} role="status"><span className="outcome__title">{mine ? FI.table.taxi : FI.table.taxiOther(entry.name)}</span>{entry.claimed.map(pub => <span key={pub}>{FI.table.newRegular(pubName(pub))}</span>)}{entry.slipped && <span className="outcome__slipped">{slippedText(entry.slipped)}</span>}</div>;
 	}
 	if (entry.end === "skipped") { return <div className="outcome outcome--skipped" role="status"><span>{FI.table.skipped(entry.name)}</span></div>; }
 	return null;

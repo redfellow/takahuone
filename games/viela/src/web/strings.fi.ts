@@ -50,7 +50,7 @@ export const FI = {
 		decide: { title: "Heitä uudestaan tai ota taksi", text: "Tämän vuoron eteneminen ei ole vielä tallessa: jos sammut, menetät sen. Taksi päättää vuorosi ja tallettaa etenemisen lasinalusiksi. Heitä uudestaan, jos riski tuntuu pieneltä, ja ota taksi, kun menetettävää on jo paljon." },
 		threePints: { title: "Mieti, uskallatko vielä", text: "Kaikki kolme tuoppia ovat käytössä, joten nyt kelpaavat vain niiden kuppiloiden numerot. Jos numerot ovat harvinaisia, kuten 2, 3, 11 tai 12, seuraava heitto menee helposti ohi ja sammut. Silloin kannattaa ottaa taksi." },
 		lastRound: { title: "Ota taksi nyt", text: "Tuoppisi on kuppilan viimeisellä kierroksella, mutta saat kantapaikan vasta, kun otat taksin. Jos heität vielä ja sammut, menetät tämän vuoron etenemisen, ja joku muu voi ehtiä ensin." },
-		blocked: { title: "Heitä vielä yhdet", text: "Varatussa pöydässä taksia ei saa, kun tuoppisi on samalla kierroksella kuin toisen lasinalunen: paikka on jo varattu. Heitä uudestaan ja yritä päästä sen ohi, niin voit taas ottaa taksin." },
+		slip: { title: "Yritä ohi tai tipu kierros", text: "Tuoppisi on kierroksella, jonka toinen on jo varannut lasinalusellaan. Jos otat nyt taksin, tiput itse kierroksen alaspäin. Jos heität vielä ja pääset ohi, saat pitää kaiken, mutta jos sammut, menetät koko vuoron etenemisen. Ota taksi, jos yksi kierros on pienempi menetys." },
 		jump: { title: "Mene ruuhkaan", text: "Pikakierroksessa tuoppisi hyppää toisten lasinalusten yli seuraavalle vapaalle kierrokselle. Kuppilassa, jossa on paljon muiden lasinalusia, voit siis edetä yhdellä heitolla usean kierroksen." },
 		coaster: { title: "Jatka samoista kuppiloista", text: "Taksi teki etenemisestäsi lasinalusen, joka pysyy paikallaan, vaikka sammuisit myöhemmin. Kun palaat tähän kuppilaan, jatkat siitä. Siksi kannattaa yleensä jatkaa samoissa kuppiloissa eikä aloittaa uusissa." },
 		passedOut: { title: "Ota taksi aiemmin", text: "Mikään pari ei kelvannut, joten sammuit ja menetit tämän vuoron etenemisen. Aiemmat lasinalusesi pysyvät. Mitä pidempään heität ilman taksia, sitä enemmän voit menettää. Ota taksi viimeistään, kun tuopit on jaettu ja niiden numerot ovat harvinaisia." },
@@ -63,7 +63,7 @@ export const FI = {
 		rules: {
 			classic: "Tavalliset säännöt.",
 			speed: "Tuoppi hyppää toisten lasinalusten yli seuraavalle vapaalle kierrokselle. Nopeampi ilta.",
-			blocking: "Taksia ei saa, kun tuoppisi on samalla kierroksella kuin toisen lasinalunen. Hitaampi ilta.",
+			blocking: "Taksin saa aina, mutta jos paikka on jo varattu toisen lasinalusella, tiput itse kierroksen alaspäin. Hitaampi ilta.",
 		},
 		hostPicks: "Isäntä valitsee pelimuodon.",
 		/** The rules dialog's line for the night's mode. */
@@ -94,10 +94,17 @@ export const FI = {
 	table: {
 		turnOf: (name: string): string => `Vuorossa: ${name}`,
 		yourTurn: "Sinun vuorosi",
+		/** The label over the number of times the turn has gone round the table. */
+		lap: "Kierros",
+		/** The tag on the card of the player whose turn it is. */
+		inTurn: "Vuorossa",
+		spectators: (count: number): string => `Katsomossa ${count}`,
+		self: " (sinä)",
 		recap: "Illan tilastot",
 		recapPartial: "Vain illan viimeisimmät vuorot.",
 		recapMode: (name: string): string => `Pelimuoto: ${name}`,
-		taxiBlocked: "Tukos! Tuoppisi on toisen lasinalusen kohdalla.",
+		/** Told to the player who may call a taxi while a pint stands on a round a rival holds in Varattu pöytä. */
+		taxiSlips: "Paikka on varattu: taksi tiputtaa sinut kierroksen alaspäin.",
 		recapRegulars: "Kantapaikat",
 		recapPassOuts: "Sammumiset",
 		recapBanked: "Kierroksia taksilla",
@@ -134,10 +141,9 @@ export const FI = {
 		blockedPairing: (sums: readonly number[], reasons: readonly string[]): string => `${sums.join(" ja ")}: ei käy (${reasons.join(", ")})`,
 		moveResult: (name: string, moves: readonly string[]): string => `${name} eteni: ${moves.join(", ")}.`,
 		turnResult: (name: string, verb: string, claimed: string): string => `${name}: ${verb}${claimed ? ` · ${claimed}` : ""}.`,
-		firstRoll: "Kalja tulossa…",
-		waitingRoll: "Odotetaan heittoa…",
-		waitingChoice: "Valitsee…",
-		waitingDecision: "Vielä yhdet vai taksi?",
+		/** What the turn waits for, told to the player whose turn it is and to everyone else. */
+		myPhase: { roll: "Kalja tulossa…", choose: "Valitse, missä etenet", decide: "Vielä yhdet vai taksi?" },
+		theirPhase: { roll: "Odotetaan heittoa…", choose: "Valitsee…", decide: "Vielä yhdet vai taksi?" },
 		rounds: (count: number): string => `${count} kierrosta`,
 		regularLabel: "Kantapaikka:",
 		regulars: (count: number): string => `${count}/3 kantapaikkaa`,
@@ -160,6 +166,8 @@ export const FI = {
 		passedOut: "Sammuit!",
 		passedOutOther: (name: string): string => `${name} sammui!`,
 		taxiOther: (name: string): string => `${name}: Taksi!`,
+		/** The pubs where a taxi banked one round less, since the place was taken. */
+		slipped: (pubs: readonly string[]): string => `paikka varattu, kierros alaspäin: ${listed(pubs)}`,
 		newRegular: (pub: string): string => `${pub} on nyt kantapaikka!`,
 		skipped: (name: string): string => `${name}: vuoro ohitettiin`,
 		king: "Kapakkakuningas",

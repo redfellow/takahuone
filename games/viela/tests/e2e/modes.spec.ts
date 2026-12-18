@@ -54,7 +54,7 @@ for (const { role, name, kind, selected } of lobbyChoices) {
 	});
 }
 
-test("the host picks Varattu pöytä in the lobby, the guest sees it, and a pint beside a rival's coaster refuses the taxi", async function ({ browser, request }) {
+test("the host picks Varattu pöytä in the lobby, the guest sees it, and a taxi from a taken round banks one round less", async function ({ browser, request }) {
 	const roomId = await createRoom(request);
 	const host = await join(browser, roomId, "Aino");
 	const guest = await join(browser, roomId, "Benjamin");
@@ -79,22 +79,23 @@ test("the host picks Varattu pöytä in the lobby, the guest sees it, and a pint
 		await first.getByRole("button", { name: "Taksi!", exact: true }).click();
 		await expect(second.locator(".table--my-turn")).toBeVisible();
 
-		// The second player's pint lands on the first player's coaster: no taxi until it moves on.
+		// The second player's pint lands on the first player's coaster: the taxi is still free and tells what it costs.
 		await playTurn(request, second, roomId, [[[1, 1, 1, 1], "2 ja 2"]]);
-		const taxi = second.getByRole("button", { name: "Taksi!", exact: true });
-		await expect(taxi).toBeDisabled();
-		await expect(second.locator(".turn-controls__result--blocked")).toContainText("Tukos!");
-		// Moving another pub leaves the blocked pint where it is.
-		await rollWith(request, second, roomId, [1, 2, 3, 3], "Vielä yhdet!");
-		await expect(second.locator(".options--armed")).toBeVisible();
-		await second.getByRole("button", { name: /^3 ja 6:/ }).click();
-		await expect(taxi).toBeDisabled();
-		await rollWith(request, second, roomId, [1, 1, 1, 1], "Vielä yhdet!");
-		await expect(second.locator(".options--armed")).toBeVisible();
-		// Four ones make the same move in all three boxes.
-		await second.getByRole("button", { name: /^2:/ }).first().click();
-		await expect(taxi).toBeEnabled();
-		await expect(second.locator(".turn-controls__result--blocked")).toHaveCount(0);
+		const warning = second.locator(".turn-controls__live .turn-controls__result--slip");
+		await expect(warning).toHaveText("Paikka on varattu: taksi tiputtaa sinut kierroksen alaspäin.");
+		await expect(first.locator(".turn-controls__live .turn-controls__result--slip")).toHaveCount(0);
+		const firstName = first === host.page ? "Aino" : "Benjamin";
+		const secondName = first === host.page ? "Benjamin" : "Aino";
+		const coaster = (page: typeof first, round: number, name: string) => page.locator(`.pub--2 [data-round="${round}"]`).getByRole("img", { name, exact: true });
+		await expect(coaster(second, 2, firstName)).toBeVisible();
+		await second.getByRole("button", { name: "Taksi!", exact: true }).click();
+		for (const page of [first, second]) {
+			await expect(page.locator(".outcome")).toContainText("paikka varattu, kierros alaspäin: Ohranjyvä");
+			await expect(coaster(page, 1, secondName)).toBeVisible();
+			await expect(coaster(page, 2, firstName)).toBeVisible();
+			await expect(coaster(page, 2, secondName)).toHaveCount(0);
+			await expect(page.locator(".log li").first()).toContainText("paikka varattu, kierros alaspäin: Ohranjyvä");
+		}
 	}
 	finally {
 		await host.context.close(); await guest.context.close();

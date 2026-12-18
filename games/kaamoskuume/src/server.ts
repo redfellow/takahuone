@@ -110,16 +110,16 @@ export const kaamoskuume: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 		return { matchId: match.id, endedAt: match.endedAt, participants };
 	},
 	lastActionAt: match => match.turn.lastActionAt,
-	removeSeat: function (match, seatId, _random, now) {
-		const next = removeSeat(match, seatId, now);
+	removeSeat: function (match, seatId, random, now) {
+		const next = removeSeat(match, seatId, random, now);
 		const name = match.seats.find(seat => seat.id === seatId)?.name ?? "";
 		return next.endReason === "too-few-players"
 			? { kind: "ended", match: next, notice: `${name} poistettiin. Kullankaivajia ei ole enää tarpeeksi.` }
 			: { kind: "removed", match: next, notice: `${name} poistettiin pelistä.` };
 	},
 	end: (match, now) => ({ match: endMatch(match, now), notice: "Isäntä keskeytti retken. Kulta jäi hankeen." }),
-	skipTurn: function (match, now) {
-		const next = skipTurn(match, now);
+	skipTurn: function (match, random, now) {
+		const next = skipTurn(match, random, now);
 		return { match: next, notice: noticeOf(match, next) ?? "Vuoro ohitettiin." };
 	},
 	computers: {

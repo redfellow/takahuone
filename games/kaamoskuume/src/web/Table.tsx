@@ -1,12 +1,12 @@
 // The expedition as everyone sees it: the trail, the torches, the turn and the prospectors' hauls.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
-import { Tutorial, type TableProps } from "@takahuone/kit/web";
+import { TurnCall, Tutorial, type TableProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, PlayerLook } from "../protocol";
 import { landings } from "../rules/forecast";
 import { weightOf, type GameAction } from "../rules/index";
 import type { PublicMatch, PublicSeat } from "../rules/view";
-import { describe, journalLine, saying } from "./describe";
+import { caughtLately, describe, journalLine, saying } from "./describe";
 import { GearIcons } from "./Gear";
 import { LESSONS } from "./lessons";
 import { LoadPanel } from "./LoadPanel";
@@ -15,6 +15,7 @@ import { BURN_MS, usePlayback, type Stage } from "./playback";
 import { colourOf, Prospector } from "./Prospector";
 import { ExpeditionResults, FinalStandings } from "./Results";
 import { FI } from "./strings.fi";
+import { play } from "./sound";
 import { Trail } from "./Trail";
 import { TurnPanel } from "./TurnPanel";
 
@@ -40,11 +41,11 @@ function Caption({ match, nameOf }: { match: PublicMatch; nameOf: (seatId: strin
 	return <p className="caption" role="status">{event && <span>{describe(event, nameOf)}</span>} {quote && <q className="caption__quote">{quote}</q>}</p>;
 }
 
-interface PlayerProps { seat: PublicSeat; /** The torches their load burns each turn. */ burns: number; look: PlayerLook; active: boolean; mine: boolean; online: boolean; winner: boolean; ended: boolean; remove?: () => void; busy: boolean }
-function PlayerCard({ seat, burns, look, active, mine, online, winner, ended, remove, busy }: PlayerProps): ReactElement {
-	const where = seat.removed ? FI.table.removed : ended ? "" : seat.back ? FI.table.safe : seat.place === null ? FI.table.inCabin : seat.turned ? FI.table.homeward : FI.table.outward;
+interface PlayerProps { seat: PublicSeat; /** The torches their load burns each turn. */ burns: number; look: PlayerLook; active: boolean; mine: boolean; online: boolean; winner: boolean; /** Whether the wolves caught them on the expedition that just ended. */ caught: boolean; ended: boolean; remove?: () => void; busy: boolean }
+function PlayerCard({ seat, burns, look, active, mine, online, winner, caught, ended, remove, busy }: PlayerProps): ReactElement {
+	const where = seat.removed ? FI.table.removed : ended ? "" : caught ? FI.table.caught : seat.back ? FI.table.safe : seat.place === null ? FI.table.inCabin : seat.turned ? FI.table.homeward : FI.table.outward;
 	return <li className={`digger${active ? " digger--active" : ""}${seat.removed ? " digger--removed" : ""}${winner ? " digger--winner" : ""}${mine ? " digger--mine" : ""}`} style={{ "--player-colour": colourOf(look) } as CSSProperties}>
-		<Prospector look={look} />
+		<Prospector look={look} caught={caught && !ended && !seat.removed} />
 		<div className="digger__text"><strong className="digger__name">{seat.name}</strong><small>{[where, !online && !seat.removed && FI.table.offline].filter(Boolean).join(" · ")}</small></div>
 		<strong className="digger__score">{FI.table.score(seat.score)}</strong>
 		{!seat.removed && !ended && <div className="digger__haul">
@@ -85,6 +86,7 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 	// Players follow their own load, and spectators the load of the player in turn.
 	const carrier = mySeat ? shown.seats.find(seat => seat.id === mySeat.id) : active;
 	const results = stage.results === null || !running ? undefined : latest.results.find(result => result.expedition === stage.results);
+	const caughtSeats = caughtLately(shown.log);
 	const caught = stage.wolves && FI.names(stage.wolves.seatIds.map(nameOf));
 	const wolves = stage.wolves && caught && <div className="wolves" role="alert"><strong className="wolves__title">{FI.wolves.title}</strong><span>{stage.wolves.seatIds.length > 1 ? FI.wolves.bodyMany(caught) : FI.wolves.body(caught)}</span></div>;
 	const journal = shown.log.flatMap(function (event) { const line = journalLine(event, nameOf); return line ? [{ number: event.number, line }] : []; }).slice(-JOURNAL_LINES).reverse();
@@ -108,10 +110,11 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 		<div className="camp__people">
 			{running && shown.turn.phase !== "bury" && carrier && !carrier.back && <LoadPanel match={shown} seat={carrier} mine={carrier.id === mySeat?.id} />}
 			{/* The final standings have everyone's points, unless the match was cut short. */}
-			{shown.ranking.length === 0 && <ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} burns={weightOf(seat.load.length, shown.pocket)} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} ended={!running} busy={busy}
+			{shown.ranking.length === 0 && <ul className="diggers" aria-label={FI.table.players}>{shown.seats.map(seat => <PlayerCard key={seat.id} seat={seat} burns={weightOf(seat.load.length, shown.pocket)} look={lookOf(seat)} active={running && seat.id === active.id} mine={seat.id === mySeat?.id} online={online(seat)} winner={shown.winnerSeatIds.includes(seat.id)} caught={caughtSeats.has(seat.id)} ended={!running} busy={busy}
 				remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>}
 			<details className="journal"><summary>{FI.table.journal}</summary><ol className="journal__lines">{journal.map(entry => <li key={entry.number}>{entry.line}</li>)}</ol></details>
 		</div>
+		<TurnCall mine={myTurn} ready={caughtUp} ring={function (reminder) { if (reminder) { play("turn"); } }} />
 		{results && <ExpeditionResults result={results} seats={latest.seats} lookOf={lookOf} close={closeResults} />}
 	</main>;
 }

@@ -60,6 +60,14 @@ describe("tableEvents", function () {
 		expect(events[2]).toMatchObject({ type: "passOut", seatId: "s0", pints: { 2: 2, 3: 1, 12: 1 } });
 		expect(events[4]).toEqual({ type: "turnStart", seatId: "s1" });
 	});
+	it("emits the pints that slip a round in Varattu pöytä", function () {
+		const match = createMatch("m1", people, sequence(0), 1000, "blocking");
+		match.pubs[7]!.coasters.s1 = 1;
+		const chosen = choose(roll(match, [3, 4, 6, 6]), [7, 12]);
+		const events = tableEvents(chosen, taxi(chosen));
+		expect(events.map(event => event.type)).toEqual(["taxi", "slip", "turnEnd", "turnStart"]);
+		expect(events[1]).toEqual({ type: "slip", seatId: "s0", slips: [{ pub: 7, from: 1 }] });
+	});
 	it("emits a taxi with the banked pints and a claim with the rivals swept off", function () {
 		// s0 banks a coaster in pub 2, then s1 tops pub 2 and claims it.
 		const first = taxi(choose(roll(newMatch(), [1, 1, 3, 4]), [2, 7]));
