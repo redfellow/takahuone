@@ -35,7 +35,7 @@ export interface Stage {
 	/** The torches that go out at the start of the turn just begun, while everyone watches. The shown state no longer counts them. */
 	burn: { seatId: string; burnt: number } | null;
 	/** The caught prospectors and the attack on the places where they stand: where the pack has pounced, and who has already fled. Without places only the warning is shown. */
-	wolves: { seatIds: readonly string[]; places: readonly number[]; struck: readonly number[]; fled: readonly number[] } | null;
+	wolves: { seatIds: readonly string[]; places: readonly number[]; struck: readonly number[]; fled: readonly number[]; /** The place the camera stays at. */ watched: number | null } | null;
 	/** The expedition whose results wait to be read. */
 	results: number | null;
 }
@@ -97,12 +97,17 @@ export function usePlayback(match: PublicMatch, reduced: boolean, mySeatId: stri
 				const { seatIds } = event;
 				const places = still() ? [] : seatIds.map(id => whereabouts.current.get(id) ?? null).filter(place => place !== null);
 				const strikes = hunt(places).strikes;
-				change({ wolves: { seatIds, places, struck: [], fled: [] } });
+				change({ wolves: { seatIds, places, struck: [], fled: [], watched: strikes[0]?.place ?? null } });
 				let passed = 0;
-				for (const ms of strikes.flatMap(strike => [strike.ms, strike.ms + SNOW_MS]).sort((a, b) => a - b)) {
+				for (const ms of strikes.flatMap(strike => [strike.ms, strike.leave, strike.ms + SNOW_MS]).sort((a, b) => a - b)) {
 					await wait(ms - passed);
 					passed = ms;
-					change({ wolves: { seatIds, places, struck: strikes.filter(strike => strike.ms <= ms).map(strike => strike.place), fled: strikes.filter(strike => strike.ms + SNOW_MS <= ms).map(strike => strike.place) } });
+					change({ wolves: {
+						seatIds, places,
+						struck: strikes.filter(strike => strike.ms <= ms).map(strike => strike.place),
+						fled: strikes.filter(strike => strike.ms + SNOW_MS <= ms).map(strike => strike.place),
+						watched: strikes.find(strike => strike.leave > ms)?.place ?? null
+					} });
 				}
 				if (strikes.length) {
 					await wait(BOLT_MS);
