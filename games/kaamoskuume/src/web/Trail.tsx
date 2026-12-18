@@ -79,7 +79,9 @@ function TrailDigger({ burnt, gear, remark, seat, look, place, spot, active, min
 		// They hear the wolf and tremble, and the hit knocks them over towards the cabin.
 		const tremble = pin.current!.animate([{ rotate: "-1.6deg" }, { rotate: "1.6deg" }], { delay: hit + ATTACK.sprint, duration: 70, direction: "alternate", iterations: Math.ceil(-ATTACK.sprint / 70) });
 		const fall = pin.current!.animate([{ rotate: "0deg", translate: "0 0", easing: "cubic-bezier(0.1, 0.8, 0.3, 1)" }, { rotate: "-52deg", translate: "-30px 0", offset: 0.55, easing: "ease-in-out" }, { rotate: "-44deg", translate: "-34px 0" }], { delay: hit, duration: 260, fill: "forwards" });
-		return function () { tremble.cancel(); fall.cancel(); };
+		// Once the snow is thick they are gone, or the coaster's bright ring would show through it.
+		const vanish = pin.current!.animate([{ opacity: 1 }, { opacity: 0 }], { delay: hit + 170, duration: 110, fill: "forwards" });
+		return function () { tremble.cancel(); fall.cancel(); vanish.cancel(); };
 	}, [hit === null, place === null]);
 	const classes = ["trail__digger", place === null && "trail__digger--home", active && "trail__digger--active", mine && "trail__digger--mine", seat.turned && "trail__digger--turned", gear > 0 && "trail__digger--hat", gear > 1 && "trail__digger--shoes"];
 	return <span ref={ground} className={classes.filter(Boolean).join(" ")} style={at(spot)} data-seat={seat.name} aria-hidden="true">

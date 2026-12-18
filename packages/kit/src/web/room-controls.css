@@ -245,14 +245,14 @@
 }
 
 /*
- * On a phone the lobby's top bar leaves out what is also elsewhere: the volume is in the rules dialog, and the host's checkbox tells whether the table is open.
+ * On a phone the top bar leaves out what is also elsewhere: the volume is in the rules dialog, and the lobby tells whether the table is open.
  * A slider that is a game's only sound setting stays, and so does a lost connection.
  */
-@media (max-width: 720px) {
-	.app:not(.app--game) > .room-topbar .topbar__status:not(:has(.dot--offline)),
-	.app:not(.app--game) > .room-topbar .topbar__sound + .sound-volume { display: none; }
+@media (max-width: 720px), (orientation: landscape) and (max-height: 500px) {
+	.room-topbar .topbar__status:not(:has(.dot--offline)),
+	.room-topbar .topbar__sound + .sound-volume { display: none; }
 
-	.app:not(.app--game) > .room-topbar .topbar__sound-label {
+	.room-topbar .topbar__sound-label {
 		position: absolute;
 		width: 1px;
 		height: 1px;
@@ -260,7 +260,17 @@
 		clip-path: inset(50%);
 	}
 
-	.app:not(.app--game) > .room-topbar .sound-volume output { display: none; }
+	.room-topbar .sound-volume output { display: none; }
+}
+
+/* During a match a phone's bar also has the host's button for ending it, so the buttons are narrower and share one row. */
+@media (max-width: 480px) {
+	.app--game > .room-topbar .topbar__tools { gap: 0.3rem; }
+
+	.app--game > .room-topbar .topbar__tools > .button {
+		padding-inline: 0.42rem;
+		font-size: 0.72rem;
+	}
 }
 
 .profile-link {
@@ -437,6 +447,41 @@ html:has(.lobby__actions) {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.4rem 1rem;
+}
+
+/* Those who watch the match, small beside the players. */
+.spectators {
+	color: var(--ink-muted, var(--muted));
+	font-size: 0.85rem;
+}
+
+.spectators__title {
+	display: block;
+	margin-bottom: 0.35rem;
+}
+
+/* A crowd scrolls inside its own box instead of pushing what follows off the screen. */
+.spectators__list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.35rem;
+	max-height: 6.5rem;
+	margin: 0;
+	padding: 0;
+	overflow-y: auto;
+	list-style: none;
+}
+
+.spectators__list > li {
+	display: flex;
+	align-items: center;
+	gap: 0.35rem;
+	min-width: 0;
+	padding: 0.15rem 0.6rem 0.15rem 0.2rem;
+	border: 1px solid var(--line);
+	border-radius: 999px;
+	background: var(--bar, transparent);
+	overflow-wrap: anywhere;
 }
 
 /* The call to the player whose turn begins: two soft waves of the game's accent colour over the whole window. With reduced motion only the edge lights up, without moving. */

@@ -57,6 +57,9 @@ export const FI = {
 		inviteHint: "Kopioi napauttamalla",
 		inviteCopied: "Kopioitu!",
 	},
+	table: {
+		spectators: (count: number): string => `Katsomossa ${count}`,
+	},
 	tutorial: {
 		label: "Opastus",
 		quickRules: "Säännöt lyhyesti",

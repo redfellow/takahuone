@@ -261,6 +261,9 @@ test("a match against computers is played to its end on a phone without sideways
 	await expect(page.locator(".diggers")).toHaveCount(0);
 	await expect(page.locator(".trail")).toHaveCount(0);
 	await expectToFit();
+	// However many achievements there are, the host can start again without scrolling past them.
+	await page.evaluate(() => scrollTo(0, 0));
+	await expect(page.getByRole("button", { name: "Uusi kultaretki" })).toBeInViewport({ ratio: 1 });
 	await page.screenshot({ path: testInfo.outputPath("standings-phone.png") });
 	await page.setViewportSize({ width: 2800, height: 1400 });
 	await expectToFit();

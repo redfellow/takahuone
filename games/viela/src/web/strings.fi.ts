@@ -99,7 +99,6 @@ export const FI = {
 		/** The tag on the card of the player whose turn it is. */
 		inTurn: "Vuorossa",
 		spectators: (count: number): string => `Katsomossa ${count}`,
-		self: " (sinä)",
 		recap: "Illan tilastot",
 		recapPartial: "Vain illan viimeisimmät vuorot.",
 		recapMode: (name: string): string => `Pelimuoto: ${name}`,

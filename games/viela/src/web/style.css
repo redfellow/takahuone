@@ -927,6 +927,8 @@
 
 	.option:has(> .option__pair) {
 		flex: 1 1 9rem;
+		/* Boxes that would not hold their pubs' names go to the next row. */
+		min-width: min-content;
 		max-width: 12rem;
 		align-items: stretch;
 		justify-content: center;
@@ -935,7 +937,7 @@
 
 	.option__pair {
 		display: grid;
-		grid-template-columns: auto auto max-content minmax(0, 1fr);
+		grid-template-columns: auto auto max-content minmax(min-content, 1fr);
 		align-items: center;
 		gap: 0.18rem;
 		min-width: 0;
@@ -1000,21 +1002,7 @@
 	.player-panel__text small { font-size: 0.78rem; }
 	.player-panel > .button { margin-left: auto; }
 
-	.spectators { margin-top: 0.45rem; color: var(--ink-muted); font-size: 0.85rem; }
-	.spectators h2 { margin-bottom: 0.35rem; font: 700 0.85rem/1.3 var(--font); }
-	/* A crowd scrolls inside its own box instead of pushing the log off the screen. */
-	.spectators ul { display: flex; flex-wrap: wrap; gap: 0.35rem; max-height: 6.5rem; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
-	.spectators li {
-		display: flex;
-		align-items: center;
-		gap: 0.35rem;
-		min-width: 0;
-		padding: 0.15rem 0.6rem 0.15rem 0.2rem;
-		border: 1px solid var(--line);
-		border-radius: 999px;
-		background: var(--bar);
-		overflow-wrap: anywhere;
-	}
+	.spectators { margin-top: 0.45rem; }
 	.spectators .coaster { width: 24px; height: 24px; }
 
 	.board__spectators { display: none; position: absolute; top: 8px; left: 8px; gap: 3px; color: var(--ink-muted); font-size: 0.7rem; line-height: 1.2; pointer-events: none; }

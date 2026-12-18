@@ -450,6 +450,7 @@
 	.digger__load { gap: 6px; padding-bottom: 5px; }
 	.digger__load .nugget { width: 30px; }
 	.digger small.digger__safe { color: var(--home); }
+	.spectators .prospector { --size: 24px; }
 	.digger--active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 	.digger--removed { opacity: 0.6; }
 	.digger--winner { border-color: var(--accent); background: #4b3a12; }
@@ -484,7 +485,9 @@
 	.results > .button--primary { position: sticky; bottom: 0; width: 100%; box-shadow: 0 1.5rem 0 0.25rem var(--surface), 0 -0.6rem 0.6rem 0.25rem var(--surface); }
 
 	/* The picture behind the title takes the height that the rest leaves over. */
-	.standings { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(22 34 63 / 0.97); box-shadow: var(--shadow); overflow: hidden; }
+	.standings { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(22 34 63 / 0.97); box-shadow: var(--shadow); overflow: clip; }
+	/* The host can start again without scrolling past every achievement. */
+	.standings > .turn__choices { position: sticky; bottom: 0; z-index: 1; margin: 0 -1rem -1rem; padding: 0.75rem 1rem; border-top: 1px solid var(--line); background: rgb(22 34 63 / 0.97); }
 	.standings__title { display: flex; flex: 1 0 clamp(8rem, 13vw, 10rem); align-items: end; margin: -1rem -1rem 0; padding: 1rem; background: linear-gradient(90deg, rgb(7 13 32 / 0.75), transparent 70%), linear-gradient(0deg, rgb(7 13 32 / 0.92) 20%, transparent 75%), url("/games/kaamoskuume/art/victory.webp") 70% center / cover no-repeat; color: var(--accent); font-size: clamp(1.4rem, 3.4vw, 2.4rem); text-shadow: 0 2px 6px #000; }
 	.standings > :not(.standings__title) { flex: none; }
 	.standings__scroll { overflow-x: auto; }

@@ -337,6 +337,32 @@ function feel(page: Page): Promise<Feel> { return page.evaluate(() => (window as
 async function animations(page: Page, name: string): Promise<number> { return (await feel(page)).animations[name] ?? 0; }
 async function sounds(page: Page, name: string): Promise<number> { return (await feel(page)).sounds.filter(sound => sound === name).length; }
 
+interface Blackout { readonly over: boolean; readonly lasted: number; readonly turns: readonly string[] }
+/** Has the page time its next blackout and note every player it showed in turn meanwhile. */
+async function watchBlackout(page: Page): Promise<void> {
+	await page.evaluate(function () {
+		const seen = { over: false, lasted: 0, turns: [] as string[] };
+		(window as unknown as { blackout: typeof seen }).blackout = seen;
+		let began = 0;
+		const observer = new MutationObserver(function () {
+			if (document.querySelector(".table--blackout")) {
+				began ||= performance.now();
+				const turn = document.querySelector(".player-panel--active strong")!.textContent;
+				if (!seen.turns.includes(turn)) { seen.turns.push(turn); }
+			}
+			else if (began) {
+				seen.lasted = performance.now() - began;
+				seen.over = true;
+				observer.disconnect();
+			}
+		});
+		observer.observe(document.querySelector("main")!, { attributes: true, attributeFilter: ["class"], subtree: true });
+	});
+}
+async function blackoutOf(page: Page): Promise<Blackout> {
+	return page.evaluate(() => (window as unknown as { blackout: Blackout }).blackout);
+}
+
 test("with motion the table throws the dice, builds suspense, pours beer, rings bells, closes shutters, flips pints, blacks out and vibrates", async function ({ browser, request }) {
 	test.setTimeout(150000);
 	const roomId = await createRoom(request);
@@ -347,6 +373,7 @@ test("with motion the table throws the dice, builds suspense, pours beer, rings 
 		await startGame([host.page, guest.page]);
 		const first = await activeOf([host.page, guest.page]);
 		const second = first === host.page ? guest.page : host.page;
+		const sleeper = second === host.page ? "Aino" : "Benjamin";
 		// A spectator who prefers reduced motion sees every result without the effects.
 		const watcher = await join(browser, roomId, "Ceci");
 		contexts.push(watcher.context);
@@ -420,16 +447,23 @@ test("with motion the table throws the dice, builds suspense, pours beer, rings 
 		await expect.poll(() => sounds(calm, "clink")).toBe(7);
 		await rollWith(request, second, roomId, [1, 1, 6, 6], "Vielä yhdet!");
 		await choose(second, "12");
-		await rollWith(request, second, roomId, [4, 4, 4, 4], "Vielä yhdet!");
-		// Without motion the result shows at once and there is no blackout.
-		await expect(calm.locator(".outcome--passed-out")).toBeVisible();
-		for (const page of [first, second]) { await expect(page.locator(".tray__die--suspense")).toHaveCount(1); }
-		await Promise.all([first, second].map(page => expect(page.locator(".table--blackout")).toBeVisible()));
+		for (const page of [first, second]) { await watchBlackout(page); }
+		// Without motion the result shows at once, for 1.2 seconds, and there is no blackout. The watching starts before the click, which can take longer than that on a busy computer.
+		await Promise.all([
+			expect(calm.locator(".outcome--passed-out")).toBeVisible({ timeout: 15000 }),
+			...[first, second].map(page => expect(page.locator(".tray__die--suspense")).toHaveCount(1, { timeout: 15000 })),
+			rollWith(request, second, roomId, [4, 4, 4, 4], "Vielä yhdet!")
+		]);
 		await expect(calm.locator(".table--blackout")).toHaveCount(0);
 		// The turn stays with the one who passed out until the blackout ends, within three seconds. Only then can the next dice be thrown.
-		for (const page of [first, second]) { await expect(page.locator(".player-panel--active")).toContainText(await second.locator(".player-panel--active strong").innerText()); }
-		await expect(first.locator(".table--my-turn")).toHaveCount(0);
-		await Promise.all([first, second].map(page => expect(page.locator(".table--blackout")).toHaveCount(0, { timeout: 3000 })));
+		// The page itself takes the time and notes whose turn it showed, since a busy computer may look at it too late from here.
+		for (const page of [first, second]) {
+			await expect.poll(() => blackoutOf(page), { timeout: 15000 }).toMatchObject({ over: true });
+			const { lasted, turns } = await blackoutOf(page);
+			expect(lasted).toBeGreaterThan(2000);
+			expect(lasted).toBeLessThan(3000);
+			expect(turns).toEqual([sleeper]);
+		}
 		await expect(first.locator(".table--my-turn")).toBeVisible();
 		await rollWith(request, first, roomId, [3, 4, 1, 5], "first");
 		await Promise.all([first, second].map(page => expect(page.locator(".tray")).toHaveCount(1)));
@@ -684,7 +718,16 @@ test("on phones the lobby keeps \"Olen valmis\" on screen, pop-ups cover the tur
 		expect(fits.wide).toBeLessThanOrEqual(view.width);
 
 		const active = await activeOf([upright.page, sideways.page]);
-		await playTurn(request, active, roomId, [[[1, 2, 3, 4], "3 ja 7"]]);
+		await rollWith(request, active, roomId, [4, 5, 1, 1], "first");
+		await expect(sideways.page.locator(".turn-controls__live .option__pub").first()).toBeVisible();
+		// The pubs' names stay inside their boxes; "Vastavirta" and "Ohranjyvä" are the longest words.
+		const room = await sideways.page.evaluate(() => [...document.querySelectorAll(".turn-controls__live .option__pub")].map(function (name) {
+			const text = document.createRange();
+			text.selectNodeContents(name);
+			return name.closest(".option")!.getBoundingClientRect().right - text.getBoundingClientRect().right;
+		}));
+		expect(Math.min(...room)).toBeGreaterThanOrEqual(4);
+		await choose(active, "9 ja 2");
 		await active.getByRole("button", { name: "Taksi!", exact: true }).tap();
 		for (const page of [upright.page, sideways.page]) {
 			const popUp = page.locator(".outcome--taxi");

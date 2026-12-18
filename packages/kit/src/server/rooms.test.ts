@@ -553,6 +553,25 @@ describe("changing the game", function () {
 		expect(guest!.state!.lobby).toMatchObject({ drinks: {} });
 		expect(await stale(guest!, seen.revision, { kind: "choice", choice: { kind: "set-drink", drink: "olut" }, game: portraits.id })).toEqual({ ok: true });
 	});
+	it("carries out the host's answer to a question that stayed open while the others went on", async function () {
+		const { runtime, url } = await start([robots]);
+		const roomId = await createRoom(runtime, robots.id);
+		const [host, guest] = await table(url, roomId, ["Aino", "Pekka"]);
+		await startGame([host!, guest!]);
+		const asked = host!.state!.revision;
+		const gone = await connect(url, roomId, "Kaisa");
+		await waitFor(() => host!.state!.revision > asked);
+		expect(await stale(guest!, asked, { kind: "lobby", endRunning: true })).toEqual({ ok: false, error: "Vain isäntä voi palata aulaan." });
+		expect(await stale(host!, asked, { kind: "end" })).toEqual({ ok: true });
+		await waitFor(() => !host!.state!.running);
+		expect(await stale(host!, asked, { kind: "lobby", endRunning: true })).toEqual({ ok: true });
+		await waitFor(() => host!.state!.match === null);
+		expect(await stale(host!, asked, { kind: "remove", seatId: gone.state!.me })).toEqual({ ok: true });
+		await waitFor(() => host!.state!.members.length === 2);
+		// A move of the game still needs the table as it is now.
+		await startGame([host!, guest!]);
+		expect(await stale(host!, asked, { kind: "game", action: { type: "pass" } })).toEqual({ ok: false, error: "Tilanne muuttui. Tarkista valinta ja yritä uudelleen." });
+	});
 	it("keeps a room whose earlier game holds a recap when everyone disconnects from the lobby", async function () {
 		const { runtime, url } = await start([robots, portraits]);
 		const roomId = await createRoom(runtime, robots.id);
