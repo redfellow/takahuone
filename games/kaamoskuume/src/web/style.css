@@ -317,16 +317,16 @@
 	/* The cabin is at the edge of the view, so what is said there runs to the right. */
 	.trail__digger--home .trail__remark { left: 12px; translate: 0 0; transform-origin: 26px 100%; }
 	.trail__digger--home .trail__remark::after { left: 26px; }
-	/* The pack grows with the prospectors as the camera pulls back. Its gallop is a row of twelve frames. */
-	.trail__wolf { left: 0; top: 0; width: 0; height: 0; z-index: 955; filter: drop-shadow(0 -1.5px 0.5px rgb(170 196 240 / 0.55)) drop-shadow(0 0 6px rgb(4 8 22 / 0.7)); margin-left: calc((var(--near) - 1) * 100px); }
-	.trail__wolf--far { z-index: 1; filter: drop-shadow(0 -1px 0.5px rgb(170 196 240 / 0.5)); }
+	/* The pack grows with the prospectors as the camera pulls back. Its walk and gallop are rows of six painted frames. */
+	.trail__wolf { left: 0; top: 0; width: 0; height: 0; z-index: 955; filter: drop-shadow(0 0 5px rgb(4 8 22 / 0.6)); margin-left: calc((var(--near) - 1) * 100px); }
+	.trail__wolf--far { z-index: 1; }
 	.trail__wolf-body { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
 	.trail__wolf i { position: absolute; left: -125px; bottom: -16px; width: 250px; scale: var(--near); transform-origin: 50% 100%; }
 	.trail__wolf .trail__wolf-pose { opacity: 0; aspect-ratio: 4 / 3; background: url("/games/kaamoskuume/art/wolf-pounce.webp") 0 0 / 400% 100% no-repeat; }
 	.trail__wolf .trail__wolf-pose--launch { background-position-x: 33.3333%; }
 	.trail__wolf .trail__wolf-pose--reach { background-position-x: 66.6667%; }
 	.trail__wolf .trail__wolf-pose--stand { background-position-x: 100%; }
-	.trail__wolf :is(.trail__wolf-pose--run, .trail__wolf-pose--walk) { aspect-ratio: 8 / 5; background: url("/games/kaamoskuume/art/wolf-run.webp") 0 0 / 1200% 100% no-repeat; animation: kaamoskuume-gallop var(--gait) steps(12) var(--phase) infinite; }
+	.trail__wolf :is(.trail__wolf-pose--run, .trail__wolf-pose--walk) { aspect-ratio: 8 / 5; background: url("/games/kaamoskuume/art/wolf-run.webp") 0 0 / 600% 100% no-repeat; animation: kaamoskuume-gallop var(--gait) steps(6) var(--phase) infinite; }
 	.trail__wolf .trail__wolf-pose--walk { background-image: url("/games/kaamoskuume/art/wolf-walk.webp"); animation-duration: 1.25s; }
 	.trail__wolf--far .trail__wolf-pose--walk { opacity: 1; }
 	.trail__wolf .trail__wolf-shadow { left: -85px; bottom: -11px; width: 180px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgb(3 6 20 / 0.6), transparent); }
@@ -549,7 +549,7 @@
 @keyframes kaamoskuume-glow { from { box-shadow: 0 0 0 2px #ffc45c, 0 0 6px 2px #ff9d33; } to { box-shadow: 0 0 0 4px #ffc45c, 0 0 16px 8px #ff9d33; } }
 @keyframes kaamoskuume-tumble { 0% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-16px) rotate(220deg); } 75% { transform: translateY(2px) rotate(400deg); } 100% { transform: none; } }
 @keyframes kaamoskuume-warn { from { opacity: 0; translate: 0 -40%; } }
-@keyframes kaamoskuume-gallop { to { background-position-x: 109.0909%; } }
+@keyframes kaamoskuume-gallop { to { background-position-x: 120%; } }
 @keyframes kaamoskuume-powder { 0% { opacity: 0; transform: scale(0.4, 0.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25, 1.1); } }
 @keyframes kaamoskuume-eyes { 0%, 100% { opacity: 0; } 14%, 52% { opacity: 1; transform: none; } 56% { transform: scaleY(0.1); } 60%, 84% { opacity: 1; transform: none; } }
 @keyframes kaamoskuume-spray { 0% { opacity: 0; transform: translate(calc(var(--x) * 0.15), 0) scale(0.3); } 8% { opacity: 1; } 50% { opacity: 0.95; transform: translate(var(--x), var(--y)) scale(1); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) * 0.45 + 12px)) scale(1.5, 1.15); } }
