@@ -28,8 +28,8 @@ Publishing the release, making the package public and switching Pages on each ne
 ## 4. Publication
 
 - [x] 4.1 Add `.github/workflows/pages.yml` that publishes `site/public` from `main`, and verify that the uploaded folder holds only the page's files
-- [ ] 4.2 Link to the page near the top of `README.md`, and verify the address
-- [ ] 4.3 Switch Pages on with GitHub Actions as its source, and verify it with `gh api repos/redfellow/takahuone/pages`
+- [x] 4.2 Link to the page near the top of `README.md`, and verify the address
+- [x] 4.3 Switch Pages on with GitHub Actions as its source, and verify it with `gh api repos/redfellow/takahuone/pages`
 - [ ] 4.4 Run `npm run check` and `npm run test:e2e`, and verify that both pass
 - [ ] 4.5 Remove the page's own branch from the triggers in `pages.yml` and from the `github-pages` environment, and verify that only `main` can publish
 
