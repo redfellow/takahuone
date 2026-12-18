@@ -18,7 +18,7 @@ Publishing the release, making the package public and switching Pages on each ne
 - [x] 2.5 Add `site/tests/page.spec.ts` to the Playwright setup: local files all load, nothing is requested from elsewhere, no sideways scrolling at 360 pixels, reduced motion keeps clips still, and the shown compose text matches the file; verify that it passes
 - [ ] 2.6 Add `site` to `.dockerignore`, and verify that a built image has no `/app/site`
 - [x] 2.7 Record Örkkipokka again at 60 frames per second in the Herrasmiespokeri theme, clip and phone picture, once the coaster update is in, and verify that the passing of a card looks smooth
-- [ ] 2.8 Record Kaamoskuume again at 60 frames per second once the painted wolves have replaced the placeholders in `main` (an interim take with the placeholders is published), and verify that the whole table fits in the picture with nothing cut off and that the torches and players stay visible
+- [x] 2.8 Record Kaamoskuume again at 60 frames per second once the painted wolves have replaced the placeholders in `main` (an interim take with the placeholders is published), and verify that the whole table fits in the picture with nothing cut off and that the torches and players stay visible
 
 ## 3. Look
 
