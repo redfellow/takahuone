@@ -97,7 +97,6 @@ img, video { display: block; max-inline-size: 100%; block-size: auto; }
 .reason__text { margin: 0; }
 
 .hosting > * { max-inline-size: 48rem; }
-.hosting__notice { padding: 1rem 1.25rem; border-inline-start: 4px solid var(--brass); border-radius: .25rem; background: #3a2c1b; }
 .hosting__subtitle, .step__title { font-size: 1.25rem; }
 .hosting__needs, .hosting__steps { padding-inline-start: 1.5rem; }
 .step { margin-block-start: 1.75rem; }
