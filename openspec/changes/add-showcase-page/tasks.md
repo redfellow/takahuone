@@ -4,7 +4,7 @@ Publishing the release, making the package public and switching Pages on each ne
 
 ## 1. Published image
 
-- [ ] 1.1 After redfellow/takahuone#17 is merged, name all three games in `games/roachlike/docs/releasing.md`, and verify that its checks cover creating and joining a table in each
+- [x] 1.1 After redfellow/takahuone#17 is merged, name all three games in `games/roachlike/docs/releasing.md`, and verify that its checks cover creating and joining a table in each
 - [ ] 1.2 Publish GitHub Release `v1.0.0` from `main`, and verify that the Container image workflow passes and publishes `:v1.0.0` and `:stable`
 - [ ] 1.3 Make the package public, and verify that `docker pull ghcr.io/redfellow/takahuone:stable` works without a registry sign-in
 - [ ] 1.4 After the image can be pulled, remove the "coming soon" notice (`hosting__notice`) from the page, and verify the instructions once more

@@ -1,6 +1,6 @@
 # Takahuone Release Guide
 
-This guide applies to the shared Takahuone image, which hosts both Vielä yhdet and Roachlike. Publishing an image does not change a running deployment. Work from the repository root.
+This guide applies to the shared Takahuone image, which hosts Vielä yhdet, Roachlike and Kaamoskuume. Its smoke test creates a table in each of them. Publishing an image does not change a running deployment. Work from the repository root.
 
 The image is `ghcr.io/redfellow/takahuone`. The [Container image workflow](../../../.github/workflows/container.yml) builds, smoke-tests and publishes it. The [deployment helper](../../../ops/deploy-image.sh) uses [the registry Compose override](../../../compose.registry.yaml) (Compose 2.24.4 or newer) to pull the selected image, recreate the container and wait for it to be healthy. If GHCR access requires authentication, configure Docker credentials on the deployment machine first; run the helper in an interactive terminal if the `pass` credential store needs a GPG passphrase. Use `--dry-run` after npm's `--` to render the selected Compose configuration without deploying.
 
@@ -30,6 +30,6 @@ npm run deploy:image -- ghcr.io/redfellow/takahuone:dev-COMMIT_SHA
 
 ## Verify and roll back
 
-Back up the Takahuone database before an upgrade. After deploying, check `/api/health`, load the landing page through the public route, and verify that both games can create and join tables. To roll back a Takahuone upgrade, redeploy the previous tag or digest. If the upgrade changed the database schema, stop the running container and restore a compatible backup before deploying the previous version. Writes made after that backup will not be in the restored database.
+Back up the Takahuone database before an upgrade. After deploying, check `/api/health`, load the landing page through the public route, and verify that a table can be created and joined in each of the three games. To roll back a Takahuone upgrade, redeploy the previous tag or digest. If the upgrade changed the database schema, stop the running container and restore a compatible backup before deploying the previous version. Writes made after that backup will not be in the restored database.
 
 The shipped [sound effects by elevenlabs.io](../SOURCES.md#sound-effects-by-elevenlabsio) are for noncommercial use only; keep that attribution with deployed copies.
