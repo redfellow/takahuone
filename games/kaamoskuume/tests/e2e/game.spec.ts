@@ -178,7 +178,8 @@ test("the wolves come when the torches run out, and the caught players bury thei
 	await expect(pages[0]!.locator(".wolves")).toHaveCount(0, { timeout: 15000 });
 	// A pack came, the snow hid each of the caught, and the warning stayed in the sky.
 	const seen = await attack();
-	expect(seen).toMatchObject({ wolves: 3, bursts: 2 });
+	// A wolf for each of the two, and two that watch from the forest's edge.
+	expect(seen).toMatchObject({ wolves: 4, bursts: 2 });
 	expect(seen.warningShare).toBeGreaterThan(0);
 	expect(seen.warningShare).toBeLessThan(0.5);
 	expect(await stillAttack()).toMatchObject({ wolves: 0, bursts: 0 });

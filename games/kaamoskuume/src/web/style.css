@@ -317,13 +317,24 @@
 	/* The cabin is at the edge of the view, so what is said there runs to the right. */
 	.trail__digger--home .trail__remark { left: 12px; translate: 0 0; transform-origin: 26px 100%; }
 	.trail__digger--home .trail__remark::after { left: 26px; }
-	/* The pack grows with the prospectors as the camera pulls back. Its gallop is a row of six frames. */
-	.trail__wolf { width: 0; height: 0; }
-	.trail__wolf > i { position: absolute; left: -110px; bottom: -14px; width: 220px; scale: var(--near); transform-origin: 50% 100%; background: 0 0 / 100% 100% no-repeat; }
-	.trail__wolf > .trail__wolf-run { aspect-ratio: 8 / 5; background: url("/games/kaamoskuume/art/wolf-run.webp") 0 0 / 600% 100% no-repeat; animation: kaamoskuume-gallop 0.44s steps(6) infinite, kaamoskuume-gone 1ms var(--leap) forwards; }
-	.trail__wolf > .trail__wolf-leap { aspect-ratio: 4 / 3; visibility: hidden; background-image: url("/games/kaamoskuume/art/wolf-leap.webp"); animation: kaamoskuume-pounce 0.42s ease-in-out var(--leap) both; }
-	.trail__snow-burst { width: 0; height: 0; }
-	.trail__snow-burst::after { content: ""; position: absolute; left: -125px; bottom: -70px; width: 250px; aspect-ratio: 1; transform: scale(var(--near)); transform-origin: 50% 72%; background: url("/games/kaamoskuume/art/snow-burst.webp") center / contain no-repeat; animation: kaamoskuume-snow 1.4s ease-out both; }
+	/* The pack grows with the prospectors as the camera pulls back. Its gallop is a row of twelve frames. */
+	.trail__wolf { left: 0; top: 0; width: 0; height: 0; z-index: 955; filter: drop-shadow(0 -1.5px 0.5px rgb(170 196 240 / 0.55)) drop-shadow(0 0 6px rgb(4 8 22 / 0.7)); margin-left: calc((var(--near) - 1) * 100px); }
+	.trail__wolf--far { z-index: 1; filter: drop-shadow(0 -1px 0.5px rgb(170 196 240 / 0.5)); }
+	.trail__wolf-body { position: absolute; width: 0; height: 0; transform-origin: 0 0; }
+	.trail__wolf i { position: absolute; left: -125px; bottom: -16px; width: 250px; scale: var(--near); transform-origin: 50% 100%; }
+	.trail__wolf .trail__wolf-pose { opacity: 0; aspect-ratio: 4 / 3; background: url("/games/kaamoskuume/art/wolf-pounce.webp") 0 0 / 400% 100% no-repeat; }
+	.trail__wolf .trail__wolf-pose--launch { background-position-x: 33.3333%; }
+	.trail__wolf .trail__wolf-pose--reach { background-position-x: 66.6667%; }
+	.trail__wolf .trail__wolf-pose--stand { background-position-x: 100%; }
+	.trail__wolf :is(.trail__wolf-pose--run, .trail__wolf-pose--walk) { aspect-ratio: 8 / 5; background: url("/games/kaamoskuume/art/wolf-run.webp") 0 0 / 1200% 100% no-repeat; animation: kaamoskuume-gallop var(--gait) steps(12) var(--phase) infinite; }
+	.trail__wolf .trail__wolf-pose--walk { background-image: url("/games/kaamoskuume/art/wolf-walk.webp"); animation-duration: 1.25s; }
+	.trail__wolf--far .trail__wolf-pose--walk { opacity: 1; }
+	.trail__wolf .trail__wolf-shadow { left: -85px; bottom: -11px; width: 180px; height: 22px; border-radius: 50%; background: radial-gradient(closest-side, rgb(3 6 20 / 0.6), transparent); }
+	.trail__wolf .trail__wolf-powder { left: 5px; bottom: -14px; width: 190px; height: 60px; transform-origin: 0 100%; opacity: 0; background: radial-gradient(40% 46% at 26% 78%, rgb(206 220 246 / 0.75), transparent), radial-gradient(34% 34% at 55% 70%, rgb(190 206 238 / 0.5), transparent), radial-gradient(26% 26% at 82% 62%, rgb(180 198 232 / 0.3), transparent); animation: kaamoskuume-powder 0.37s ease-out var(--sprint) 2; }
+	.trail__eyes { width: 22px; height: 7px; z-index: 0; margin-left: -11px; scale: var(--near); background: radial-gradient(3px 2.6px at 4px 50%, #ffe08a 60%, transparent), radial-gradient(3px 2.6px at 18px 50%, #ffe08a 60%, transparent); filter: drop-shadow(0 0 4px #ffab2e); opacity: 0; animation: kaamoskuume-eyes 2.1s ease-in-out both; }
+	/* A cloud of soft puffs, so that no outline shows. The first ones are dense enough to hide the prospector. */
+	.trail__snow-burst { width: 0; height: 0; scale: var(--near); filter: blur(2.5px); }
+	.trail__snow-burst > i { position: absolute; left: 0; top: 0; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(226 235 250 / 0.97) 22%, rgb(196 211 240 / 0.7) 52%, rgb(170 190 228 / 0.28) 78%, transparent); opacity: 0; filter: blur(calc(13px - var(--size) * 0.1px)); animation: kaamoskuume-spray 1.35s cubic-bezier(0.12, 0.75, 0.3, 1) both; }
 
 	.trail__controls { position: absolute; right: 0.6rem; top: 0.6rem; z-index: 5; display: flex; gap: 0.35rem; }
 	.trail__controls .button { background: rgb(12 21 48 / 0.85); }
@@ -462,6 +473,8 @@
 	.results__haul small { color: var(--ink-muted); }
 	.results__haul .results__lost { color: var(--danger); }
 	.results__points { color: var(--accent); font: 1.2rem/1 var(--display); }
+	/* A big haul makes the dialog taller than a phone: the way on stays in sight at its bottom edge. */
+	.results > .button--primary { position: sticky; bottom: 0; width: 100%; box-shadow: 0 1.5rem 0 0.25rem var(--surface), 0 -0.6rem 0.6rem 0.25rem var(--surface); }
 
 	/* The picture behind the title takes the height that the rest leaves over. */
 	.standings { display: flex; flex-direction: column; gap: 0.75rem; padding: 1rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(22 34 63 / 0.97); box-shadow: var(--shadow); overflow: hidden; }
@@ -536,8 +549,8 @@
 @keyframes kaamoskuume-glow { from { box-shadow: 0 0 0 2px #ffc45c, 0 0 6px 2px #ff9d33; } to { box-shadow: 0 0 0 4px #ffc45c, 0 0 16px 8px #ff9d33; } }
 @keyframes kaamoskuume-tumble { 0% { transform: translateY(0) rotate(0); } 40% { transform: translateY(-16px) rotate(220deg); } 75% { transform: translateY(2px) rotate(400deg); } 100% { transform: none; } }
 @keyframes kaamoskuume-warn { from { opacity: 0; translate: 0 -40%; } }
-@keyframes kaamoskuume-gallop { to { background-position-x: 120%; } }
-@keyframes kaamoskuume-gone { to { visibility: hidden; } }
-@keyframes kaamoskuume-pounce { 0% { visibility: visible; transform: translateY(0); } 55% { transform: translateY(-46px); } 80% { opacity: 1; } 100% { visibility: hidden; opacity: 0; transform: translateY(-14px); } }
-@keyframes kaamoskuume-snow { 0% { opacity: 0; scale: 0.25; } 9% { opacity: 1; scale: 1.02; } 45% { opacity: 1; scale: 1.1; } 100% { opacity: 0; scale: 1.45; } }
+@keyframes kaamoskuume-gallop { to { background-position-x: 109.0909%; } }
+@keyframes kaamoskuume-powder { 0% { opacity: 0; transform: scale(0.4, 0.3); } 25% { opacity: 1; } 100% { opacity: 0; transform: scale(1.25, 1.1); } }
+@keyframes kaamoskuume-eyes { 0%, 100% { opacity: 0; } 14%, 52% { opacity: 1; transform: none; } 56% { transform: scaleY(0.1); } 60%, 84% { opacity: 1; transform: none; } }
+@keyframes kaamoskuume-spray { 0% { opacity: 0; transform: translate(calc(var(--x) * 0.15), 0) scale(0.3); } 8% { opacity: 1; } 50% { opacity: 0.95; transform: translate(var(--x), var(--y)) scale(1); } 100% { opacity: 0; transform: translate(calc(var(--x) * 1.25), calc(var(--y) * 0.45 + 12px)) scale(1.5, 1.15); } }
 @keyframes kaamoskuume-remark { 0% { opacity: 0; scale: 0.4; } 5% { opacity: 1; scale: 1.08; } 9%, 94% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: 1; } }
