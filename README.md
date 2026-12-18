@@ -9,6 +9,7 @@ To host it for your own friends, see the [showcase page and hosting guide](https
 | [Vielä yhdet](games/viela/README.md) | 2–6 | A push-your-luck dice game: a pub crawl through Tampere |
 | [Örkkipokka](games/roachlike/README.md) | 2–6 | A bluffing card game where the truth does not matter |
 | [Kaamoskuume](games/kaamoskuume/README.md) | 2–6 | A push-your-luck gold hunt in the polar night, with one shared bundle of torches |
+| [Snägäri](games/snagari/README.md) | 2–6 | A bluffing and deduction game at a late-night grill, where you see everyone's stock but your own |
 
 ![Vielä yhdet: eleven Tampere pubs, player coasters on their rounds, and the turn panel](games/viela/docs/screenshots/table-desktop.jpg)
 
@@ -64,7 +65,7 @@ Open **http://127.0.0.1:5174**, create a table and share its `/r/...` link. To p
 | `TAKAHUONE_DB` | `data/takahuone.sqlite` | SQLite database path; use an absolute path in deployment |
 | `TAKAHUONE_COUNTDOWN_MS` | `5000` | Lobby countdown before a match starts |
 | `TAKAHUONE_WEB_PORT` | `5174` | Vite development port |
-| `TAKAHUONE_COMPUTER_DELAY_MS` | the game's own pace | Delay before a computer player acts, in every game: otherwise 4300 ms in Örkkipokka and 2200 ms in Kaamoskuume |
+| `TAKAHUONE_COMPUTER_DELAY_MS` | the game's own pace | Delay before a computer player acts, in every game: otherwise 4300 ms in Örkkipokka, 2200 ms in Kaamoskuume and 2400 ms in Snägäri |
 | `TAKAHUONE_GOOGLE_CLIENT_ID` | unset | Google OAuth client ID that turns on Google sign-in; see [Google sign-in](#google-sign-in) |
 | `TAKAHUONE_TEST_DICE` | unset | Set to `1` to enable test dice outside production |
 | `TAKAHUONE_HTTP_PORT` | `18890` | Host port exposed by Docker Compose |
@@ -120,6 +121,7 @@ Each game takes its rules or genre from a board game. The themes, texts and art 
 | Vielä yhdet | *Can't Stop* by Sid Sackson (1980): the push-your-luck genre |
 | Örkkipokka | [*Cockroach Poker*](https://en.wikipedia.org/wiki/Cockroach_Poker) (*Kakerlakenpoker*) by Jacques Zeimet, published by Drei Magier Spiele (2004): the rules, from the [publisher's rulebook](https://www.dreimagier.de/files/Onlinespiele/Produkte/40829%20-%20Kakerlakenpoker/40829_Kakerlakenpoker_DE_GB_FR_IT.pdf) |
 | Kaamoskuume | *Deep Sea Adventure* by Jun and Goro Sasaki, published by Oink Games: the structure of the rules |
+| Snägäri | *Durian* by Masato Uesugi, published by Oink Games (2020): the structure of the rules |
 
 ## Contributors
 

@@ -245,13 +245,13 @@ test.describe("Takahuone on a phone", function () {
 	});
 });
 
-test("the games stand in one row and the whole form is in sight on a laptop, and the page grows on a big screen", async function ({ page }) {
+test("the games stand side by side in twos and the whole form is in sight on a laptop, and the page grows on a big screen", async function ({ page }) {
 	await page.setViewportSize({ width: 1440, height: 800 });
 	await page.goto("/");
 	const cards = page.locator(".front-card");
-	await expect(cards).toHaveCount(3);
+	await expect(cards.first()).toBeVisible();
 	const tops = await cards.evaluateAll(elements => elements.map(element => element.getBoundingClientRect().top));
-	expect(new Set(tops).size).toBe(1);
+	expect(new Set(tops).size).toBe(Math.ceil(tops.length / 2));
 	const create = page.getByRole("button", { name: "Kokoa porukka" });
 	await expect(create).toBeInViewport({ ratio: 1 });
 	const ordinary = (await create.boundingBox())!.height;
