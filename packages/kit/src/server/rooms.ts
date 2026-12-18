@@ -121,7 +121,10 @@ export async function createRuntime(path: string, games: readonly [GameServer, .
 	function readyKeyOf(room: Room): string { return `${room.gameId}:${gameOf(room).readyKey(lobbyOf(room))}`; }
 	function lobbyOf(room: Room): unknown { return room.lobbies[room.gameId]; }
 	function contextOf(room: Room, personId: string): ChoiceContext {
-		return { personId, host: personId === room.hostId, seated: room.seated, playing: room.match !== null, countdownAt: room.countdownAt };
+		const context: ChoiceContext = { personId, host: personId === room.hostId, seated: room.seated, playing: room.match !== null, countdownAt: room.countdownAt };
+		const member = room.members.find(candidate => candidate.id === personId);
+		const coasterId = member && !member.computer && member.accountId ? store.accounts.profile(member.accountId)?.coasterId : null;
+		return coasterId ? { ...context, coasterId } : context;
 	}
 	function memberIds(room: Room): string[] { return room.members.map(member => member.id); }
 	function online(id: string): boolean { return connections.has(id); }

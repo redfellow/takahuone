@@ -1,6 +1,6 @@
 // Vielä yhdet's part of an open room: the players' portraits and drinks, the mode, the background and the table.
 import { useEffect, useState, type ReactElement } from "react";
-import { gameRoom, PortraitChoices, type ControlProps, type TableProps } from "@takahuone/kit/web";
+import { gameRoom, OWN_COASTER, ownCoasterChoice, PortraitChoices, type ControlProps, type TableProps } from "@takahuone/kit/web";
 import { DRINKS, drinkOf, type LobbyChoice, type LobbyView, type RoomView } from "../protocol";
 import { GAME_MODES, modeOf, type GameAction, type Match } from "../rules/index";
 import { asset } from "./assets";
@@ -16,16 +16,20 @@ type Controls = ControlProps<Match, LobbyView, GameAction, LobbyChoice>;
 function PlayerChoices({ room, command, busy }: Controls): ReactElement {
 	const look = room.lobby.looks[room.me]!;
 	const avatars = room.lobby.avatarChoices;
+	const own = room.lobby.ownCoaster;
 	const seated = room.members.some(member => member.id === room.me && member.seated);
 	return <>
 		{avatars.length > 0 && <fieldset className="avatar-picker">
 			<legend>{FI.lobby.pickAvatar}</legend>
-			<PortraitChoices className="avatar-picker__choices" buttonClass="button avatar-picker__choice"
-				choices={avatars.map(function (gentleman) {
-					return { value: gentleman, label: FI.lobby.avatarChoice(gentleman + 1), art: <Coaster look={{ colour: look.colour, gentleman }} decorative /> };
-				})}
-				selected={look.coasterId ? undefined : look.gentleman} disabled={busy}
-				onSelect={gentleman => void command({ kind: "choice", choice: { kind: "set-avatar", gentleman } })} />
+			<PortraitChoices<number | typeof OWN_COASTER> className="avatar-picker__choices" buttonClass="button avatar-picker__choice"
+				choices={[
+					...(own ? [ownCoasterChoice(<Coaster look={{ colour: look.colour, gentleman: look.gentleman, coasterId: own }} decorative />)] : []),
+					...avatars.map(function (gentleman) {
+						return { value: gentleman, label: FI.lobby.avatarChoice(gentleman + 1), art: <Coaster look={{ colour: look.colour, gentleman }} decorative /> };
+					})
+				]}
+				selected={look.coasterId ? OWN_COASTER : look.gentleman} disabled={busy}
+				onSelect={choice => void command({ kind: "choice", choice: choice === OWN_COASTER ? { kind: "use-coaster" } : { kind: "set-avatar", gentleman: choice } })} />
 		</fieldset>}
 		{seated && <fieldset className="avatar-picker drink-picker">
 			<legend>{FI.lobby.pickDrink}</legend>

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { randomUUID } from "node:crypto";
 import type { Reply } from "@takahuone/kit/protocol";
 import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
-import type { RoomAction, RoomView } from "./protocol";
+import type { LobbyView, RoomAction, RoomView } from "./protocol";
 import { createMatch, endMatch } from "./rules/index";
 import { kaamoskuume } from "./server";
 
@@ -222,5 +222,22 @@ describe("personal match results", function () {
 	it("records an expedition ended by the host as unfinished", function () {
 		const match = endMatch(createMatch("expedition", people, () => 0, 0), 30);
 		expect(kaamoskuume.matchResult!(match)?.participants.map(player => player.outcome)).toEqual(["unfinished", "unfinished", "unfinished"]);
+	});
+});
+
+describe("an own coaster", function () {
+	it("can be chosen at the table by someone who has one, and only then", function () {
+		const lobby = kaamoskuume.newLobby();
+		kaamoskuume.welcome(lobby, "aino", [], []);
+		const seated = { personId: "aino", host: true, seated: ["aino"], playing: false, countdownAt: null };
+		expect((kaamoskuume.viewLobby(lobby, seated) as LobbyView).ownCoaster).toBeNull();
+		expect(() => kaamoskuume.choose(lobby, { kind: "use-coaster" }, seated, null)).toThrow("Lisää ensin oma lasinalunen profiiliisi.");
+		const signedIn = { ...seated, coasterId: "c0a57e75-0000-4000-8000-000000000001" };
+		expect((kaamoskuume.viewLobby(lobby, signedIn) as LobbyView).ownCoaster).toBe(signedIn.coasterId);
+		kaamoskuume.choose(lobby, { kind: "use-coaster" }, signedIn, null);
+		expect(lobby.looks.aino!.coasterId).toBe(signedIn.coasterId);
+		kaamoskuume.choose(lobby, { kind: "set-character", character: 2 }, signedIn, null);
+		expect(lobby.looks.aino!.coasterId).toBeUndefined();
+		expect(() => kaamoskuume.choose(lobby, { kind: "use-coaster" }, { ...signedIn, playing: true }, null)).toThrow();
 	});
 });

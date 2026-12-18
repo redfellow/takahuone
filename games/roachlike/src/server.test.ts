@@ -7,7 +7,7 @@ import { io, type Socket } from "socket.io-client";
 import { afterEach, describe, expect, it } from "vitest";
 import type { Reply } from "@takahuone/kit/protocol";
 import { createRuntime, type Runtime, type RuntimeOptions } from "@takahuone/kit/server";
-import type { RoomAction, RoomView as View } from "./protocol";
+import type { LobbyView, RoomAction, RoomView as View } from "./protocol";
 import { applyAction, chooseComputerAction, createMatch, CREATURES, endMatch, replacePerson, type GameAction, type GameView } from "./rules/index";
 import { roachlike } from "./server";
 
@@ -757,5 +757,22 @@ describe("personal match results", function () {
 	it("records a match ended by the host as unfinished", function () {
 		const match = endMatch(createMatch("table", people, () => 0, 0), 30);
 		expect(roachlike.matchResult!(match)?.participants.map(player => player.outcome)).toEqual(["unfinished", "unfinished"]);
+	});
+});
+
+describe("an own coaster", function () {
+	it("can be chosen at the table by someone who has one, and only then", function () {
+		const lobby = roachlike.newLobby();
+		roachlike.welcome(lobby, "aino", [], []);
+		const seated = { personId: "aino", host: true, seated: ["aino"], playing: false, countdownAt: null };
+		expect((roachlike.viewLobby(lobby, seated) as LobbyView).ownCoaster).toBeNull();
+		expect(() => roachlike.choose(lobby, { kind: "use-coaster" }, seated, null)).toThrow("Lisää ensin oma lasinalunen profiiliisi.");
+		const signedIn = { ...seated, coasterId: "c0a57e75-0000-4000-8000-000000000001" };
+		expect((roachlike.viewLobby(lobby, signedIn) as LobbyView).ownCoaster).toBe(signedIn.coasterId);
+		roachlike.choose(lobby, { kind: "use-coaster" }, signedIn, null);
+		expect(lobby.coasters.aino!.coasterId).toBe(signedIn.coasterId);
+		roachlike.choose(lobby, { kind: "set-coaster", portrait: 2 }, signedIn, null);
+		expect(lobby.coasters.aino!.coasterId).toBeUndefined();
+		expect(() => roachlike.choose(lobby, { kind: "use-coaster" }, { ...signedIn, playing: true }, null)).toThrow();
 	});
 });

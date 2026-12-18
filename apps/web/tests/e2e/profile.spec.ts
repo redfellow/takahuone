@@ -128,9 +128,27 @@ test("collects a finished guest match on return, imports it and restores results
 
 		const portrait = readFileSync(new URL("../../../../games/viela/public/coasters/portraits/sandels.jpg", import.meta.url));
 		await page.getByLabel("Valitse kuva").setInputFiles({ name: "coaster.jpg", mimeType: "image/jpeg", buffer: portrait });
-		await expect(page.getByAltText("Oman lasinalusen esikatselu")).toBeVisible();
+		// The picture can be moved and zoomed inside the round coaster before it is saved.
+		const frame = page.getByRole("group", { name: /^Kuvan paikka lasinalusessa/ });
+		await expect(frame).toBeVisible();
+		const picture = frame.locator("img");
+		await page.getByRole("slider", { name: "Zoomaus" }).fill("2");
+		const zoomed = await picture.evaluate(image => image.style.width);
+		expect(zoomed).not.toBe("100%");
+		const box = (await frame.boundingBox())!;
+		const before = await picture.evaluate(image => image.style.top);
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+		await page.mouse.down();
+		await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 40, { steps: 4 });
+		await page.mouse.up();
+		expect(await picture.evaluate(image => image.style.top)).not.toBe(before);
+		await frame.focus();
+		await page.keyboard.press("ArrowLeft");
 		await page.getByRole("button", { name: "Tallenna kuva" }).click();
 		await expect(page.getByRole("status")).toContainText("Kuva tallennettu");
+		await expect(page.getByAltText("Oman lasinalusen esikatselu")).toBeVisible();
+		// A saved coaster becomes the default look at once.
+		await expect(page.getByRole("group", { name: "Oletushahmo" }).getByRole("button", { name: "Oma lasinalunen", exact: true })).toHaveAttribute("aria-pressed", "true");
 		await page.getByLabel("Oletusnimi").fill("Aino Profiili");
 		const choice = page.getByRole("group", { name: "Oletushahmo" });
 		await expect(choice.getByRole("button", { name: "Pöydän valitsema" })).toHaveText("(?)");
@@ -200,6 +218,13 @@ test("uses profile artwork across games and keeps existing room choices when the
 		await installSession(other, baseURL!, randomUUID());
 		expect((await other.request.put(`${baseURL}/api/account/profile`, { headers, data: { name: "Toinen pelaaja", look: "olot" } })).ok()).toBe(true);
 		const guest = await other.newPage();
+		await page.getByRole("button", { name: "Hahmo 20", exact: true }).click();
+		await expect(custom).toHaveCount(0);
+		// The own coaster stays among the choices, so it can be picked again at the table.
+		const ownChoice = page.getByRole("button", { name: "Oma lasinalunen", exact: true });
+		await ownChoice.click();
+		await expect(custom).toBeVisible();
+		await expect(ownChoice).toHaveAttribute("aria-pressed", "true");
 		await page.getByRole("button", { name: "Hahmo 20", exact: true }).click();
 		await expect(custom).toHaveCount(0);
 		await guest.goto(`${baseURL}/r/${id}`);

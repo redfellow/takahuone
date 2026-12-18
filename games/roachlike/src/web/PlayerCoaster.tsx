@@ -1,4 +1,4 @@
-import { CoasterImage, PortraitChoices, type ControlProps } from "@takahuone/kit/web";
+import { CoasterImage, OWN_COASTER, ownCoasterChoice, PortraitChoices, type ControlProps } from "@takahuone/kit/web";
 import type { CSSProperties, ReactElement } from "react";
 import { PLAYER_COLOURS, PORTRAITS, type LobbyChoice, type LobbyView, type PlayerCoaster, type RoomView } from "../protocol";
 import type { GameAction, GameView } from "../rules/index";
@@ -21,13 +21,17 @@ export function PersonCoaster({ room, personId }: { room: RoomView; personId: st
 export function CoasterPicker({ room, command, busy }: ControlProps<GameView, LobbyView, GameAction, LobbyChoice>): ReactElement | null {
 	const own = room.lobby.coasters[room.me];
 	if (!own || room.lobby.portraitChoices.length === 0) { return null; }
+	const uploaded = room.lobby.ownCoaster;
 	return <fieldset className="coaster-picker">
 		<legend>{FI.lobby.pickCoaster}</legend>
-		<PortraitChoices className="coaster-picker__choices" buttonClass="coaster-picker__choice"
-			choices={room.lobby.portraitChoices.map(function (portrait) {
-				return { value: portrait, label: FI.lobby.coasterChoice(portrait + 1), art: <Coaster coaster={{ portrait, colour: own.colour }} /> };
-			})}
-			selected={own.coasterId ? undefined : own.portrait} disabled={busy}
-			onSelect={portrait => void command({ kind: "choice", choice: { kind: "set-coaster", portrait } })} />
+		<PortraitChoices<number | typeof OWN_COASTER> className="coaster-picker__choices" buttonClass="coaster-picker__choice"
+			choices={[
+				...(uploaded ? [ownCoasterChoice(<Coaster coaster={{ portrait: own.portrait, colour: own.colour, coasterId: uploaded }} />)] : []),
+				...room.lobby.portraitChoices.map(function (portrait) {
+					return { value: portrait, label: FI.lobby.coasterChoice(portrait + 1), art: <Coaster coaster={{ portrait, colour: own.colour }} /> };
+				})
+			]}
+			selected={own.coasterId ? OWN_COASTER : own.portrait} disabled={busy}
+			onSelect={choice => void command({ kind: "choice", choice: choice === OWN_COASTER ? { kind: "use-coaster" } : { kind: "set-coaster", portrait: choice } })} />
 	</fieldset>;
 }

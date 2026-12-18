@@ -14,8 +14,8 @@ export interface MatchResult {
 export type SeatRemoval<Match> =
 	| (Step<Match> & { kind: "removed" | "ended" })
 	| { kind: "waiting"; notice?: string };
-/** Who makes a lobby choice, and when. */
-export interface ChoiceContext { personId: string; host: boolean; seated: readonly string[]; playing: boolean; countdownAt: number | null }
+/** Who makes a lobby choice, and when. `coasterId` is the person's own uploaded coaster, when they are signed in and have one. */
+export interface ChoiceContext { personId: string; host: boolean; seated: readonly string[]; playing: boolean; countdownAt: number | null; coasterId?: string }
 /** `unready` clears every ready mark and stops the countdown, because the people agreed to something else. */
 export interface ChoiceResult<Match = unknown> { notice?: string; unready?: boolean; match?: Match }
 
