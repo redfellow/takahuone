@@ -1,4 +1,5 @@
 /** The player-facing Finnish copy of Snägäri. Revise freely; logic only references keys. */
+import type { ComputerLevel } from "../rules/computer";
 import type { FoodId, Gull } from "../rules/cards";
 
 function points(count: number): string { return count === 1 ? "1 haukku" : `${count} haukkua`; }
@@ -28,6 +29,11 @@ export const FI = {
 		pickCharacter: "Kuka sinä olet?", characterChoice: (number: number): string => `Hahmo ${number}`,
 		addComputer: "Lisää tietokonemyyjä", factsTitle: "Illan eväät",
 		facts: ["28 tilausta ja 3 lokkia", "Neljä ruokaa, jotka arvotaan joka peliin", "Peli päättyy, kun joku on saanut 7 haukkua", "Vähiten haukkuja saanut voittaa"],
+		computers: "Tietokonemyyjät",
+		levels: {
+			easy: { name: "Leppoisa", copy: "Arvioi silmämääräisesti ja erehtyy välillä." },
+			hard: { name: "Kova", copy: "Laskee kortit ja päättelee muiden valinnoista." }
+		} satisfies Record<ComputerLevel, { name: string; copy: string }>,
 		players: "Parhaimmillaan 3–5 myyjällä. Kaksin pelatessa keittiössä on yksi avoin kortti lisää."
 	},
 	quickRules: [
@@ -65,7 +71,7 @@ export const FI = {
 		left: (count: number): string => count === 1 ? "1 tilaus jonossa" : `${count} tilausta jonossa`,
 		kitchen: "Keittiö", kitchenHint: "Näet muiden kortit. He näkevät sinun.",
 		own: "Sinun korttisi", ownHint: "Muut näkevät sen", hidden: "Piilossa", open: "Avoin kortti",
-		board: "Tilattu ja nähty", ordered: "tilattu", seen: "näet",
+		board: "Tilattu ja nähty", ordered: "tilattu", seen: "näet", over: (count: number): string => count === 1 ? "1 yli, ehkä" : `${count} yli!`,
 		dish: (food: string, ordered: number, seen: number, own: boolean): string => `${food}: tilattu ${ordered}, keittiössä näkyy ${seen}${own ? " ja lisäksi oma korttisi" : ""}`,
 		orders: "Myydyt tilaukset", noOrders: "Ei vielä tilauksia. Jono odottaa.",
 		eaten: "lokki söi", turned: "lokki käänsi",
@@ -119,7 +125,7 @@ export const FI = {
 		own: { title: "Oma korttisi on arvoitus", text: "Keittiön varasto on kaikkien korttien summa. Näet muiden kortit, mutta omasi on sinulle piilossa. Voit päätellä sitä siitä, mitä muut uskaltavat myydä: he näkevät sen." },
 		draw: { title: "Ota tilaus", text: "Alussa kaikkea yleensä riittää. Ota tilaus ja valitse sen kahdesta ruoasta se, jota keittiössä varmemmin on." },
 		sell: { title: "Valitse ruoka", text: "Vain myymäsi puoli lasketaan. Katso taululta, kumpaa on vielä jäljellä. Seuraava pelaaja voi soittaa kelloa juuri sinun myynnistäsi." },
-		bell: { title: "Tilattu yli näkemäsi", text: "Punaista ruokaa on tilattu enemmän kuin sinä näet. Vain oma korttisi voi pelastaa tilanteen. Jos et usko siihen, soita kelloa." },
+		bell: { title: "Tilattu yli näkemäsi", text: "Värillistä ruokaa on tilattu enemmän kuin näet, ja vain oma korttisi voi kattaa loput. Keltainen on yhden yli, ja se riittää usein silti. Punainen on ainakin kaksi yli. Jos et usko korttiisi, soita kelloa." },
 		gull: { title: "Lokki kääntää tilauksen", text: "Valitse tilaus, joka vaihtuu kortin toiseen ruokaan. Vastaat kaikista tilauksista, kunnes seuraava ottaa kortin, joten käännä jotain, mikä varmasti riittää." },
 		guess: { title: "Veikkaa odottaessasi", text: "Voit veikata salaa, onko jo myyty liikaa. Se ei vaikuta pisteisiin, ja muut näkevät veikkauksen vasta, kun kello soi." }
 	},

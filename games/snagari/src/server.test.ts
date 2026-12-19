@@ -107,6 +107,29 @@ describe("looks", function () {
 	});
 });
 
+describe("the computers' level", function () {
+	it("is easy at first, the host's to change in the lobby, and kept for the match", async function () {
+		const { runtime, url } = await start();
+		const room = await createRoom(runtime);
+		const host = await connect(url, room, "Aino");
+		const guest = await connect(url, room, "Eero");
+		await synced([host, guest]);
+		expect(host.state!.lobby.computers).toBe("easy");
+		const hard: RoomAction = { kind: "choice", choice: { kind: "set-computers", level: "hard" } };
+		expect(await act(guest, hard)).toEqual({ ok: false, error: "Vain isäntä voi valita tietokonemyyjien tason." });
+		expect(await act(host, hard)).toEqual({ ok: true });
+		await waitFor(() => guest.state!.lobby.computers === "hard");
+		await startGame([host, guest]);
+		expect(await act(host, { kind: "choice", choice: { kind: "set-computers", level: "easy" } })).toMatchObject({ ok: false });
+	});
+	it("is easy in lobbies and matches stored before the choice", function () {
+		expect(snagari.restoreLobby({ looks: {} } as never)).toEqual({ looks: {}, computers: "easy" });
+		const match = createMatch("old", [{ id: "a", name: "A" }, { id: "b", name: "B" }], () => 0, 0);
+		delete match.computers;
+		expect(snagari.computers!.action(match, match.seats[0]!.personId)).toEqual({ type: "draw" });
+	});
+});
+
 describe("a match", function () {
 	it("deals forced cards, hides each player's own and every held one from a spectator", async function () {
 		const { runtime, url } = await start();

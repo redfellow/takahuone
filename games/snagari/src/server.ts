@@ -3,11 +3,11 @@ import { requireCondition } from "@takahuone/kit";
 import type { ChoiceContext, GameServer, MatchOutcome, MatchResult } from "@takahuone/kit/server";
 import { CHARACTERS, gameActionSchema, lobbyChoiceSchema, PLAYER_COLOURS, type LobbyChoice, type LobbyView, type PlayerLook } from "./protocol";
 import { CARDS } from "./rules/cards";
-import { chooseAction } from "./rules/computer";
+import { chooseAction, type ComputerLevel } from "./rules/computer";
 import { activeSeat, applyAction, createMatch, endMatch, isEnded, MAX_SEATS, MIN_SEATS, removeSeat, skipTurn, type GameAction, type Match } from "./rules/index";
 import { viewFor } from "./rules/view";
 
-interface Lobby { looks: Record<string, PlayerLook> }
+interface Lobby { looks: Record<string, PlayerLook>; computers: ComputerLevel }
 
 /** The least-used value that no seated player holds. */
 function pickFree(count: number, seated: readonly number[], all: readonly number[]): number {
@@ -59,8 +59,8 @@ export const snagari: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	ownChoices: new Set<LobbyChoice["kind"]>(["set-character", "use-coaster"]),
 	notices: { welcome: "Tervetuloa vuoroon. Esiliina naulasta, luukku aukeaa kohta.", lobby: "Rasva on taas kuumaa. Ilmoittaudu valmiiksi." },
 
-	newLobby: () => ({ looks: {} }),
-	restoreLobby: stored => stored,
+	newLobby: () => ({ looks: {}, computers: "easy" }),
+	restoreLobby: stored => ({ looks: stored.looks, computers: stored.computers === "hard" ? "hard" : "easy" }),
 	welcome: function (lobby, personId, members, seated, profileLook) {
 		const look = assignLook(lobby, members, seated);
 		const preferred = CHARACTERS.findIndex(id => id === profileLook?.builtin);
@@ -80,6 +80,12 @@ export const snagari: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 	},
 	leave: function (lobby, personId) { delete lobby.looks[personId]; },
 	choose: function (lobby, choice, context) {
+		if (choice.kind === "set-computers") {
+			requireCondition(context.host, "Vain isäntä voi valita tietokonemyyjien tason.");
+			requireCondition(!context.playing, "Tietokonemyyjien tason voi vaihtaa vain aulassa.");
+			lobby.computers = choice.level;
+			return {};
+		}
 		requireCondition(!context.playing && context.seated.includes(context.personId), "Valitse hahmo istumalla pöytään aulassa.");
 		const look = lobby.looks[context.personId]!;
 		if (choice.kind === "use-coaster") {
@@ -93,9 +99,9 @@ export const snagari: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 		return {};
 	},
 	readyKey: () => "snagari",
-	viewLobby: (lobby, viewer): LobbyView => ({ looks: lobby.looks, characterChoices: characterChoices(lobby, viewer), ownCoaster: viewer.coasterId ?? null }),
+	viewLobby: (lobby, viewer): LobbyView => ({ looks: lobby.looks, characterChoices: characterChoices(lobby, viewer), ownCoaster: viewer.coasterId ?? null, computers: lobby.computers }),
 
-	start: (id, people, _lobby, random, now) => ({ match: createMatch(id, people, random, now), notice: "Luukku auki! Jono ulottuu jo taksitolpalle." }),
+	start: (id, people, lobby, random, now) => ({ match: createMatch(id, people, random, now, lobby.computers), notice: "Luukku auki! Jono ulottuu jo taksitolpalle." }),
 	apply: function (match, seatId, action, random, now) {
 		const next = applyAction(match, seatId, action, random, now);
 		return { match: next, notice: noticeOf(match, next) };
@@ -133,7 +139,7 @@ export const snagari: GameServer<Match, Lobby, GameAction, LobbyChoice> = {
 		fallbackName: index => `🤖 Pikakeitin ${index}`,
 		/** A turn takes one or two actions, and people need a moment to follow each. */
 		delayMs: 2400,
-		action: (match, personId) => chooseAction(viewFor(match, personId))
+		action: (match, personId) => chooseAction(viewFor(match, personId), match.computers ?? "easy")
 	},
 	testHook: {
 		name: "snagari-cards",

@@ -1,3 +1,4 @@
+import type { ComputerLevel } from "./computer";
 import { requireCondition, type Person, type Random } from "@takahuone/kit";
 import { CARDS, MENU_CHOICES, type Card, type Dish, type FoodId, type Gull, type Side } from "./cards";
 import { portionOf, tally, type Order, type Tally } from "./tally";
@@ -39,6 +40,8 @@ export type EndReason = "finished" | "ended-by-host" | "too-few-players";
 
 export interface Match {
 	id: string; startedAt: number; endedAt: number | null; seats: Seat[];
+	/** How well the computers play. Missing from matches stored before there was a choice. */
+	computers?: ComputerLevel;
 	/** The evening's foods, one for each dish. */
 	menu: FoodId[];
 	round: number; deck: Card[]; kitchen: KitchenCard[]; orders: Order[];
@@ -92,12 +95,12 @@ export function canRing(match: Pick<Match, "orders" | "turn" | "sellerId">): boo
 	return match.turn.phase === "choose" && match.orders.length > 0 && match.sellerId !== null && match.sellerId !== match.turn.seatId;
 }
 
-export function createMatch(id: string, people: readonly Person[], random: Random, now: number): Match {
+export function createMatch(id: string, people: readonly Person[], random: Random, now: number, computers: ComputerLevel = "easy"): Match {
 	requireCondition(people.length >= MIN_SEATS && people.length <= MAX_SEATS, "Peliin tarvitaan 2–6 pelaajaa.");
 	requireCondition(new Set(people.map(person => person.id)).size === people.length, "Pelaajat eivät saa toistua.");
 	const menu = MENU_CHOICES.map(foods => pick<FoodId>(foods, random));
 	const match: Match = {
-		id, startedAt: now, endedAt: null, menu,
+		id, startedAt: now, endedAt: null, menu, computers,
 		seats: people.map((person, index) => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false, scoldings: [], record: { rightBells: 0, wrongBells: 0, gulls: 0, sold: 0, guesses: 0, rightGuesses: 0 } })),
 		round: 0, deck: [], kitchen: [], orders: [], drawn: null, gullsSeen: [], sellerId: null, guesses: {},
 		turn: { seatId: "s0", phase: "choose", lastActionAt: now }, results: [], log: [], winnerSeatIds: [], endReason: null

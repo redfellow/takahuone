@@ -36,6 +36,16 @@ Cards refer to a dish, a number from 0 to 3, and the match holds the menu that n
 
 A computer weighs every card it has not seen as its possible own. Counting them as equally likely made it ring far too early: with six players only 15 % of the bells were right. The seller saw the computer's card and still sold, so cards under which the seller had a better choice now count for a fifth.
 
+### Easy computers err like people
+
+The first play test felt like cheating: simulated people who ring at one, two or three portions over what they see won only 32, 37 and 18 % of matches of two against that computer. It is now the hard level. The easy one, which is the default, ignores what the last seller's choice tells, and its idea of each risk is off by up to 0.6 either way unless the matter is certain. The same people win 47, 51 and 38 % against it (400 matches each), and 11, 32 and 36 % at a table of four (200 matches each), where an even share is 25 %. The error is a hash of the situation, so a computer's choice still depends only on its view.
+
+The table above was made with hard computers.
+
+### One over is yellow, two over is red
+
+Ringing at one portion over is right only about 40 % of the time, so red there would be bad advice.
+
 ### The last one to take a card answers
 
 `sellerId` is kept apart from the turn, so skipping an idle player does not move the blame. After a skip the turn can come back to the seller, who then cannot ring on themselves. If the deck is empty at a skip, the round is dealt again without a scolding.

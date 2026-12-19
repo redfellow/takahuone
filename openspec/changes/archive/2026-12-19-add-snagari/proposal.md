@@ -13,7 +13,7 @@ Takahuone's games so far ask how far one dares to go or whether a friend lies. A
 - Waiting players may guess secretly whether too much has been sold. It scores nothing but earns an award.
 - Customers are the group's characters who are not playing and six new night owls: a taxi driver, a bouncer, a student, a bride-to-be, a night bus driver and a granny.
 - The front page shows the games in two columns, because four no longer fit in one row.
-- Computer players, a tutorial, quick rules, awards and synthesized sounds.
+- Computer players on two levels, a tutorial, quick rules, awards and synthesized sounds.
 
 Out of scope:
 - Final art. The pictures are simple drawings that can be replaced file by file.

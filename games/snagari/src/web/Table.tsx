@@ -44,12 +44,14 @@ function Board({ match, playing }: { match: MatchView; playing: boolean }): Reac
 		const food = FI.foods[match.menu[dish]!];
 		const sold = ordered[dish]!;
 		const seen = stock[dish]!;
-		const state = !playing || sold === 0 ? "" : sold > seen ? " dish--over" : sold === seen ? " dish--full" : "";
+		const over = playing && sold > 0 ? Math.max(0, sold - seen) : 0;
+		// One too many is often covered by the viewer's own card, so it is only a maybe.
+		const state = over === 0 ? "" : over === 1 ? " dish--maybe" : " dish--over";
 		return <li key={dish} className={`dish dish--${dish}${state}`} aria-label={FI.table.dish(food, sold, seen, playing)}>
 			<img src={asset(ART.foods[match.menu[dish]!])} alt="" draggable={false} />
 			<strong className="dish__name">{food}</strong>
 			<span className="dish__sum"><b key={sold} className="dish__ordered">{sold}</b><i>/</i><span>{playing ? seen : "?"}{playing && <small>+?</small>}</span></span>
-			<small className="dish__words">{FI.table.ordered} / {FI.table.seen}</small>
+			<small className="dish__words">{over > 0 ? FI.table.over(over) : `${FI.table.ordered} / ${FI.table.seen}`}</small>
 		</li>;
 	})}</ul></section>;
 }

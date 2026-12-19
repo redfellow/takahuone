@@ -7,6 +7,8 @@ test.afterEach(closeAll);
 const KITCHEN = [0, 3, 15];
 /** One portion of fries or two of black sausage. */
 const FRIES_OR_BLACK = 6;
+/** One portion of black sausage or more of something else. */
+const ONE_BLACK = 22;
 const SLEEPY_GULL = 30;
 
 test("the front page offers the game and the lobby lets players choose a character", async function ({ browser, request, page }) {
@@ -20,6 +22,10 @@ test("the front page offers the game and the lobby lets players choose a charact
 	await expect(aino.getByRole("button", { name: "Hahmo 12", exact: true })).toHaveCount(0);
 	await aino.getByRole("button", { name: "Miten pelataan?" }).click();
 	await expect(aino.getByRole("dialog").getByText("Nirso lokki")).toBeVisible();
+	await aino.keyboard.press("Escape");
+	await expect(aino.getByRole("button", { name: /^Leppoisa/ })).toHaveAttribute("aria-pressed", "true");
+	await aino.getByRole("button", { name: /^Kova/ }).click();
+	await expect(eero.getByText("Tietokonemyyjät: Kova")).toBeVisible();
 });
 
 test("a player sees every card but their own, and the bell reveals it", async function ({ browser, request }) {
@@ -37,6 +43,7 @@ test("a player sees every card but their own, and the bell reveals it", async fu
 	await aino.getByRole("button", { name: "Ota tilaus" }).click();
 	await aino.getByRole("button", { name: "Myy 2 × Mustamakkara" }).click();
 	await expect(eero.getByRole("listitem", { name: /^Mustamakkara: tilattu 2, keittiössä näkyy 0/ })).toHaveClass(/dish--over/);
+	await expect(eero.getByRole("listitem", { name: /^Mustamakkara/ })).toContainText("2 yli!");
 	await satu.getByRole("button", { name: "Liikaa" }).click();
 	await expect(satu.getByRole("button", { name: "Liikaa" })).toHaveAttribute("aria-pressed", "true");
 	await eero.getByRole("button", { name: /Soita kelloa/ }).click();
@@ -66,6 +73,19 @@ test("a gull turns an order around, and its player answers for it", async functi
 	await expect(aino.locator(".ticket--turned")).toHaveCount(1);
 	await aino.getByRole("button", { name: /Soita kelloa/ }).click();
 	await expect(eero.getByRole("dialog")).toContainText("Eero saa 1 haukun.");
+});
+
+test("one over what a player sees is only a maybe", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const aino = await join(browser, room, "Aino");
+	const eero = await join(browser, room, "Eero");
+	await forceCards(request, room, [...KITCHEN, ONE_BLACK], true);
+	await startGame([aino, eero]);
+	await aino.getByRole("button", { name: "Ota tilaus" }).click();
+	await aino.getByRole("button", { name: "Myy 1 × Mustamakkara" }).click();
+	const dish = eero.getByRole("listitem", { name: /^Mustamakkara/ });
+	await expect(dish).toHaveClass(/dish--maybe/);
+	await expect(dish).toContainText("1 yli, ehkä");
 });
 
 test("a match against computers ends with a winner and can be played again", async function ({ browser, request }) {

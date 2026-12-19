@@ -7,6 +7,8 @@
 - [x] 1.3 Build the view for one person; verify that hidden cards do not change it
 - [x] 1.4 Add computer players; verify that they finish legal matches of 2–6
 
+- [x] 1.5 Add an easy level and make it the default; verify by simulating ordinary players against it
+
 ## 2. Server
 
 - [x] 2.1 Implement `GameServer` with looks, notices, results and a test hook for cards; verify with server tests for hidden cards, repeated commands, a restart, skipping and leaving

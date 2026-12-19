@@ -3,11 +3,11 @@
 ## ADDED Requirements
 
 ### Requirement: The kitchen and the board
-The table SHALL show every player with their points and their kitchen card, and the viewer's own card face down. For each dish the board SHALL show how much has been ordered and how much of it the viewer can see, and mark dishes ordered beyond what they see. Orders that a visible gull cancels SHALL be marked and left out of the sums. A spectator's board SHALL NOT hint at the stock.
+The table SHALL show every player with their points and their kitchen card, and the viewer's own card face down. For each dish the board SHALL show how much has been ordered and how much of it the viewer can see, and mark dishes ordered beyond what they see: one portion over in yellow as a maybe, and two or more over in red, both with the number over. Orders that a visible gull cancels SHALL be marked and left out of the sums. A spectator's board SHALL NOT hint at the stock.
 
 #### Scenario: Ordered beyond sight
-- **WHEN** more of a dish has been ordered than the viewer sees in the kitchen
-- **THEN** the dish is marked, with a reminder that the viewer's own card is not counted
+- **WHEN** one portion more of a dish has been ordered than the viewer sees in the kitchen
+- **THEN** the dish is yellow and says that it is one over, maybe, and the board reminds that the viewer's own card is not counted
 
 ### Requirement: Dishes are told apart
 Each dish SHALL have a colour of its own that stays the same from match to match, and SHALL also be told by its picture, its number of portions and, on the board, its name.

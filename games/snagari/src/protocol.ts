@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { SHARED_PORTRAITS, type RoomAction as KitRoomAction, type RoomView as KitRoomView } from "@takahuone/kit/protocol";
 import { CARDS } from "./rules/cards";
+import { COMPUTER_LEVELS, type ComputerLevel } from "./rules/computer";
 import type { GameAction } from "./rules/index";
 import type { MatchView } from "./rules/view";
 
@@ -15,7 +16,8 @@ export const gameActionSchema = z.discriminatedUnion("type", [
 export const CHARACTERS = SHARED_PORTRAITS;
 export const lobbyChoiceSchema = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("set-character"), character: z.number().int().min(0).max(CHARACTERS.length - 1) }),
-	z.object({ kind: z.literal("use-coaster") })
+	z.object({ kind: z.literal("use-coaster") }),
+	z.object({ kind: z.literal("set-computers"), level: z.enum(COMPUTER_LEVELS) })
 ]);
 export type LobbyChoice = z.infer<typeof lobbyChoiceSchema>;
 
@@ -24,6 +26,6 @@ export const PLAYER_COLOURS = ["hsl(6 78% 60%)", "hsl(42 90% 56%)", "hsl(108 46%
 /** A player's look, as places in `PLAYER_COLOURS` and `CHARACTERS`. */
 export interface PlayerLook { coasterId?: string; colour: number; character: number }
 /** The lobby as one person sees it: `looks` by member id, and the characters that person can still pick, besides their own uploaded coaster. */
-export interface LobbyView { looks: Readonly<Record<string, PlayerLook>>; characterChoices: readonly number[]; ownCoaster: string | null }
+export interface LobbyView { looks: Readonly<Record<string, PlayerLook>>; characterChoices: readonly number[]; ownCoaster: string | null; computers: ComputerLevel }
 export type RoomView = KitRoomView<MatchView, LobbyView>;
 export type RoomAction = KitRoomAction<GameAction, LobbyChoice>;

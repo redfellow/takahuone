@@ -217,8 +217,30 @@ describe("computer sellers", function () {
 		const none = [food(0, 1, 2), food(0, 2, 2), food(1, 0, 2)];
 		const match = play(table(none, [food(0, 3, 2), food(1, 3, 2)]), DRAW, sell(1), DRAW, sell(1));
 		expect(chanceOfShortage(viewFor(match, "p2"))).toBe(1);
-		expect(chooseAction(viewFor(match, "p2"))).toEqual(BELL);
-		expect(chooseAction(viewFor(play(table(none, [food(0, 1, 3)]), DRAW, sell(0)), "p1"))).toEqual(DRAW);
+		expect(chooseAction(viewFor(match, "p2"), "hard")).toEqual(BELL);
+		expect(chooseAction(viewFor(play(table(none, [food(0, 1, 3)]), DRAW, sell(0)), "p1"), "hard")).toEqual(DRAW);
+	});
+	it("never misjudge what is certain, however easy they are", function () {
+		const none = [food(0, 1, 2), food(0, 2, 2), food(1, 0, 2)];
+		const over = play(table(none, [food(0, 3, 2), food(1, 3, 2)]), DRAW, sell(1), DRAW, sell(1));
+		const fine = play(table(none, [food(0, 1, 3)]), DRAW, sell(0));
+		for (let game = 0; game < 50; game++) {
+			expect(chooseAction({ ...viewFor(over, "p2"), id: `m${game}` }, "easy")).toEqual(BELL);
+			expect(chooseAction({ ...viewFor(fine, "p1"), id: `m${game}` }, "easy")).toEqual(DRAW);
+		}
+	});
+	it("lose more when easy than when hard", function () {
+		const random = seeded(7);
+		let easy = 0;
+		for (let game = 0; game < 120; game++) {
+			let match = createMatch(`duel${game}`, people(2), random, 0);
+			while (!isEnded(match)) {
+				const seat = activeSeat(match);
+				match = applyAction(match, seat.id, chooseAction(viewFor(match, seat.personId), seat.id === "s0" ? "easy" : "hard"), random, 0);
+			}
+			if (match.winnerSeatIds.includes("s0")) { easy++; }
+		}
+		expect(easy).toBeLessThan(54);
 	});
 	for (const count of [2, 3, 4, 5, 6]) {
 		it(`finish legal matches of ${count}, with every card in one place`, function () {
@@ -227,7 +249,7 @@ describe("computer sellers", function () {
 				let match = createMatch(`m${game}`, people(count), random, 0);
 				while (!isEnded(match)) {
 					const seat = activeSeat(match);
-					match = applyAction(match, seat.id, chooseAction(viewFor(match, seat.personId)), random, 0);
+					match = applyAction(match, seat.id, chooseAction(viewFor(match, seat.personId), "hard"), random, 0);
 					if (isEnded(match)) { break; }
 					const ids = [...match.deck, ...match.kitchen.map(entry => entry.card), ...match.orders.map(entry => entry.card), ...(match.drawn ? [match.drawn] : [])].map(card => card.id);
 					expect(new Set(ids).size).toBe(ids.length);
