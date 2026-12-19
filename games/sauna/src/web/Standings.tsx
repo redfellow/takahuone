@@ -6,7 +6,7 @@ import { Bather } from "./Bather";
 import { FI } from "./strings.fi";
 
 interface StandingsProps { match: MatchView; lookOf: (seat: PublicSeat) => PlayerLook; host: boolean; busy: boolean; rematch: () => void; lobby: () => void }
-/** How the match ended and what everyone's points are made of. */
+/** How the match ended, what everyone's points are made of, and what they will be remembered for. */
 export function Standings({ match, lookOf, host, busy, rematch, lobby }: StandingsProps): ReactElement {
 	const won = (seat: PublicSeat): boolean => match.winnerSeatIds.includes(seat.id);
 	const winners = match.seats.filter(won).map(seat => seat.name);
@@ -22,6 +22,19 @@ export function Standings({ match, lookOf, host, busy, rematch, lobby }: Standin
 				<td>{seat.won}</td><td>{seat.trophies * 10}</td><td>{seat.cards > 0 ? `−${seat.cards}` : 0}</td><td className="standings__total">{FI.table.score(seat.score)}</td>
 			</tr>)}</tbody>
 		</table>
+		{match.awards.length > 0 && <section className="awards" aria-label={FI.awards.title}>
+			<h3 className="awards__title">{FI.awards.title}</h3>
+			<ul className="awards__list">{match.awards.map(function (award) {
+				const { title, copy, reason } = FI.awards[award.key];
+				const holders = award.seatIds.map(id => match.seats.find(seat => seat.id === id)!);
+				return <li key={award.key} className="award">
+					<div className="award__heads">{holders.map(seat => <Bather key={seat.id} look={lookOf(seat)} size="small" />)}<strong>{FI.names(holders.map(seat => seat.name))}</strong></div>
+					<h4 className="award__title">{title}</h4>
+					<p className="award__copy">{copy}</p>
+					<small className="award__reason">{typeof reason === "function" ? reason(award.count ?? 0) : reason}</small>
+				</li>;
+			})}</ul>
+		</section>}
 		{host ? <div className="standings__actions">
 			<button type="button" className="button button--primary button--large" disabled={busy} onClick={rematch}>{FI.end.rematch}</button>
 			<button type="button" className="button button--large" disabled={busy} onClick={lobby}>{FI.end.lobby}</button>

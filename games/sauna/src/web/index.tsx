@@ -15,6 +15,7 @@ function Logo(): ReactElement {
 
 function RulesHelp(): ReactElement {
 	return <div className="rules"><h2>{FI.rules.title}</h2><ol className="rules__steps">{FI.rules.steps.map(step => <li key={step}>{step}</li>)}</ol>
+		<p>{FI.rules.deck}</p>
 		<h3>{FI.rules.wilds}</h3>
 		<ul className="rules__wilds">
 			<li><CardFace card={{ suit: "any", rank: null }} /><span>{FI.rules.anySuit}</span></li>

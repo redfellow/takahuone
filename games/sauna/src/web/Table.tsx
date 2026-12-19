@@ -1,7 +1,7 @@
 // The sauna as one person sees it: the stove with its pile, the other bathers, the challenges and the viewer's own cards.
 import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
 import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
-import { Spectators, spectatorsOf, TurnCall, type TableProps } from "@takahuone/kit/web";
+import { Spectators, spectatorsOf, TurnCall, Tutorial, type TableProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, PlayerLook } from "../protocol";
 import { canChallenge, type GameAction } from "../rules/index";
 import type { MatchView, PublicSeat } from "../rules/view";
@@ -10,6 +10,7 @@ import { Bather, colourOf } from "./Bather";
 import { CardBack, CardFace, SuitIcon } from "./CardFace";
 import { describe, openReveal, soundOf, type Reveal } from "./describe";
 import { HandPanel } from "./HandPanel";
+import { LESSONS } from "./lessons";
 import { play } from "./sound";
 import { Standings } from "./Standings";
 import { FI } from "./strings.fi";
@@ -49,16 +50,17 @@ function PlayerCard({ seat, look, status, active, mine, winner, busy, remove }: 
 	</li>;
 }
 
+/** Turns the challenged card over: first the card, then who was right. With reduced motion everything is there at once. */
 function RevealPanel({ event, nameOf }: { event: Reveal; nameOf: (seatId: string) => string }): ReactElement {
 	const caught = event.winnerId === event.seatId;
 	const loserId = caught ? event.targetId : event.seatId;
 	return <section className={`reveal reveal--${caught ? "caught" : "honest"}`} role="status" key={event.number}>
-		<CardFace card={event.card} />
+		<div className="reveal__flip"><CardBack /><CardFace card={event.card} /><span className="reveal__steam" aria-hidden="true"><i /><i /><i /><i /><i /></span></div>
 		<div className="reveal__text">
 			<strong className="reveal__title">{FI.reveal.title(nameOf(event.seatId), event.trait)}</strong>
-			<span>{FI.reveal.was(FI.card(event.card), FI.claim(event.claim))}</span>
-			<strong>{caught ? FI.reveal.caught(nameOf(event.targetId)) : FI.reveal.honest(nameOf(event.targetId), event.trait)}</strong>
-			<span>{FI.reveal.result(nameOf(event.winnerId), event.cards, nameOf(loserId), event.drew)}</span>
+			<span className="reveal__was">{FI.reveal.was(FI.card(event.card), FI.claim(event.claim))}</span>
+			<strong className="reveal__verdict">{caught ? FI.reveal.caught(nameOf(event.targetId)) : FI.reveal.honest(nameOf(event.targetId), event.trait)}</strong>
+			<span className="reveal__result">{FI.reveal.result(nameOf(event.winnerId), event.cards, nameOf(loserId), event.drew)}</span>
 		</div>
 	</section>;
 }
@@ -83,7 +85,7 @@ function Pile({ match, nameOf }: { match: MatchView; nameOf: (seatId: string) =>
 	</div>;
 }
 
-export function Table({ room, command, busy, serverOffset, askConfirmation }: TableProps<MatchView, LobbyView, GameAction, LobbyChoice>): ReactElement {
+export function Table({ room, command, busy, serverOffset, askConfirmation, tutorial, stopTutorial }: TableProps<MatchView, LobbyView, GameAction, LobbyChoice>): ReactElement {
 	const match = room.match!;
 	const running = match.endReason === null;
 	const me = match.seats.find(seat => seat.personId === room.me && !seat.removed);
@@ -104,7 +106,7 @@ export function Table({ room, command, busy, serverOffset, askConfirmation }: Ta
 	useEffect(function () {
 		const fresh = match.log.filter(event => event.number > heard.current).map(soundOf).filter(sound => sound !== null);
 		heard.current = lastNumber;
-		fresh.slice(-2).forEach((sound, index) => window.setTimeout(() => play(sound), index * 700));
+		fresh.slice(-2).forEach((sound, index) => window.setTimeout(() => play(sound), index * 1600));
 	}, [lastNumber, match.log]);
 
 	// A challenged card is in sight for a moment even if the loser starts the next pile at once.
@@ -174,6 +176,7 @@ export function Table({ room, command, busy, serverOffset, askConfirmation }: Ta
 				{!open && <span className="pause" role="timer"><span>{FI.table.pause(Math.ceil(left / 1000))}</span><i style={{ width: `${Math.min(100, 100 * left / match.pauseMs)}%` }} /></span>}
 				{canSkip && <button type="button" className="button button--quiet button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.skipConfirm(active.name), function () { void command({ kind: "skip-turn" }); }); }}>{FI.table.skip}</button>}
 			</div>
+			{tutorial && me && <Tutorial lessons={LESSONS} context={{ match, mine: myTurn, asked: askedMe, mayDoubt }} moment={myTurn || askedMe ? String(lastNumber) : ""} matchId={match.id} stop={stopTutorial} />}
 			{me && !match.settled && match.pile.length > 0 && <div className="doubt" role="group" aria-label={FI.table.doubt}>
 				{(["rank", "suit"] as const).map(trait => <button key={trait} type="button" className="button button--doubt button--large" disabled={busy || !mayDoubt} onClick={() => act({ type: "challenge", trait })}>{FI.table.wrong[trait]}</button>)}
 				{askedMe && <button type="button" className="button button--large" disabled={busy || letBe === asked} onClick={() => setLetBe(asked)}>{FI.table.letBe}</button>}

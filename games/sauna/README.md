@@ -8,9 +8,9 @@ The theme, the texts and the drawings are our own. The board game behind the rul
 
 ## How it is built
 
-- `src/rules/index.ts`: the rules. `view.ts` builds what each person may see, and `computer.ts` has the computer players, which decide from the same view as a person in their seat.
+- `src/rules/index.ts`: the rules. `view.ts` builds what each person may see, and `computer.ts` has the computer players, which decide from the same view as a person in their seat. `achievements.ts` tells what the players are remembered for.
 - `src/server.ts`: the game as the kit's server sees it, with the lobby's length choice.
-- `src/web`: the lobby and the table. `sound.ts` synthesizes every sound. The title is one constant in `strings.fi.ts`.
+- `src/web`: the lobby and the table. `lessons.ts` tells when the tutorial explains what. `sound.ts` synthesizes every sound. The title is one constant in `strings.fi.ts`.
 
 ## Sources
 

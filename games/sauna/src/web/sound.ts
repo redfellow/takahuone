@@ -49,12 +49,16 @@ function hiss(audio: AudioContext, out: AudioNode, at: number, length: number, p
 function melody(pitches: readonly number[], step: number): Voice {
 	return function (audio, out, at) { pitches.forEach((pitch, index) => tone(audio, out, at + index * step, 0.4, 0.35, pitch)); };
 }
+/** When the card that was challenged has turned over, in seconds. It goes with the animation of `.reveal`. */
+const VERDICT = 0.9;
+/** Quickening drips while the card turns. */
+function suspense(audio: AudioContext, out: AudioNode, at: number): void { [0, 0.28, 0.5, 0.66, 0.78].forEach((delay, index) => tone(audio, out, at + delay, 0.09, 0.4, 300 + index * 45)); }
 const VOICES: Readonly<Record<SoundName, Voice>> = {
 	start: function (audio, out, at) { hiss(audio, out, at, 1.5, 0.6, 4200); },
 	card: function (audio, out, at) { hiss(audio, out, at, 0.08, 0.8, 1300); hiss(audio, out, at + 0.07, 0.7, 0.32, 5200); },
 	draw: function (audio, out, at) { hiss(audio, out, at, 0.12, 0.5, 2100); },
-	caught: melody([392, 311, 233], 0.14),
-	honest: melody([392, 523, 659], 0.12),
+	caught: function (audio, out, at) { suspense(audio, out, at); hiss(audio, out, at + VERDICT, 1.3, 0.85, 3600); melody([392, 311, 233, 156], 0.15)(audio, out, at + VERDICT); },
+	honest: function (audio, out, at) { suspense(audio, out, at); melody([392, 523, 659], 0.12)(audio, out, at + VERDICT); },
 	trophy: melody([523, 659, 784, 1047], 0.11),
 	lastCard: melody([659, 659], 0.16),
 	turn: function (audio, out, at) { tone(audio, out, at, 0.35, 0.42, 660); tone(audio, out, at + 0.13, 0.5, 0.42, 880); },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GameError } from "@takahuone/kit";
+import { EMPTY_TALLY, type AwardKey, type Tally } from "./achievements";
 import { chooseResponse, chooseTurn } from "./computer";
 import { activeSeat, allCards, applyAction, canChallenge, createMatch, deckSize, drawsFor, endMatch, isEnded, isLegal, isRight, legalClaims, MODES, removeSeat, RULES, skipTurn, type Card, type Claim, type GameAction, type Match, type Mode } from "./index";
 import { viewFor } from "./view";
@@ -308,6 +309,15 @@ describe("computer players", function () {
 	it("make only legal moves and play every match to its end, with every card accounted for", function () {
 		for (const mode of MODES) { for (let count = 2; count <= 6; count++) { for (let seed = 1; seed <= 8; seed++) { playOut(mode, count, seed * 31 + count); } } }
 	});
+	it("remember the cards that challenges have shown", function () {
+		const said = claim("birch", 2);
+		const fresh = play(table([TWO, [["tar", 7]], TWO]), 0, 100, said, 0);
+		const shown = structuredClone(fresh);
+		for (let copy = 0; copy < 3; copy++) { shown.log.unshift({ type: "challenge", seatId: "s2", targetId: "s0", trait: "rank", claim: said, card: card("birch", 2), winnerId: "s0", cards: 1, drew: 2, number: -copy }); }
+		// With every birch 2 gone the claim cannot be true, so more of the whims lead to a challenge.
+		function doubts(match: Match): number { return Array.from({ length: 60 }, (_, index) => chooseResponse({ ...viewFor(match, "p1"), id: `m${index}` }, "s1")).filter(response => response !== null).length; }
+		expect(doubts(shown)).toBeGreaterThan(doubts(fresh));
+	});
 	it("choose the same whatever the hidden cards are", function () {
 		for (let seed = 1; seed <= 30; seed++) {
 			const match = createMatch("same", people(3), seeded(seed), 0);
@@ -326,5 +336,49 @@ describe("computer players", function () {
 				expect(chooseTurn(otherView, seat.id)).toEqual(chooseTurn(view, seat.id));
 			}
 		}
+	});
+});
+
+describe("achievements", function () {
+	/** The awards of a match that the stove has ended, with these tallies. */
+	function awardsOf(...tallies: Partial<Tally>[]): ReturnType<typeof viewFor>["awards"] {
+		const match = table(tallies.map(() => TWO));
+		match.seats.forEach(function (seat, index) { seat.tally = { ...EMPTY_TALLY, rightDoubts: 1, ...tallies[index] }; });
+		return viewFor({ ...match, endReason: "stove", winnerSeatIds: ["s0"] }, "spectator").awards;
+	}
+	it("go to a sole leader who did enough, with the figure", function () {
+		expect(awardsOf({ lies: 6, caught: 1 }, { lies: 5, caught: 1 })).toEqual([{ key: "liar", seatIds: ["s0"], count: 6 }]);
+		expect(awardsOf({ lies: 6, caught: 1 }, { lies: 6, caught: 1 })).toEqual([]);
+		expect(awardsOf({ lies: 4, caught: 1 }, {})).toEqual([]);
+	});
+	it("are shared by everyone who met a condition", function () {
+		expect(awardsOf({ stolenTrophies: 1 }, { stolenTrophies: 2 }, {})).toEqual([{ key: "thief", seatIds: ["s0", "s1"] }]);
+	});
+	it("count lies, also those that a challenge on the wrong trait missed", function () {
+		// A tar 7 said to be tar 2 is a lie, but its suit is right.
+		let match = play(table([TWO, TWO]), 0, 101, claim("tar", 2), 0);
+		match = applyAction(match, "s1", { type: "challenge", trait: "suit" }, 1);
+		expect(match.seats[0]!.tally).toMatchObject({ plays: 1, lies: 1, escapes: 1, caught: 0, biggestPile: 1 });
+		expect(match.seats[1]!.tally).toMatchObject({ wrongDoubts: 1, rightDoubts: 0 });
+	});
+	it("tell a trophy taken with a lie from a lie caught on the last card", function () {
+		const lied = play(table([[["tar", 7]], TWO]), 0, 100, claim("tar", 2), 0);
+		expect(applyAction(lied, "s1", { type: "accept" }, 1).seats[0]!.tally).toMatchObject({ stolenTrophies: 1, fumbles: 0 });
+		expect(applyAction(lied, "s1", { type: "challenge", trait: "suit" }, 1).seats[0]!.tally).toMatchObject({ stolenTrophies: 1, escapes: 1 });
+		expect(applyAction(lied, "s1", { type: "challenge", trait: "rank" }, 1).seats[0]!.tally).toMatchObject({ stolenTrophies: 0, fumbles: 1, caught: 1 });
+	});
+	it("stay secret until the match ends, and a match cut short gives none", function () {
+		const match = table([TWO, TWO]);
+		match.seats[0]!.tally = { ...EMPTY_TALLY, lies: 9 };
+		expect(viewFor(match, "p1").awards).toEqual([]);
+		expect(JSON.stringify(viewFor(match, "p1"))).not.toContain("lies");
+		expect(viewFor(endMatch(match, 5), "p1").awards).toEqual([]);
+	});
+	it("work for a match that was saved before there were any", function () {
+		const match = table([TWO, TWO]);
+		for (const seat of match.seats) { delete seat.tally; }
+		expect(play(match, 0, 101, claim("tar", 2), 0).seats[0]!.tally).toMatchObject({ plays: 1, lies: 1 });
+		const keys: AwardKey[] = viewFor({ ...match, endReason: "stove", winnerSeatIds: ["s0"] }, "p0").awards.map(award => award.key);
+		expect(keys).toEqual([]);
 	});
 });

@@ -1,4 +1,5 @@
 // What each person may know. The view is built from public facts and the viewer's own hand, never copied from the match, so a hidden card has no way in.
+import { achievements, type Award } from "./achievements";
 import { scoreOf, type Card, type Claim, type EndReason, type LoggedEvent, type Match, type Mode, type Turn } from "./index";
 
 export interface PublicSeat { id: string; personId: string; name: string; removed: boolean; cards: number; won: number; trophies: number; score: number }
@@ -15,6 +16,8 @@ export interface MatchView {
 	/** Trophies that nobody has taken yet, and how many one player needs to win outright. */
 	trophiesLeft: number; trophiesToWin: number;
 	turn: Turn; pauseMs: number; log: LoggedEvent[]; winnerSeatIds: string[]; endReason: EndReason | null;
+	/** Empty until the match has ended, because they tell about lies that nobody caught. */
+	awards: Award[];
 }
 
 const ORDER = ["birch", "tar", "eucalyptus", "any", null];
@@ -30,6 +33,7 @@ export function viewFor(match: Match, personId: string): MatchView {
 		settled: match.settled, lastCard: structuredClone(match.lastCard),
 		deck: match.deck.length, fullDeck: match.fullDeck,
 		trophiesLeft: match.rules.trophies - match.seats.reduce((sum, seat) => sum + seat.trophies, 0), trophiesToWin: match.rules.trophiesToWin,
-		turn: { ...match.turn }, pauseMs: match.rules.pauseMs, log: structuredClone(match.log), winnerSeatIds: [...match.winnerSeatIds], endReason: match.endReason
+		turn: { ...match.turn }, pauseMs: match.rules.pauseMs, log: structuredClone(match.log), winnerSeatIds: [...match.winnerSeatIds], endReason: match.endReason,
+		awards: achievements(match)
 	};
 }

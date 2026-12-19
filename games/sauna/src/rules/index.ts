@@ -1,4 +1,5 @@
 import { requireCondition, type Person, type Random } from "@takahuone/kit";
+import { EMPTY_TALLY, type Tally } from "./achievements";
 
 export const MIN_SEATS = 2;
 export const MAX_SEATS = 6;
@@ -42,7 +43,7 @@ const DRAWS: Readonly<Record<Mode, readonly number[]>> = {
 export function drawsFor(mode: Mode, players: number): number { return DRAWS[mode][Math.max(0, Math.min(players, MAX_SEATS) - MIN_SEATS)]!; }
 export function deckSize(mode: Mode): number { return SUITS.length * RANKS.length * RULES[mode].copies + 2 * RULES[mode].wilds; }
 
-export interface Seat { id: string; personId: string; name: string; removed: boolean; hand: Card[]; won: number; trophies: number }
+export interface Seat { id: string; personId: string; name: string; removed: boolean; hand: Card[]; won: number; trophies: number; /** Missing from matches that began before there were achievements. */ tally?: Tally }
 export interface Played { card: Card; claim: Claim; seatId: string }
 /** Who may play next. `openAt` is when the pause after the latest card ends. */
 export interface Turn { seatId: string; lastActionAt: number; openAt: number }
@@ -111,6 +112,12 @@ function record(match: Match, event: GameEvent): void {
 	if (match.log.length > LOG_LIMIT) { match.log.splice(0, match.log.length - LOG_LIMIT); }
 }
 export function isEnded(match: Match): boolean { return match.endReason !== null; }
+/** Counts what a seat does for the achievements. */
+function count(seat: Seat, changes: Partial<Tally>): void {
+	seat.tally ??= { ...EMPTY_TALLY };
+	for (const key of Object.keys(changes) as (keyof Tally)[]) { seat.tally[key] += changes[key]!; }
+}
+function isTrue({ card, claim }: Pick<Played, "card" | "claim">): boolean { return isRight(card, claim, "rank") && isRight(card, claim, "suit"); }
 function seatById(match: Match, seatId: string): Seat { return match.seats.find(seat => seat.id === seatId)!; }
 function liveSeats(match: Match): Seat[] { return match.seats.filter(seat => !seat.removed); }
 /** The player the match waits for: while a last card is open, the first one who has yet to answer. */
@@ -134,7 +141,7 @@ export function createMatch(id: string, people: readonly Person[], random: Rando
 	const first = Math.min(people.length - 1, Math.floor(random() * people.length));
 	// The ids are given after shuffling, so that they tell nothing about the cards.
 	const cards = shuffle(allCards(rules), random).map((card, index): Card => ({ ...card, id: index }));
-	const seats = people.map((person, index): Seat => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false, hand: cards.splice(0, rules.handSize), won: 0, trophies: 0 }));
+	const seats = people.map((person, index): Seat => ({ id: `s${index}`, personId: person.id, name: person.name, removed: false, hand: cards.splice(0, rules.handSize), won: 0, trophies: 0, tally: { ...EMPTY_TALLY } }));
 	const deck = cards.slice(0, drawsFor(mode, people.length));
 	const match: Match = {
 		id, startedAt: now, endedAt: null, mode, rules, seats, deck, fullDeck: deck.length, pile: [], settled: false, lastCard: null,
@@ -181,6 +188,7 @@ function play(match: Match, seat: Seat, cardId: number, claim: Claim, now: numbe
 	const [card] = seat.hand.splice(index, 1);
 	match.pile.push({ card: card!, claim: { suit: claim.suit, rank: claim.rank }, seatId: seat.id });
 	match.settled = false;
+	count(seat, { plays: 1, lies: isTrue({ card: card!, claim }) ? 0 : 1 });
 	const last = seat.hand.length === 0;
 	record(match, { type: "play", seatId: seat.id, claim: { suit: claim.suit, rank: claim.rank }, last });
 	const others = seatsAfter(match, seat.id);
@@ -189,6 +197,7 @@ function play(match: Match, seat: Seat, cardId: number, claim: Claim, now: numbe
 	startTurn(match, others[0]!.id, now, last || others.length < 2 ? 0 : match.rules.pauseMs);
 }
 function pass(match: Match, seat: Seat, now: number, type: "pass" | "skip" = "pass"): void {
+	if (type === "pass") { count(seat, { passes: 1 }); }
 	record(match, { type, seatId: seat.id, drew: draw(match, seat, 1) });
 	startTurn(match, seatsAfter(match, seat.id)[0]!.id, now);
 }
@@ -197,7 +206,10 @@ function settleLastCard(match: Match, now: number): void {
 	if (!match.lastCard || match.lastCard.waiting.length > 0) { return; }
 	match.lastCard = null; match.settled = true;
 	match.turn.lastActionAt = now; match.turn.openAt = now;
-	takeTrophy(match, seatById(match, match.pile.at(-1)!.seatId), now);
+	const top = match.pile.at(-1)!;
+	const seat = seatById(match, top.seatId);
+	if (!isTrue(top)) { count(seat, { stolenTrophies: 1 }); }
+	takeTrophy(match, seat, now);
 }
 function accept(match: Match, seat: Seat, now: number): void {
 	const { lastCard } = match;
@@ -223,6 +235,10 @@ function challenge(match: Match, seat: Seat, trait: Trait, now: number): void {
 	const cards = match.pile.length;
 	const wasLast = match.lastCard !== null;
 	winner.won += cards;
+	const lied = !isTrue(top);
+	count(seat, right ? { wrongDoubts: 1 } : { rightDoubts: 1 });
+	count(target, right ? { escapes: lied ? 1 : 0, stolenTrophies: lied && wasLast ? 1 : 0 } : { caught: 1, fumbles: wasLast ? 1 : 0 });
+	count(winner, { biggestPile: Math.max(0, cards - (winner.tally?.biggestPile ?? 0)) });
 	match.pile = []; match.lastCard = null; match.settled = false;
 	const { rules } = match;
 	function punish(): void {

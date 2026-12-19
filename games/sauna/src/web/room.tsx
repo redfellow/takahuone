@@ -54,6 +54,7 @@ function TableChoices({ room, command, busy }: Controls): ReactElement {
 
 export const room = gameRoom<MatchView, LobbyView, GameAction, LobbyChoice>({
 	quickRules: FI.quickRules,
+	tutorial: true,
 	texts: { heading: FI.lobby.heading, lede: FI.lobby.lede, countdown: FI.lobby.countdown },
 	Badge: ({ room, member, size }) => <Bather look={room.lobby.looks[member.id] ?? { colour: 0, character: 0 }} size={size} />,
 	PlayerChoices,

@@ -52,7 +52,7 @@ test("three players: only legal claims are offered, the pause holds the next car
 	for (const page of [...pages, watcher]) {
 		await expect(page.locator(".reveal")).toContainText("Väite oli Koivu 2. Kortti on");
 		await expect(page.locator(".reveal")).toContainText("saa 2 korttia");
-		await expect(page.locator(".reveal .card")).toBeVisible();
+		await expect(page.locator(".reveal .card:not(.card--back)")).toBeVisible();
 	}
 	const next = await activeOf(pages);
 	expect([second, third]).toContain(next);
@@ -117,6 +117,8 @@ for (const [size, options] of [["a desktop", {}], ["a phone", PHONE]] as const) 
 			await expect(page.locator(".standings tbody tr")).toHaveCount(2);
 			await expectNoSidewaysScroll(page);
 		}
+		// However many achievements there are, the way on stays in sight.
+		await expect(pages[0]!.getByRole("button", { name: "Uudet löylyt" })).toBeInViewport({ ratio: 1 });
 		await pages[0]!.getByRole("button", { name: "Uudet löylyt" }).click();
 		for (const page of pages) { await expect(page.locator(".hand__card")).toHaveCount(6); }
 		expect(errors).toEqual([]);
@@ -138,3 +140,24 @@ test("computers play along and answer a person's card", async function ({ browse
 		await expect.poll(async () => await aino.locator(".journal__lines li").count(), { timeout: 15000 }).toBeGreaterThan(before + 1);
 	}
 });
+
+for (const [size, options] of [["a desktop", {}], ["a phone", PHONE]] as const) {
+	test(`the tutorial guides only the newcomer and leaves the choices usable on ${size}`, async function ({ browser, request }) {
+		const room = await createRoom(request);
+		const learner = await join(browser, room, "Aino", options, true);
+		const other = await join(browser, room, "Eero", options);
+		await startGame([learner, other]);
+		const lesson = learner.locator(".lesson");
+		await expect(lesson).toContainText("Tavoite: huijaa, älä jää kiinni");
+		await expect(other.locator(".lesson")).toHaveCount(0);
+		await expectNoSidewaysScroll(learner);
+		await lesson.getByRole("button", { name: "Selvä" }).click();
+		await expect(lesson.filter({ hasText: "Tavoite: huijaa" })).toHaveCount(0);
+		// The learner plays without dismissing anything, and the lesson about that choice goes away.
+		if (await activeOf([learner, other]) === other) { await playCard(other); }
+		await expect(learner.locator(".claim")).toBeVisible();
+		await playCard(learner);
+		await expect(learner.locator(".hand__card")).toHaveCount(5);
+		await expect(lesson.filter({ hasText: /Aloita pino|Väitä enemmän/ })).toHaveCount(0);
+	});
+}

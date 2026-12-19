@@ -10,9 +10,10 @@ export async function createRoom(request: APIRequestContext): Promise<string> {
 }
 const opened: BrowserContext[] = [];
 export async function closeAll(): Promise<void> { await Promise.all(opened.splice(0).map(context => context.close())); }
-export async function join(browser: Browser, roomId: string, name: string, options: BrowserContextOptions = {}): Promise<Page> {
+export async function join(browser: Browser, roomId: string, name: string, options: BrowserContextOptions = {}, tutorial = false): Promise<Page> {
 	const context = await browser.newContext({ viewport: { width: 1280, height: 820 }, reducedMotion: "reduce", ...options });
 	opened.push(context);
+	if (!tutorial) { await context.addInitScript(() => localStorage.setItem("sauna:tutorial", "false")); }
 	const page = await context.newPage();
 	await page.goto(`/r/${roomId}`);
 	await page.getByLabel("Millä nimellä saunot?").fill(name);
