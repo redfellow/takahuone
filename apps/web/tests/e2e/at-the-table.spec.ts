@@ -12,7 +12,7 @@ async function join(browser: Browser, roomId: string, gameId: string, name: stri
 	return page;
 }
 
-for (const gameId of ["viela", "roachlike", "kaamoskuume"]) {
+for (const gameId of ["viela", "roachlike", "kaamoskuume", "sauna"]) {
 	test(`${gameId} shows who is watching, and the host returns to the lobby although somebody arrived during the question`, async function ({ browser, request }) {
 		const { id } = await (await request.post("/api/rooms", { data: { gameId } })).json() as { id: string };
 		const pages = [await join(browser, id, gameId, "Aino", true), await join(browser, id, gameId, "Eero")];

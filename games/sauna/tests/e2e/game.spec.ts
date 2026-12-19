@@ -1,0 +1,163 @@
+import { expect, test, type Page } from "@playwright/test";
+import { activeOf, closeAll, createRoom, expectNoSidewaysScroll, join, PHONE, playCard, startGame } from "./helpers";
+
+test.afterEach(closeAll);
+
+test("the front page offers the game, and the host picks a short match that everyone sees", async function ({ browser, request, page }) {
+	await page.goto("/");
+	await expect(page.locator('[src="/games/sauna/art/favicon.svg"]').first()).toBeVisible();
+	const room = await createRoom(request);
+	const aino = await join(browser, room, "Aino");
+	const eero = await join(browser, room, "Eero", PHONE);
+	await expect(eero.getByRole("button", { name: /^Pikalöylyt/ })).toBeDisabled();
+	await aino.getByRole("button", { name: /^Pikalöylyt/ }).click();
+	await expect(eero.getByRole("button", { name: /^Pikalöylyt/ })).toHaveAttribute("aria-pressed", "true");
+	await expectNoSidewaysScroll(eero);
+	await startGame([aino, eero]);
+	await expect(aino.getByRole("meter", { name: "Halkoja jäljellä" })).toHaveAttribute("aria-valuenow", "20");
+});
+
+test("three players: only legal claims are offered, the pause holds the next card, and a challenge turns the card face up", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages: Page[] = [await join(browser, room, "Aino"), await join(browser, room, "Eero"), await join(browser, room, "Satu", PHONE)];
+	await startGame(pages);
+	const watcher = await join(browser, room, "Katri");
+	const first = await activeOf(pages);
+	await expect(first.getByRole("group", { name: "Määrä" }).getByRole("button")).toHaveText(["1", "2", "3"]);
+	await expect(first.getByRole("group", { name: "Tuoksu" }).getByRole("button")).toHaveCount(3);
+	await expect(first.getByRole("button", { name: "Heitä kiukaalle" })).toBeDisabled();
+	await playCard(first);
+
+	await expect(first.locator(".claim")).toHaveCount(0);
+	const second = await activeOf(pages);
+	expect(second).not.toBe(first);
+	const third = pages.find(page => page !== first && page !== second)!;
+	for (const page of [...pages, watcher]) { await expect(page.locator(".stove__claim")).toContainText("Koivu 1"); }
+	// The card's own player cannot doubt it, and a spectator gets neither cards nor buttons.
+	await expect(first.getByRole("button", { name: "Väärä määrä!" })).toBeDisabled();
+	await expect(watcher.locator(".hand")).toHaveCount(0);
+	await expect(watcher.getByRole("group", { name: "Epäile korttia" })).toHaveCount(0);
+	// During the pause the next player may already choose, and anyone may doubt.
+	await expect(second.getByRole("timer")).toContainText("Epäilyaikaa");
+	await second.locator(".hand__card").first().click();
+	await second.getByRole("group", { name: "Määrä" }).getByRole("button", { name: "2", exact: true }).click();
+	await expect(second.getByRole("button", { name: "Heitä ja väitä: Koivu 2" })).toBeDisabled();
+	await expect(second.getByRole("button", { name: "Passaa ja nosta kortti" })).toBeDisabled();
+	await expect(second.getByRole("group", { name: "Määrä" }).getByRole("button")).toHaveText(["2", "3", "4", "5", "6", "7", "8", "9", "10"]);
+	await expect(third.getByRole("button", { name: "Väärä tuoksu!" })).toBeEnabled();
+	await second.getByRole("button", { name: "Heitä ja väitä: Koivu 2" }).click({ timeout: 6000 });
+
+	await expect(third.locator(".stove__claim")).toContainText("Pinossa 2 korttia");
+	await third.getByRole("button", { name: "Väärä määrä!" }).click();
+	for (const page of [...pages, watcher]) {
+		await expect(page.locator(".reveal")).toContainText("Väite oli Koivu 2. Kortti on");
+		await expect(page.locator(".reveal")).toContainText("saa 2 korttia");
+		await expect(page.locator(".reveal .card:not(.card--back)")).toBeVisible();
+	}
+	const next = await activeOf(pages);
+	expect([second, third]).toContain(next);
+	await expect(next.locator(".hand__card")).toHaveCount(next === second ? 7 : 8);
+	for (const page of [...pages, watcher]) { await expectNoSidewaysScroll(page); }
+});
+
+test("everybody answers a last card at the same time, and it earns a trophy", async function ({ browser, request }) {
+	test.setTimeout(120000);
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino"), await join(browser, room, "Eero"), await join(browser, room, "Satu", PHONE)];
+	await startGame(pages);
+	// One player plays all six cards while the others pass.
+	const player = await activeOf(pages);
+	const others = pages.filter(page => page !== player);
+	for (let card = 1; card <= 6; card++) {
+		await expect(player.locator(".claim")).toBeVisible({ timeout: 15000 });
+		await expect(player.getByRole("button", { name: "Passaa ja nosta kortti" })).toBeEnabled();
+		await playCard(player);
+		if (card === 6) { break; }
+		await expect(player.locator(".claim")).toHaveCount(0);
+		for (let turn = 0; turn < others.length; turn++) {
+			const page = await activeOf(others);
+			await page.getByRole("button", { name: "Passaa ja nosta kortti" }).click({ timeout: 6000 });
+			await expect(page.locator(".claim")).toHaveCount(0);
+		}
+	}
+	for (const page of others) {
+		await expect(page.locator(".bath__title")).toContainText("heitti viimeisen korttinsa. Epäiletkö?");
+		await expect(page.locator(".claim")).toHaveCount(0);
+	}
+	await Promise.all(others.map(page => page.getByRole("button", { name: "Annan olla" }).click()));
+	for (const page of pages) { await expect(page.getByRole("img", { name: "1 kultainen kauha", exact: true })).toBeVisible(); }
+	await expect(player.locator(".hand__card")).toHaveCount(6);
+	await expect(player.locator(".stove__claim")).toContainText("Tätä korttia ei voi enää epäillä.");
+	for (const page of pages) { await expect(page.getByRole("group", { name: "Epäile korttia" })).toHaveCount(0); }
+});
+
+for (const [size, options] of [["a desktop", {}], ["a phone", PHONE]] as const) {
+	test(`two players finish a short match on ${size}, and the host starts another`, async function ({ browser, request }) {
+		test.setTimeout(120000);
+		const room = await createRoom(request);
+		const pages = [await join(browser, room, "Aino", options), await join(browser, room, "Eero", options)];
+		const errors: string[] = [];
+		for (const page of pages) { page.on("pageerror", error => errors.push(error.message)); }
+		await pages[0]!.getByRole("button", { name: /^Pikalöylyt/ }).click();
+		await expect(pages[1]!.getByRole("button", { name: /^Pikalöylyt/ })).toHaveAttribute("aria-pressed", "true");
+		await startGame(pages);
+		// Each challenge costs its loser two of the twenty cards.
+		for (let left = 20; left > 0; left -= 2) {
+			const page = await activeOf(pages);
+			const other = pages.find(candidate => candidate !== page)!;
+			await expect(page.getByRole("meter", { name: "Halkoja jäljellä" })).toHaveAttribute("aria-valuenow", String(left));
+			await playCard(page);
+			await other.getByRole("button", { name: left % 4 === 0 ? "Väärä tuoksu!" : "Väärä määrä!" }).click();
+			await expect(page.locator(".reveal").first()).toBeVisible();
+			if (left > 2) { await expect(page.getByRole("meter", { name: "Halkoja jäljellä" })).toHaveAttribute("aria-valuenow", String(left - 2)); }
+		}
+		for (const page of pages) {
+			await expect(page.locator(".standings")).toContainText("Halot loppuivat ja kiuas sammui.");
+			await expect(page.locator(".standings__title")).toContainText(/on löylymestari!|jakavat voiton!/);
+			await expect(page.locator(".standings tbody tr")).toHaveCount(2);
+			await expectNoSidewaysScroll(page);
+		}
+		// However many achievements there are, the way on stays in sight.
+		await expect(pages[0]!.getByRole("button", { name: "Uudet löylyt" })).toBeInViewport({ ratio: 1 });
+		await pages[0]!.getByRole("button", { name: "Uudet löylyt" }).click();
+		for (const page of pages) { await expect(page.locator(".hand__card")).toHaveCount(6); }
+		expect(errors).toEqual([]);
+	});
+}
+
+test("computers play along and answer a person's card", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const aino = await join(browser, room, "Aino", PHONE);
+	for (let count = 1; count <= 2; count++) {
+		await aino.getByRole("button", { name: "Lisää tietokonesaunoja" }).click();
+		await expect(aino.locator(".lobby__main > .lobby__players .lobby-player")).toHaveCount(1 + count);
+	}
+	await startGame([aino]);
+	for (let turn = 0; turn < 2; turn++) {
+		await expect(aino.getByRole("button", { name: "Passaa ja nosta kortti" })).toBeEnabled({ timeout: 25000 });
+		const before = await aino.locator(".journal__lines li").count();
+		await aino.getByRole("button", { name: "Passaa ja nosta kortti" }).click();
+		await expect.poll(async () => await aino.locator(".journal__lines li").count(), { timeout: 15000 }).toBeGreaterThan(before + 1);
+	}
+});
+
+for (const [size, options] of [["a desktop", {}], ["a phone", PHONE]] as const) {
+	test(`the tutorial guides only the newcomer and leaves the choices usable on ${size}`, async function ({ browser, request }) {
+		const room = await createRoom(request);
+		const learner = await join(browser, room, "Aino", options, true);
+		const other = await join(browser, room, "Eero", options);
+		await startGame([learner, other]);
+		const lesson = learner.locator(".lesson");
+		await expect(lesson).toContainText("Tavoite: huijaa, älä jää kiinni");
+		await expect(other.locator(".lesson")).toHaveCount(0);
+		await expectNoSidewaysScroll(learner);
+		await lesson.getByRole("button", { name: "Selvä" }).click();
+		await expect(lesson.filter({ hasText: "Tavoite: huijaa" })).toHaveCount(0);
+		// The learner plays without dismissing anything, and the lesson about that choice goes away.
+		if (await activeOf([learner, other]) === other) { await playCard(other); }
+		await expect(learner.locator(".claim")).toBeVisible();
+		await playCard(learner);
+		await expect(learner.locator(".hand__card")).toHaveCount(5);
+		await expect(lesson.filter({ hasText: /Aloita pino|Väitä enemmän/ })).toHaveCount(0);
+	});
+}

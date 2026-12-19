@@ -232,6 +232,38 @@ describe("games in rooms", function () {
 		expect(timeouts.mock.calls.map(call => call[1])).toContain(expected);
 		timeouts.mockRestore();
 	});
+	it("makes a computer's turn wait until the game allows it, also when the wait has grown", async function () {
+		let notBefore = 0;
+		const moves: number[] = [];
+		const waiting = {
+			...cards,
+			apply: function (match, seatId, action, random, now) { moves.push(Date.now()); return cards.apply(match, seatId, action, random, now); },
+			computers: { names: ["Robo"], fallbackName: String, delayMs: 20, notBefore: () => notBefore, action: () => ({ type: "pass" }) }
+		} satisfies typeof cards as GameServer;
+		const { runtime, url } = await start([waiting]);
+		const host = await connect(url, await createRoom(runtime, cards.id), "Aino");
+		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: true });
+		await startGame([host]);
+		const soon = notBefore = Date.now() + 100;
+		expect(await act(host, { kind: "game", action: { type: "pass" } })).toEqual({ ok: true });
+		notBefore = soon + 200;
+		await waitFor(() => moves.length === 2);
+		expect(moves[1]!).toBeGreaterThanOrEqual(soon + 200);
+	});
+	it("lets a computer predict before the moment its turn must wait for", async function () {
+		let predictions = 0;
+		const waiting = {
+			...cards,
+			apply: match => ({ match }),
+			computers: { names: ["Robo"], fallbackName: String, delayMs: 20, notBefore: () => Number.MAX_SAFE_INTEGER, action: () => ({ type: "pass" }), prediction: () => predictions++ < 3 ? { type: "pass" } : null }
+		} satisfies typeof cards as GameServer;
+		const { runtime, url } = await start([waiting]);
+		const host = await connect(url, await createRoom(runtime, cards.id), "Aino");
+		expect(await act(host, { kind: "add-computer" })).toEqual({ ok: true });
+		const applied = vi.spyOn(waiting, "apply");
+		await startGame([host]);
+		await waitFor(() => applied.mock.calls.length > 0);
+	});
 	it("refuses to add a computer to a game without computer players", async function () {
 		const { runtime, url } = await start([cards]);
 		const host = await connect(url, await createRoom(runtime, cards.id), "A");
