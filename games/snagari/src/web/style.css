@@ -94,8 +94,8 @@
 
 	.landing, .app { min-height: 100dvh; display: flex; flex-direction: column; background: var(--sky); }
 	.landing__main, .lobby { width: min(100%, 74rem); margin: 0 auto; padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 3vw, 2.25rem); display: grid; gap: clamp(1.5rem, 5vw, 4rem); flex: 1; }
-	.landing { background: linear-gradient(90deg, rgb(22 8 36 / 0.85), rgb(22 8 36 / 0.45) 42%, transparent 62%), url("/games/snagari/art/hero.svg") 70% center / cover no-repeat, var(--bg); }
-	.app:not(.app--game) { background: linear-gradient(rgb(22 8 36 / 0.6), rgb(22 8 36 / 0.75)), url("/games/snagari/art/hero.svg") center / cover no-repeat fixed, var(--bg); }
+	.landing { background: linear-gradient(90deg, rgb(22 8 36 / 0.85), rgb(22 8 36 / 0.45) 42%, transparent 62%), url("/games/snagari/art/hero.webp") 70% center / cover no-repeat, var(--bg); }
+	.app:not(.app--game) { background: linear-gradient(rgb(22 8 36 / 0.6), rgb(22 8 36 / 0.75)), url("/games/snagari/art/hero.webp") center / cover no-repeat fixed, var(--bg); }
 	.app--game { background: radial-gradient(ellipse at 50% 0, #5c2560, transparent 60%), var(--bg); }
 	.landing__main { grid-template-columns: minmax(0, 1fr); align-items: center; }
 	.landing__heading { max-width: 11ch; font-size: clamp(2.8rem, 6.4vw, 5.6rem); letter-spacing: -0.02em; line-height: 1; text-shadow: 0 3px #7a1c3a; }
@@ -283,7 +283,7 @@
 	.result > .button--primary { position: sticky; bottom: 0; box-shadow: 0 1.5rem 0 0.25rem var(--surface), 0 -0.6rem 0.6rem 0.25rem var(--surface); }
 
 	.standings { display: grid; gap: 1rem; margin-bottom: 1rem; padding: 1.2rem; border: 2px solid var(--accent); border-radius: 14px; background: var(--surface); box-shadow: var(--shadow); }
-	.standings__title { margin: 0; padding: 4.5rem 1rem 1rem; border-radius: 10px; background: linear-gradient(transparent, rgb(22 8 36 / 0.9)), url("/games/snagari/art/hero.svg") 60% 62% / cover no-repeat; font-size: clamp(1.4rem, 4vw, 2.2rem); }
+	.standings__title { margin: 0; padding: 4.5rem 1rem 1rem; border-radius: 10px; background: linear-gradient(transparent, rgb(22 8 36 / 0.9)), url("/games/snagari/art/hero.webp") 60% 62% / cover no-repeat; font-size: clamp(1.4rem, 4vw, 2.2rem); }
 	.standings__table { width: 100%; border-collapse: collapse; }
 	.standings__table :is(th, td) { padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--line); text-align: start; vertical-align: middle; }
 	.standings__table abbr { text-decoration: none; }
@@ -314,7 +314,7 @@
 		.dish img { height: 44px; }
 	}
 	@media (max-aspect-ratio: 4/5) {
-		.landing { background: linear-gradient(var(--bg) 42%, transparent 60%), url("/games/snagari/art/hero.svg") 72% bottom / auto 56% no-repeat, var(--bg); }
+		.landing { background: linear-gradient(var(--bg) 2px, transparent 35%) bottom / 100% calc(max(62.5vw, 44vh) + 2px) no-repeat, url("/games/snagari/art/hero.webp") 72% bottom / auto max(62.5vw, 44vh) no-repeat, var(--bg); }
 		.landing__main { align-content: start; padding-bottom: 40vh; }
 	}
 	@media (max-width: 720px) { .lobby { grid-template-columns: minmax(0, 1fr); } }

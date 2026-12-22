@@ -56,7 +56,7 @@ for (const [path, contentType] of [
 	["/games/viela/art/logo.svg", /^image\/svg\+xml/],
 	["/games/roachlike/images/cards.png", /^image\/png/],
 	["/games/kaamoskuume/art/favicon.png", /^image\/png/],
-	["/games/snagari/art/favicon.svg", /^image\/svg\+xml/]
+	["/games/snagari/art/favicon.png", /^image\/png/]
 ]) {
 	const response = await request(path, { method: "HEAD" });
 	assert.match(response.headers.get("content-type") ?? "", contentType, `Asset: ${path}`);
