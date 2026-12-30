@@ -162,7 +162,7 @@
 	.bather img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
 	/* A card's colour repeats what its picture and its words already say. */
-	.card { position: relative; display: grid; grid-template-rows: 27% 51% 22%; place-items: center; width: var(--card, 64px); aspect-ratio: 5 / 7; overflow: hidden; border-radius: 9% / 6.43%; background: #fff3d4; color: var(--card-ink); font-size: calc(var(--card, 64px) / 5); box-shadow: 0 2px 5px rgb(20 8 3 / 0.5); }
+	.card { flex: none; position: relative; display: grid; grid-template-rows: 27% 51% 22%; place-items: center; width: var(--card, 64px); aspect-ratio: 5 / 7; overflow: hidden; border-radius: 9% / 6.43%; background: #fff3d4; color: var(--card-ink); font-size: calc(var(--card, 64px) / 5); box-shadow: 0 2px 5px rgb(20 8 3 / 0.5); }
 	.card--birch { --card-ink: #214e19; }
 	.card--tar { --card-ink: #512207; }
 	.card--eucalyptus { --card-ink: #064952; }
@@ -171,7 +171,13 @@
 	.card__picture { position: absolute; inset: 0; width: 100%; height: 100%; }
 	.card__rank, .card__suit { position: relative; z-index: 1; white-space: nowrap; }
 	.card__rank { font: 1.65em/1 var(--display); }
-	.card--any-rank .card__rank { font-size: 1.15em; }
+	.card:is(.card--any-suit, .card--any-rank) .card__rank { font-size: 1.15em; }
+	/* What always lies on a half-truth is crossed out. */
+	.card--any-suit .card__rank::after, .card--any-rank .card__scent::after { content: ""; position: absolute; inset: calc(50% - 0.07em) -6%; height: 0.14em; border-radius: 1em; background: #c2281c; rotate: -12deg; }
+	.card--any-rank .card__scent::after { rotate: -45deg; }
+	.card--any-rank .card__scent img { filter: grayscale(1); opacity: 0.5; }
+	.card__scent { position: relative; display: inline-block; width: 1.35em; height: 1.35em; margin-inline: 0.05em; }
+	.card__scent img { display: block; width: 100%; height: 100%; object-fit: contain; }
 	.card__suit { grid-row: 3; font: 800 1em/1 var(--font); letter-spacing: -0.025em; }
 	.card--eucalyptus .card__suit { font-size: 0.84em; scale: 0.94 1; }
 	.card--back { display: block; background: none; }
@@ -277,6 +283,7 @@
 	.reveal__label { padding: 0.05rem 0.55rem; border-radius: 999px; background: rgb(20 8 3 / 0.85); font-weight: 750; }
 	/* Only the trait that was doubted is ringed, on the claim at once and on the card with the verdict. */
 	.reveal__cards--rank .card__rank, .reveal__cards--suit .card__suit { padding: 0.08em 0.25em; border-radius: 0.4em; box-shadow: 0 0 0 0.12em var(--verdict-ring); animation: sauna-ring 0.25s var(--turned) both; }
+	.reveal__cards--suit .card__suit:has(.card__scent) { display: flex; padding: 0; }
 	.reveal__cards { --verdict-ring: #2f7d32; }
 	.reveal--caught .reveal__cards { --verdict-ring: #c2281c; }
 	.reveal__flip { position: relative; flex: none; }

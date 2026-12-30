@@ -7,8 +7,8 @@ function cards(count: number): string { return count === 1 ? "1 kortti" : `${cou
 function cardsObject(count: number): string { return count === 1 ? "kortin" : `${count} korttia`; }
 function claimText(claim: Claim): string { return `${SUIT[claim.suit]} ${claim.rank}`; }
 function cardText(card: Card): string {
-	if (card.suit === "any") { return "Tuoksusekoitus"; }
-	if (card.rank === "any") { return "Pohjaton kiulu"; }
+	if (card.suit === "any") { return "”Tuoksu pitää”"; }
+	if (card.rank === "any") { return "”Määrä pitää”"; }
 	return claimText({ suit: card.suit as Suit, rank: card.rank as Rank });
 }
 function names(list: readonly string[]): string { return list.length < 2 ? list.join("") : `${list.slice(0, -1).join(", ")} ja ${list.at(-1)!}`; }
@@ -46,7 +46,7 @@ export const FI = {
 		"Pino alkaa väitteestä 1–3. Sen jälkeen määrä nousee ja tuoksu pysyy samana. Kympin jälkeen aloitetaan taas 1–3:sta.",
 		"Kuka tahansa saa epäillä päällimmäistä korttia: väärä määrä tai väärä tuoksu. Oikeassa ollut saa koko pinon, väärässä ollut nostaa kaksi korttia.",
 		"Käsi tyhjäksi ilman kiinnijäämistä: kultainen kauha ja 10 pistettä. Toinen kauha voittaa pelin heti.",
-		"Samoja kortteja on kolme, Pikalöylyissä kaksi. ”Kaikki” käy joka tuoksuun mutta ei mihinkään määrään, ja ”1–10” joka määrään mutta ei mihinkään tuoksuun.",
+		"Samoja kortteja on kolme, Pikalöylyissä kaksi. Kaksinaamaiset kortit ovat puoliksi totta: ”Tuoksu pitää” valehtelee aina määrän ja ”Määrä pitää” aina tuoksun.",
 	],
 	lessons: {
 		goal: { title: "Tavoite: huijaa, älä jää kiinni", text: "Heitä kaikki korttisi jäämättä kiinni, niin saat kultaisen kauhan eli 10 pistettä. Kaksi kauhaa voittaa heti. Pisteen saa myös jokaisesta kortista, jonka voitat epäilemällä." },
@@ -55,8 +55,8 @@ export const FI = {
 		afterTen: { title: "Kympin jälkeen alusta", text: "Kymmenen on suurin määrä, joten nyt väitetään taas 1–3. Tuoksu pysyy samana." },
 		doubt: { title: "Epäiletkö?", text: "Voit epäillä muiden kortteja milloin vain, myös toisten vuorolla. Valitse, kumpi on pielessä, sillä vain se tarkistetaan. Jos osut oikeaan, saat koko pinon. Jos et, nostat kaksi korttia." },
 		lastCard: { title: "Viimeinen kortti", text: "Jos kukaan ei epäile tai epäilijä on väärässä, pelaaja saa kultaisen kauhan eli 10 pistettä. Päätä, uskotko väitteen." },
-		anySuit: { title: "Sinulla on Tuoksusekoitus", text: "Kortti, jossa lukee ”kaikki”, on mitä tahansa tuoksua, mutta sen määrä on aina väärä. Toivo, että joku epäilee tuoksua." },
-		anyRank: { title: "Sinulla on Pohjaton kiulu", text: "Kortti, jossa lukee ”1–10”, on mikä tahansa määrä, mutta sen tuoksu on aina väärä. Toivo, että joku epäilee määrää." },
+		anySuit: { title: "Puolitotuus: tuoksu pitää", text: "Tämän kaksinaamaisen kortin tuoksu on aina oikea, väititpä mitä tahansa. Määrä on aina väärä. Toivo, että joku epäilee tuoksua." },
+		anyRank: { title: "Puolitotuus: määrä pitää", text: "Tämän kaksinaamaisen kortin määrä on aina oikea, väititpä mitä tahansa. Tuoksu on aina väärä. Toivo, että joku epäilee määrää." },
 		twins: { title: "Kaksi samaa korttia", text: "Jokaista numerokorttia on kolme samanlaista, Pikalöylyissä kaksi. Mitä useampi niistä on sinulla, sitä epäilyttävämpi on muiden väite samasta kortista." },
 		oneLeft: { title: "Enää yksi kortti", text: "Kun heität viimeisen korttisi, kaikki muut päättävät, epäilevätkö he. Jos et jää kiinni, saat kultaisen kauhan ja kuusi uutta korttia." },
 		trophy: { title: "Kultainen kauha jaettu", text: "Kauha on 10 pistettä, ja toinen kauha voittaa pelin heti. Peli päättyy myös, kun kolmas kauha jaetaan." },
@@ -75,11 +75,10 @@ export const FI = {
 		],
 		deck: "Pakassa on tuoksut koivu, terva ja eukalyptus ja määrät 1–10. Jokaista korttia on kolme samanlaista ja kumpaakin erikoiskorttia viisi. Pikalöylyissä samanlaisia on kaksi ja erikoiskortteja kolme kumpaakin.",
 		wilds: "Erikoiskortit",
-		anySuit: "Tuoksusekoitus on mitä tahansa tuoksua, mutta sen määrä on aina väärä.",
-		anyRank: "Pohjaton kiulu on mikä tahansa määrä, mutta sen tuoksu on aina väärä.",
+		anySuit: "”Tuoksu pitää”: tuoksu on aina oikea, määrä aina väärä.",
+		anyRank: "”Määrä pitää”: määrä on aina oikea, tuoksu aina väärä.",
 	},
 	suit: SUIT,
-	anySuitShort: "kaikki",
 	claim: claimText,
 	card: cardText,
 	cards,
