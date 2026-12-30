@@ -9,7 +9,7 @@ export function CardFace({ card }: { card: Pick<Card, "suit" | "rank"> }): React
 	const kind = card.suit === "any" ? "any-suit" : card.suit ?? "any-rank";
 	return <span className={`card card--${kind}`} aria-hidden="true">
 		<strong className="card__rank">{card.rank === "any" ? "1–10" : card.rank ?? "✕"}</strong>
-		<img className="card__picture" src={asset(`art/${kind}.webp`)} alt="" draggable={false} />
+		<img className="card__picture" src={asset(`art/face-${kind}.webp`)} alt="" draggable={false} />
 		<small className="card__suit">{card.suit === "any" ? FI.anySuitShort : card.suit === null ? "✕" : FI.suit[card.suit]}</small>
 	</span>;
 }

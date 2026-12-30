@@ -162,16 +162,22 @@
 	.bather img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
 
 	/* A card's colour repeats what its picture and its words already say. */
-	.card { --card-ink: #4a2a12; position: relative; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; width: var(--card, 64px); aspect-ratio: 5 / 7; padding: 0.2em 0.15em; border: 2px solid var(--card-ink); border-radius: 0.5em; background: #fff8ea; color: var(--card-ink); font-size: calc(var(--card, 64px) / 4.6); line-height: 1.1; box-shadow: 0 2px 5px rgb(20 8 3 / 0.5); }
-	.card--birch { --card-ink: #2c6428; }
-	.card--tar { --card-ink: #5d2f10; background: #fbeacb; }
-	.card--eucalyptus { --card-ink: #14525c; background: #e8f7f3; }
-	.card--any-suit, .card--any-rank { --card-ink: #7a2348; background: #ffe6ee; }
-	.card__rank { font: 1.45em/1 var(--display); white-space: nowrap; }
-	.card--any-rank .card__rank { font-size: 1.05em; line-height: 1.38; }
-	.card__picture { width: 80%; height: 100%; min-height: 0; object-fit: contain; }
-	.card__suit { max-width: 100%; font-size: 0.66em; font-weight: 750; letter-spacing: -0.02em; }
-	.card--back { display: block; padding: 0; border: 0; background: none; }
+	.card { position: relative; display: grid; grid-template-rows: 27% 51% 22%; place-items: center; width: var(--card, 64px); aspect-ratio: 5 / 7; overflow: hidden; border-radius: 9% / 6.43%; background: #fff3d4; color: var(--card-ink); font-size: calc(var(--card, 64px) / 5); box-shadow: 0 2px 5px rgb(20 8 3 / 0.5); }
+	.card--birch { --card-ink: #214e19; }
+	.card--tar { --card-ink: #512207; }
+	.card--eucalyptus { --card-ink: #064952; }
+	.card--any-suit { --card-ink: #801b42; }
+	.card--any-rank { --card-ink: #562061; }
+	.card__picture { position: absolute; inset: 0; width: 100%; height: 100%; }
+	.card__rank, .card__suit { position: relative; z-index: 1; white-space: nowrap; }
+	.card__rank { font: 1.65em/1 var(--display); }
+	.card--any-rank .card__rank { font-size: 1.15em; }
+	.card__suit { grid-row: 3; font: 800 1em/1 var(--font); letter-spacing: -0.025em; }
+	.card--eucalyptus .card__suit { font-size: 0.84em; scale: 0.94 1; }
+	.card--back { display: block; background: none; }
+	.hand__card[aria-pressed="true"] .card { box-shadow: 0 0 0 1px var(--accent-ink); }
+	.hand__card:disabled .card { filter: grayscale(0.85); opacity: 0.65; }
+	.hand__card:focus-visible .card { outline: 2px solid var(--ink); outline-offset: 1px; }
 	.card--back img { display: block; width: 100%; height: 100%; }
 	.suit-icon { flex: none; width: 1.4em; height: 1.4em; object-fit: contain; }
 
