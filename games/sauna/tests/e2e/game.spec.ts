@@ -38,7 +38,7 @@ test("three players: only legal claims are offered, the pause holds the next car
 	await expect(watcher.locator(".hand")).toHaveCount(0);
 	await expect(watcher.getByRole("group", { name: "Epäile korttia" })).toHaveCount(0);
 	// During the pause the next player may already choose, and anyone may doubt.
-	await expect(second.getByRole("timer")).toContainText("Epäilyaikaa");
+	await expect(second.getByRole("timer")).toContainText("Seuraava saa heittää");
 	await second.locator(".hand__card").first().click();
 	await second.getByRole("group", { name: "Määrä" }).getByRole("button", { name: "2", exact: true }).click();
 	await expect(second.getByRole("button", { name: "Heitä ja väitä: Koivu 2" })).toBeDisabled();
@@ -48,16 +48,52 @@ test("three players: only legal claims are offered, the pause holds the next car
 	await second.getByRole("button", { name: "Heitä ja väitä: Koivu 2" }).click({ timeout: 6000 });
 
 	await expect(third.locator(".stove__claim")).toContainText("Pinossa 2 korttia");
+	// The countdown holds back only the next card: the doubt is still open after it.
+	await expect(third.getByRole("timer")).toHaveCount(0, { timeout: 6000 });
+	await expect(third.locator(".stove__answer")).toContainText("Voit vielä epäillä.");
 	await third.getByRole("button", { name: "Väärä määrä!" }).click();
 	for (const page of [...pages, watcher]) {
 		await expect(page.locator(".reveal")).toContainText("Väite oli Koivu 2. Kortti on");
 		await expect(page.locator(".reveal")).toContainText("saa 2 korttia");
-		await expect(page.locator(".reveal .card:not(.card--back)")).toBeVisible();
+		await expect(page.locator(".reveal__flip .card:not(.card--back)")).toBeVisible();
 	}
 	const next = await activeOf(pages);
 	expect([second, third]).toContain(next);
 	await expect(next.locator(".hand__card")).toHaveCount(next === second ? 7 : 8);
+	// The next claim takes the place of the verdict, which shrinks to a line.
+	await playCard(next);
+	for (const page of [...pages, watcher]) {
+		await expect(page.locator(".reveal")).toHaveCount(0);
+		await expect(page.locator(".stove__previous")).toContainText("Edellinen kortti oli");
+	}
 	for (const page of [...pages, watcher]) { await expectNoSidewaysScroll(page); }
+});
+
+test("nothing around the card tells the verdict before the card has turned", async function ({ browser, request }) {
+	const room = await createRoom(request);
+	const pages = [await join(browser, room, "Aino", { reducedMotion: "no-preference" }), await join(browser, room, "Eero", { reducedMotion: "no-preference" })];
+	await startGame(pages);
+	const player = await activeOf(pages);
+	const doubter = pages.find(page => page !== player)!;
+	await playCard(player);
+	// What the table says is read together with the heading at every change, so that no moment in between is missed.
+	await doubter.evaluate(function () {
+		const seen: string[] = [];
+		(window as unknown as { seen: string[] }).seen = seen;
+		function look(): void {
+			const text = `${document.querySelector(".bath__title")!.textContent}|${document.querySelectorAll(".hand__card").length}|${[...document.querySelectorAll(".player__score")].map(score => score.textContent).join()}`;
+			if (seen.at(-1) !== text) { seen.push(text); }
+		}
+		look();
+		new MutationObserver(look).observe(document.querySelector(".bath")!, { subtree: true, childList: true, characterData: true });
+	});
+	await doubter.getByRole("button", { name: "Väärä määrä!" }).click();
+	async function changes(): Promise<string[]> { return await doubter.evaluate(() => (window as unknown as { seen: string[] }).seen); }
+	await expect.poll(async () => (await changes()).length).toBeGreaterThan(2);
+	const seen = await changes();
+	expect(seen[1]).toMatch(/^Kortti kääntyy…/);
+	expect(seen[1]!.split("|").slice(1)).toEqual(seen[0]!.split("|").slice(1));
+	expect(seen.at(-1)!.split("|")[2]).not.toBe(seen[0]!.split("|")[2]);
 });
 
 test("everybody answers a last card at the same time, and it earns a trophy", async function ({ browser, request }) {

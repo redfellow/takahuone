@@ -34,10 +34,12 @@ export function HandPanel({ match, mine, ready, act }: HandPanelProps): ReactEle
 			<button type="button" className="hand__card" aria-pressed={each.id === cardId} aria-label={FI.card(each)} onClick={() => pick(each)}><CardFace card={each} /></button>
 		</li>)}</ul>
 		{mine && <div className="claim">
-			{suits.length > 1 && <div className="claim__row" role="group" aria-label={FI.table.pickSuit}>{SUITS.map(each => <button key={each} type="button" className="button claim__suit" aria-pressed={each === suit} onClick={() => setSuit(each)}><SuitIcon suit={each} />{FI.suit[each]}</button>)}</div>}
-			<div className="claim__row" role="group" aria-label={FI.table.pickRank}>
-				{suits.length === 1 && <span className="claim__fixed"><SuitIcon suit={suits[0]!} />{FI.suit[suits[0]!]}</span>}
-				{RANKS.filter(rank => ranks.includes(rank)).map(rank => <button key={rank} type="button" className="button claim__rank" aria-pressed={claim?.rank === rank || (!claim && wantedRank === rank)} onClick={() => setRank(rank)}>{rank}</button>)}
+			<div className="claim__choices">
+				{suits.length > 1 && <div className="claim__row" role="group" aria-label={FI.table.pickSuit}>{SUITS.map(each => <button key={each} type="button" className="button claim__suit" aria-pressed={each === suit} onClick={() => setSuit(each)}><SuitIcon suit={each} />{FI.suit[each]}</button>)}</div>}
+				<div className="claim__row" role="group" aria-label={FI.table.pickRank}>
+					{suits.length === 1 && <span className="claim__fixed"><SuitIcon suit={suits[0]!} />{FI.suit[suits[0]!]}</span>}
+					{RANKS.filter(rank => ranks.includes(rank)).map(rank => <button key={rank} type="button" className="button claim__rank" aria-pressed={claim?.rank === rank || (!claim && wantedRank === rank)} onClick={() => setRank(rank)}>{rank}</button>)}
+				</div>
 			</div>
 			<p className="claim__note">{card && claim ? honesty(card, claim) : FI.table.pickCard}</p>
 			<div className="claim__row">

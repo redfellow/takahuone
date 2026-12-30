@@ -49,10 +49,11 @@ function hiss(audio: AudioContext, out: AudioNode, at: number, length: number, p
 function melody(pitches: readonly number[], step: number): Voice {
 	return function (audio, out, at) { pitches.forEach((pitch, index) => tone(audio, out, at + index * step, 0.4, 0.35, pitch)); };
 }
-/** When the card that was challenged has turned over, in seconds. It goes with the animation of `.reveal`. */
-const VERDICT = 0.9;
+/** When the card that was challenged has turned over. The animation of `.reveal` follows it too. */
+export const VERDICT_MS = 1050;
+const VERDICT = VERDICT_MS / 1000;
 /** Quickening drips while the card turns. */
-function suspense(audio: AudioContext, out: AudioNode, at: number): void { [0, 0.28, 0.5, 0.66, 0.78].forEach((delay, index) => tone(audio, out, at + delay, 0.09, 0.4, 300 + index * 45)); }
+function suspense(audio: AudioContext, out: AudioNode, at: number): void { [0, 0.32, 0.58, 0.77, 0.91].forEach((delay, index) => tone(audio, out, at + delay, 0.09, 0.4, 300 + index * 45)); }
 const VOICES: Readonly<Record<SoundName, Voice>> = {
 	start: function (audio, out, at) { hiss(audio, out, at, 1.5, 0.6, 4200); },
 	card: function (audio, out, at) { hiss(audio, out, at, 0.08, 0.8, 1300); hiss(audio, out, at + 0.07, 0.7, 0.32, 5200); },

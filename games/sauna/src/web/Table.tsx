@@ -1,5 +1,5 @@
 // The sauna as one person sees it: the stove with its pile, the other bathers, the challenges and the viewer's own cards.
-import { useEffect, useRef, useState, type CSSProperties, type ReactElement } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactElement, type ReactNode } from "react";
 import { SKIP_AFTER_MS } from "@takahuone/kit/protocol";
 import { Spectators, spectatorsOf, TurnCall, Tutorial, type TableProps } from "@takahuone/kit/web";
 import type { LobbyChoice, LobbyView, PlayerLook } from "../protocol";
@@ -8,16 +8,20 @@ import type { MatchView, PublicSeat } from "../rules/view";
 import { asset } from "./assets";
 import { Bather, colourOf } from "./Bather";
 import { CardBack, CardFace, SuitIcon } from "./CardFace";
-import { describe, openReveal, soundOf, type Reveal } from "./describe";
+import { describe, openReveal, previousReveal, soundOf, type Reveal } from "./describe";
 import { HandPanel } from "./HandPanel";
 import { LESSONS } from "./lessons";
-import { play } from "./sound";
+import { play, VERDICT_MS } from "./sound";
 import { Standings } from "./Standings";
 import { FI } from "./strings.fi";
 
 const JOURNAL_LINES = 40;
-/** How long a challenged card stays in sight at least, also when the next pile has begun. */
-const REVEAL_MS = 5000;
+/** How long the challenge that ended the match is looked at before the standings. */
+const FINALE_MS = 3400;
+/** The time between the sounds of things that happened at once. */
+const SOUND_STEP_MS = 1700;
+/** With this few players there is room for bigger portraits. */
+const FEW_PLAYERS = 3;
 /** The latest claims shown under the top one. */
 const EARLIER = 6;
 
@@ -36,6 +40,24 @@ function useTimeLeft(at: number, serverOffset: number): number {
 	return Math.max(0, left);
 }
 
+/** The match as it was before a challenge that is only now being turned over, or null when there is nothing to keep secret. Hands, turns and points would tell the verdict before the card does. */
+function useSuspense(match: MatchView, reduced: boolean): MatchView | null {
+	const [seen, setSeen] = useState<{ latest: MatchView; before: MatchView | null }>({ latest: match, before: null });
+	if (seen.latest !== match) {
+		const reveal = openReveal(match.log);
+		const fresh = reveal !== null && match.id === seen.latest.id && reveal.number > (seen.latest.log.at(-1)?.number ?? 0);
+		setSeen({ latest: match, before: reduced || !reveal ? null : fresh ? seen.latest : seen.before });
+	}
+	const { before } = seen;
+	const length = match.endReason === null ? VERDICT_MS : FINALE_MS;
+	useEffect(function () {
+		if (!before) { return undefined; }
+		const timer = window.setTimeout(() => setSeen(current => ({ ...current, before: null })), length);
+		return function () { clearTimeout(timer); };
+	}, [before, length]);
+	return before;
+}
+
 interface PlayerProps { seat: PublicSeat; look: PlayerLook; status: string; active: boolean; mine: boolean; winner: boolean; busy: boolean; remove?: () => void }
 function PlayerCard({ seat, look, status, active, mine, winner, busy, remove }: PlayerProps): ReactElement {
 	return <li className={`player${active ? " player--active" : ""}${mine ? " player--mine" : ""}${winner ? " player--winner" : ""}${seat.removed ? " player--removed" : ""}`} style={{ "--player-colour": colourOf(look) } as CSSProperties}>
@@ -50,79 +72,86 @@ function PlayerCard({ seat, look, status, active, mine, winner, busy, remove }: 
 	</li>;
 }
 
-/** Turns the challenged card over: first the card, then who was right. With reduced motion everything is there at once. */
-function RevealPanel({ event, nameOf }: { event: Reveal; nameOf: (seatId: string) => string }): ReactElement {
+/** Turns the challenged card over on the stove, beside the card it was claimed to be: first who doubts what, then the card, then who was right. With reduced motion everything is there at once. */
+function RevealPanel({ event, nameOf, challenger }: { event: Reveal; nameOf: (seatId: string) => string; challenger: ReactNode }): ReactElement {
 	const caught = event.winnerId === event.seatId;
 	const loserId = caught ? event.targetId : event.seatId;
-	return <section className={`reveal reveal--${caught ? "caught" : "honest"}`} role="status" key={event.number}>
-		<div className="reveal__flip"><CardBack /><CardFace card={event.card} /><span className="reveal__steam" aria-hidden="true"><i /><i /><i /><i /><i /></span></div>
+	return <section className={`stove reveal reveal--${caught ? "caught" : "honest"}`} style={{ "--turned": `${VERDICT_MS}ms` } as CSSProperties} role="status">
+		<div className="stove__picture">
+			<img className="stove__art" src={asset("art/stove.webp")} alt="" />
+			<div className={`reveal__cards reveal__cards--${event.trait}`}>
+				<div className="reveal__side reveal__side--claim"><small className="reveal__label">{FI.reveal.claim}</small><CardFace card={event.claim} /></div>
+				<div className="reveal__side"><small className="reveal__label">{FI.reveal.card}</small><div className="reveal__flip"><CardBack /><CardFace card={event.card} /><span className="reveal__steam" aria-hidden="true"><i /><i /><i /><i /><i /></span></div></div>
+			</div>
+		</div>
 		<div className="reveal__text">
-			<strong className="reveal__title">{FI.reveal.title(nameOf(event.seatId), event.trait)}</strong>
+			<div className="reveal__accusation">{challenger}<strong className="reveal__title">{FI.reveal.title(nameOf(event.seatId), event.trait)}</strong></div>
 			<span className="reveal__was">{FI.reveal.was(FI.card(event.card), FI.claim(event.claim))}</span>
 			<strong className="reveal__verdict">{caught ? FI.reveal.caught(nameOf(event.targetId)) : FI.reveal.honest(nameOf(event.targetId), event.trait)}</strong>
 			<span className="reveal__result">{FI.reveal.result(nameOf(event.winnerId), event.cards, nameOf(loserId), event.drew)}</span>
 		</div>
 	</section>;
 }
+/** What came of the pile before this one, in one line. */
+function Previous({ event, nameOf }: { event: Reveal; nameOf: (seatId: string) => string }): ReactElement {
+	return <small className="stove__previous">{FI.reveal.previous(FI.card(event.card), nameOf(event.winnerId), event.cards, nameOf(event.winnerId === event.seatId ? event.targetId : event.seatId), event.drew)}</small>;
+}
 
-/** The face-down pile on the stove, with its latest claim in letters that can be read across the room. */
-function Pile({ match, nameOf }: { match: MatchView; nameOf: (seatId: string) => string }): ReactElement {
+/** The face-down pile on the stove, with its latest claim in letters that can be read across the room and under it whatever can be answered to it. */
+function Pile({ match, nameOf, children }: { match: MatchView; nameOf: (seatId: string) => string; children: ReactNode }): ReactElement {
 	const top = match.pile.at(-1);
 	const earlier = match.pile.slice(0, -1).slice(-EARLIER).reverse();
+	const previous = previousReveal(match.log, match.pile.length);
 	return <div className="stove">
 		<div className="stove__picture">
 			<img className="stove__art" src={asset("art/stove.webp")} alt="" />
 			{top && <div className="stove__pile" key={match.pile.length}>{match.pile.slice(-3).map((_, index) => <CardBack key={index} />)}</div>}
 			{top && <div className="stove__steam" aria-hidden="true"><i /><i /><i /></div>}
 		</div>
-		{top ? <div className="stove__claim" role="status">
-			<span>{FI.table.claims(nameOf(top.seatId))}</span>
-			<strong className={`stove__words stove__words--${top.claim.suit}`}><SuitIcon suit={top.claim.suit} />{FI.claim(top.claim)}</strong>
-			{match.lastCard && <strong className="stove__last">{FI.table.lastCard}</strong>}
-			<small>{FI.table.pileCount(match.pile.length)}{match.settled ? ` · ${FI.table.settled}` : ""}</small>
+		<div className="stove__claim">
+			{top ? <div className="stove__top" role="status">
+				<span>{FI.table.claims(nameOf(top.seatId))}</span>
+				<strong className={`stove__words stove__words--${top.claim.suit}`}><SuitIcon suit={top.claim.suit} />{FI.claim(top.claim)}</strong>
+				{match.lastCard && <strong className="stove__last">{FI.table.lastCard}</strong>}
+				<small>{FI.table.pileCount(match.pile.length)}{match.settled ? ` · ${FI.table.settled}` : ""}</small>
+			</div> : <div className="stove__top"><strong className="stove__words">{FI.table.emptyPile}</strong><small>{FI.table.emptyHint}</small></div>}
 			{earlier.length > 0 && <ol className="stove__earlier" aria-label={FI.table.earlier}>{earlier.map((played, index) => <li key={match.pile.length - index}><SuitIcon suit={played.claim.suit} />{played.claim.rank}</li>)}</ol>}
-		</div> : <div className="stove__claim"><strong className="stove__words">{FI.table.emptyPile}</strong><small>{FI.table.emptyHint}</small></div>}
+			{previous && <Previous event={previous} nameOf={nameOf} />}
+		</div>
+		<div className="stove__answer">{children}</div>
 	</div>;
 }
 
-export function Table({ room, command, busy, serverOffset, askConfirmation, tutorial, stopTutorial }: TableProps<MatchView, LobbyView, GameAction, LobbyChoice>): ReactElement {
-	const match = room.match!;
+export function Table({ room, command, busy, reduced, serverOffset, askConfirmation, tutorial, stopTutorial }: TableProps<MatchView, LobbyView, GameAction, LobbyChoice>): ReactElement {
+	const latest = room.match!;
+	const before = useSuspense(latest, reduced);
+	const turning = before !== null;
+	const match: MatchView = before ? { ...before, pile: latest.pile, settled: latest.settled, lastCard: null } : latest;
 	const running = match.endReason === null;
 	const me = match.seats.find(seat => seat.personId === room.me && !seat.removed);
 	const host = room.hostId === room.me;
 	const waiting = match.lastCard?.waiting ?? [];
 	const askedMe = me !== undefined && waiting.includes(me.id);
-	const myTurn = running && me !== undefined && !match.lastCard && match.turn.seatId === me.id;
+	const myTurn = running && !turning && me !== undefined && !match.lastCard && match.turn.seatId === me.id;
 	const active = match.seats.find(seat => seat.id === (waiting[0] ?? match.turn.seatId))!;
 	const left = useTimeLeft(running ? match.turn.openAt : 0, serverOffset);
 	const open = left === 0;
-	const mayDoubt = me !== undefined && canChallenge(match, me.id) && (!match.lastCard || askedMe);
-	const lastNumber = match.log.at(-1)?.number ?? 0;
+	const mayDoubt = !turning && me !== undefined && canChallenge(match, me.id) && (!match.lastCard || askedMe);
+	const lastNumber = latest.log.at(-1)?.number ?? 0;
 	const table = useRef<HTMLElement>(null);
 	// The page may still be scrolled to the lobby's ready button.
 	useEffect(function () { if (window.scrollY > 0) { table.current!.scrollIntoView({ block: "start" }); } }, [match.id]);
 
 	const heard = useRef(lastNumber);
 	useEffect(function () {
-		const fresh = match.log.filter(event => event.number > heard.current).map(soundOf).filter(sound => sound !== null);
+		const fresh = latest.log.filter(event => event.number > heard.current).map(soundOf).filter(sound => sound !== null);
 		heard.current = lastNumber;
-		fresh.slice(-2).forEach((sound, index) => window.setTimeout(() => play(sound), index * 1600));
-	}, [lastNumber, match.log]);
+		// A last challenge, the ladle it gave and the end of the match may come at once.
+		fresh.slice(-3).forEach((sound, index) => window.setTimeout(() => play(sound), index * SOUND_STEP_MS));
+	}, [lastNumber, latest.log]);
 
-	// A challenged card is in sight for a moment even if the loser starts the next pile at once.
-	const shown = openReveal(match.log);
-	const [held, setHeld] = useState<Reveal | null>(null);
-	useEffect(function () {
-		if (!shown) { return undefined; }
-		setHeld(shown);
-		return undefined;
-	}, [shown?.number]);
-	useEffect(function () {
-		if (!held) { return undefined; }
-		const timer = window.setTimeout(() => setHeld(null), REVEAL_MS);
-		return function () { clearTimeout(timer); };
-	}, [held]);
-	const reveal = shown ?? held;
+	// The card stays in sight until somebody goes on.
+	const reveal = openReveal(latest.log);
 
 	// Several people answer a last card at the same time, and only the first answer fits the state it was made in. The others are sent again by themselves.
 	const asked = match.log.findLast(event => event.type === "play")?.number ?? 0;
@@ -142,7 +171,7 @@ export function Table({ room, command, busy, serverOffset, askConfirmation, tuto
 		return function () { clearTimeout(timer); };
 	}, [lastActionAt, serverOffset]);
 	function online(seat: PublicSeat): boolean { return room.members.find(member => member.id === seat.personId)?.online ?? false; }
-	const canSkip = host && room.running && open && active.id !== me?.id && (!online(active) || idleSince === lastActionAt);
+	const canSkip = host && !turning && room.running && open && active.id !== me?.id && (!online(active) || idleSince === lastActionAt);
 	function lookOf(seat: PublicSeat): PlayerLook { return room.lobby.looks[seat.personId] ?? { colour: Number(seat.id.slice(1)), character: Number(seat.id.slice(1)) }; }
 	function nameOf(seatId: string): string { return match.seats.find(seat => seat.id === seatId)?.name ?? ""; }
 	function act(action: GameAction): void { void command({ kind: "game", action }); }
@@ -151,36 +180,38 @@ export function Table({ room, command, busy, serverOffset, askConfirmation, tuto
 		if (running && !online(seat)) { return FI.table.offline; }
 		if (!running) { return FI.table.wonCount(seat.won); }
 		if (match.lastCard) { return waiting.includes(seat.id) ? FI.table.thinking : seat.id === match.pile.at(-1)?.seatId ? FI.table.lastCard : FI.table.answered; }
-		return seat.id === match.turn.seatId ? FI.table.thinking : FI.table.wonCount(seat.won);
+		return seat.id === match.turn.seatId && !turning ? FI.table.thinking : FI.table.wonCount(seat.won);
 	}
-	const title = !running ? "" : askedMe ? FI.table.lastQuestion(nameOf(match.pile.at(-1)!.seatId)) : match.lastCard ? FI.table.waitsFor(waiting.map(nameOf)) : myTurn ? FI.table.yourTurn : FI.table.turnOf(active.name);
+	const title = !running ? "" : turning ? (latest.endReason === null ? FI.reveal.turning : FI.reveal.finale) : askedMe ? FI.table.lastQuestion(nameOf(match.pile.at(-1)!.seatId)) : match.lastCard ? FI.table.waitsFor(waiting.map(nameOf)) : myTurn ? FI.table.yourTurn : FI.table.turnOf(active.name);
 
-	return <main ref={table} className={`bath${myTurn || askedMe ? " bath--mine" : ""}${running ? "" : " bath--ended"}`}>
+	return <main ref={table} className={`bath${myTurn || askedMe ? " bath--mine" : ""}${turning ? " bath--turning" : ""}${running ? "" : " bath--ended"}`}>
 		{running && <div className="bath__status">
 			<div className="logs" role="meter" aria-label={FI.table.logs} aria-valuemin={0} aria-valuemax={match.fullDeck} aria-valuenow={match.deck} aria-valuetext={FI.table.logsLeft(match.deck)} title={FI.table.logsHint}>
 				<img src={asset("art/log.webp")} alt="" /><span className="logs__bar"><i style={{ width: `${100 * match.deck / match.fullDeck}%` }} /></span><strong>{match.deck}</strong>
 			</div>
 			<span className="prizes" role="img" aria-label={FI.table.trophiesLeft(match.trophiesLeft)} title={FI.table.trophiesLeft(match.trophiesLeft)}>{Array.from({ length: match.trophiesLeft }, (_, index) => <img key={index} src={asset("art/trophy.webp")} alt="" />)}</span>
 		</div>}
-		<ul className="bath__players" aria-label={FI.table.players}>{match.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} status={statusOf(seat)} active={running && (waiting.length > 0 ? waiting.includes(seat.id) : seat.id === match.turn.seatId)} mine={seat.id === me?.id} winner={match.winnerSeatIds.includes(seat.id)} busy={busy}
+		<ul className={`bath__players${match.seats.length <= FEW_PLAYERS ? " bath__players--few" : ""}`} aria-label={FI.table.players}>{match.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} status={statusOf(seat)} active={running && !turning && (waiting.length > 0 ? waiting.includes(seat.id) : seat.id === match.turn.seatId)} mine={seat.id === me?.id} winner={match.winnerSeatIds.includes(seat.id)} busy={busy}
 			remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>
 		<div className="bath__middle">
 			{!running && <Standings match={match} lookOf={lookOf} host={host} busy={busy} rematch={() => void command({ kind: "rematch" })} lobby={() => void command({ kind: "lobby" })} />}
-			{running && (!shown || match.pile.length > 0) && <Pile match={match} nameOf={nameOf} />}
-			{reveal && <RevealPanel event={reveal} nameOf={nameOf} />}
+			{running && !reveal && <Pile match={match} nameOf={nameOf}>
+				{me && !match.settled && match.pile.length > 0 && <div className="doubt" role="group" aria-label={FI.table.doubt}>
+					{(["rank", "suit"] as const).map(trait => <button key={trait} type="button" className="button button--doubt button--large" disabled={busy || !mayDoubt} onClick={() => act({ type: "challenge", trait })}>{FI.table.wrong[trait]}</button>)}
+					{askedMe && <button type="button" className="button button--large doubt__let-be" disabled={busy || letBe === asked} onClick={() => setLetBe(asked)}>{FI.table.letBe}</button>}
+				</div>}
+				{!open ? <span className="pause" role="timer"><span>{FI.table.pause(Math.ceil(left / 1000))}</span><i style={{ width: `${Math.min(100, 100 * left / match.pauseMs)}%` }} /></span>
+					: mayDoubt && !match.lastCard && <small className="stove__still">{FI.table.stillDoubt}</small>}
+			</Pile>}
+			{reveal && <RevealPanel key={reveal.number} event={reveal} nameOf={nameOf} challenger={<Bather look={lookOf(match.seats.find(seat => seat.id === reveal.seatId)!)} />} />}
 		</div>
 		{running && <div className="bath__panel">
 			<div className="bath__heading">
 				<h2 className="bath__title">{title}</h2>
 				{!me && <p>{FI.table.watching}</p>}
-				{!open && <span className="pause" role="timer"><span>{FI.table.pause(Math.ceil(left / 1000))}</span><i style={{ width: `${Math.min(100, 100 * left / match.pauseMs)}%` }} /></span>}
 				{canSkip && <button type="button" className="button button--quiet button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.skipConfirm(active.name), function () { void command({ kind: "skip-turn" }); }); }}>{FI.table.skip}</button>}
 			</div>
 			{tutorial && me && <Tutorial lessons={LESSONS} context={{ match, mine: myTurn, asked: askedMe, mayDoubt }} moment={myTurn || askedMe ? String(lastNumber) : ""} matchId={match.id} stop={stopTutorial} />}
-			{me && !match.settled && match.pile.length > 0 && <div className="doubt" role="group" aria-label={FI.table.doubt}>
-				{(["rank", "suit"] as const).map(trait => <button key={trait} type="button" className="button button--doubt button--large" disabled={busy || !mayDoubt} onClick={() => act({ type: "challenge", trait })}>{FI.table.wrong[trait]}</button>)}
-				{askedMe && <button type="button" className="button button--large" disabled={busy || letBe === asked} onClick={() => setLetBe(asked)}>{FI.table.letBe}</button>}
-			</div>}
 			{me && match.lastCard && !askedMe && waiting.length > 0 && me.id !== match.pile.at(-1)?.seatId && <p>{FI.table.letBeDone}</p>}
 			{me && <HandPanel match={match} mine={myTurn} ready={open && !busy} act={act} />}
 		</div>}

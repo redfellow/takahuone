@@ -19,6 +19,10 @@ export function openReveal(log: readonly LoggedEvent[]): Reveal | null {
 	const event = log.findLast(candidate => candidate.type === "challenge" || candidate.type === "play" || candidate.type === "pass" || candidate.type === "skip");
 	return event?.type === "challenge" ? event : null;
 }
+/** The challenge that the pile on the stove followed, while the pile is still new. */
+export function previousReveal(log: readonly LoggedEvent[], pileSize: number): Reveal | null {
+	return pileSize > 2 || openReveal(log) ? null : log.findLast(event => event.type === "challenge") ?? null;
+}
 /** What a new event sounds like, if anything. */
 export function soundOf(event: LoggedEvent): SoundName | null {
 	switch (event.type) {
