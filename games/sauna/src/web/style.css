@@ -173,7 +173,7 @@
 	.card__rank { font: 1.65em/1 var(--display); }
 	.card__suit { grid-row: 3; font: 800 1em/1 var(--font); letter-spacing: -0.025em; }
 	/* A wild card's asterisk stands for the trait that never holds, and the picture under it for the one that always does. */
-	.card--any-suit .card__rank, .card--any-rank .card__suit { grid-area: 1 / 1; width: 42%; height: 88%; }
+	.card--any-suit .card__rank, .card--any-rank .card__suit { grid-area: 1 / 1; width: 42%; height: 98%; translate: 0 7%; }
 	.card--any-suit .card__suit, .card--any-rank .card__rank { grid-area: 2 / 1 / 4 / 2; width: 88%; height: 91%; }
 	.card--eucalyptus .card__suit { font-size: 0.84em; scale: 0.94 1; }
 	.card--back { display: block; background: none; }
