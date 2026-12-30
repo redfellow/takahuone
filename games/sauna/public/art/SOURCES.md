@@ -1,9 +1,9 @@
 # Artwork sources
 
-Every SVG in this folder was drawn for this game as simple placeholder art, with no outside sources. Each is a separate file, so a better picture can replace it by itself:
+OpenAI’s image generation model painted the artwork in this folder for Sauna. The cold stove was made by editing the lit stove. The paintings were cropped and resized for the game, preserving transparency, and exported as WebP and PNG.
 
-- `birch.svg`, `tar.svg`, `eucalyptus.svg`: the suits. `any-suit.svg` and `any-rank.svg`: the two wild cards. `back.svg`: the back of a card.
-- `stove.svg`, `stove-out.svg`, `log.svg`, `trophy.svg`: the stove, the draw deck and the prizes.
-- `sauna.svg`: the backdrop. `favicon.svg`: the game's mark.
+- `birch.webp`, `tar.webp` and `eucalyptus.webp` show the scents. `any-suit.webp` and `any-rank.webp` mark the wild cards. `back.webp` is the card back.
+- `stove.webp` and `stove-out.webp` show the two stove states. `log.webp` marks the deck and `trophy.webp` the prizes.
+- `sauna.webp` is the backdrop and `favicon.png` is the game mark.
 
 The portraits in `../heads` are the group's characters from Vielä yhdet, and the same terms apply.

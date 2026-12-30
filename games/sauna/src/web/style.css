@@ -145,8 +145,8 @@
 	.character-picker__choice:hover:enabled { border-color: var(--line); }
 	.character-picker__choice[aria-pressed="true"] { border-color: var(--accent); }
 	.character-picker__choice:not([aria-pressed="true"]) { opacity: 0.8; }
-	.landing { background: linear-gradient(90deg, rgb(32 13 6 / 0.9), rgb(32 13 6 / 0.6) 50%, rgb(32 13 6 / 0.1)), url("/games/sauna/art/sauna.svg") 75% center / cover no-repeat, var(--bg); }
-	.app { background: linear-gradient(rgb(32 13 6 / 0.45), rgb(32 13 6 / 0.6)), url("/games/sauna/art/sauna.svg") center / cover no-repeat fixed, var(--bg); }
+	.landing { background: linear-gradient(90deg, rgb(32 13 6 / 0.9), rgb(32 13 6 / 0.6) 50%, rgb(32 13 6 / 0.1)), url("/games/sauna/art/sauna.webp") 75% center / cover no-repeat, var(--bg); }
+	.app { background: linear-gradient(rgb(32 13 6 / 0.45), rgb(32 13 6 / 0.6)), url("/games/sauna/art/sauna.webp") center / cover no-repeat fixed, var(--bg); }
 
 	.rules__wilds { display: grid; gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
 	.rules__wilds li { display: flex; align-items: center; gap: 0.8rem; }

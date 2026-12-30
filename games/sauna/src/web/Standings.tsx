@@ -12,7 +12,7 @@ export function Standings({ match, lookOf, host, busy, rematch, lobby }: Standin
 	const winners = match.seats.filter(won).map(seat => seat.name);
 	const ranked = match.seats.filter(seat => !seat.removed).toSorted((a, b) => Number(won(b)) - Number(won(a)) || b.score - a.score);
 	return <section className="standings" aria-label={FI.end.total}>
-		<img className="standings__stove" src={asset(match.endReason === "stove" ? "art/stove-out.svg" : "art/trophy.svg")} alt="" />
+		<img className="standings__stove" src={asset(match.endReason === "stove" ? "art/stove-out.webp" : "art/trophy.webp")} alt="" />
 		<h2 className="standings__title" role="status">{winners.length === 0 ? FI.end.noWinner : winners.length > 1 ? FI.end.shared(FI.names(winners)) : FI.end.winner(winners[0]!)}</h2>
 		<p className="standings__reason">{FI.end.reason[match.endReason!]}</p>
 		<table className="standings__table">

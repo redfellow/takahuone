@@ -42,8 +42,8 @@ function PlayerCard({ seat, look, status, active, mine, winner, busy, remove }: 
 		<Bather look={look} />
 		<div className="player__text"><strong className="player__name">{seat.name}</strong><small>{status}</small></div>
 		{!seat.removed && <div className="player__facts">
-			<span className="player__fact" role="img" aria-label={FI.table.handCount(seat.cards)} title={FI.table.handCount(seat.cards)}><img src={asset("art/back.svg")} alt="" />{seat.cards}</span>
-			{seat.trophies > 0 && <span className="player__fact" role="img" aria-label={FI.table.trophyCount(seat.trophies)} title={FI.table.trophyCount(seat.trophies)}>{Array.from({ length: seat.trophies }, (_, index) => <img key={index} src={asset("art/trophy.svg")} alt="" />)}</span>}
+			<span className="player__fact" role="img" aria-label={FI.table.handCount(seat.cards)} title={FI.table.handCount(seat.cards)}><img src={asset("art/back.webp")} alt="" />{seat.cards}</span>
+			{seat.trophies > 0 && <span className="player__fact" role="img" aria-label={FI.table.trophyCount(seat.trophies)} title={FI.table.trophyCount(seat.trophies)}>{Array.from({ length: seat.trophies }, (_, index) => <img key={index} src={asset("art/trophy.webp")} alt="" />)}</span>}
 			<span className="player__score" title={FI.table.wonCount(seat.won)}>{FI.table.score(seat.score)}</span>
 		</div>}
 		{remove && <button type="button" className="button button--danger button--compact player__remove" disabled={busy} onClick={remove}>{FI.table.remove(seat.name)}</button>}
@@ -71,7 +71,7 @@ function Pile({ match, nameOf }: { match: MatchView; nameOf: (seatId: string) =>
 	const earlier = match.pile.slice(0, -1).slice(-EARLIER).reverse();
 	return <div className="stove">
 		<div className="stove__picture">
-			<img className="stove__art" src={asset("art/stove.svg")} alt="" />
+			<img className="stove__art" src={asset("art/stove.webp")} alt="" />
 			{top && <div className="stove__pile" key={match.pile.length}>{match.pile.slice(-3).map((_, index) => <CardBack key={index} />)}</div>}
 			{top && <div className="stove__steam" aria-hidden="true"><i /><i /><i /></div>}
 		</div>
@@ -158,9 +158,9 @@ export function Table({ room, command, busy, serverOffset, askConfirmation, tuto
 	return <main ref={table} className={`bath${myTurn || askedMe ? " bath--mine" : ""}${running ? "" : " bath--ended"}`}>
 		{running && <div className="bath__status">
 			<div className="logs" role="meter" aria-label={FI.table.logs} aria-valuemin={0} aria-valuemax={match.fullDeck} aria-valuenow={match.deck} aria-valuetext={FI.table.logsLeft(match.deck)} title={FI.table.logsHint}>
-				<img src={asset("art/log.svg")} alt="" /><span className="logs__bar"><i style={{ width: `${100 * match.deck / match.fullDeck}%` }} /></span><strong>{match.deck}</strong>
+				<img src={asset("art/log.webp")} alt="" /><span className="logs__bar"><i style={{ width: `${100 * match.deck / match.fullDeck}%` }} /></span><strong>{match.deck}</strong>
 			</div>
-			<span className="prizes" role="img" aria-label={FI.table.trophiesLeft(match.trophiesLeft)} title={FI.table.trophiesLeft(match.trophiesLeft)}>{Array.from({ length: match.trophiesLeft }, (_, index) => <img key={index} src={asset("art/trophy.svg")} alt="" />)}</span>
+			<span className="prizes" role="img" aria-label={FI.table.trophiesLeft(match.trophiesLeft)} title={FI.table.trophiesLeft(match.trophiesLeft)}>{Array.from({ length: match.trophiesLeft }, (_, index) => <img key={index} src={asset("art/trophy.webp")} alt="" />)}</span>
 		</div>}
 		<ul className="bath__players" aria-label={FI.table.players}>{match.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} status={statusOf(seat)} active={running && (waiting.length > 0 ? waiting.includes(seat.id) : seat.id === match.turn.seatId)} mine={seat.id === me?.id} winner={match.winnerSeatIds.includes(seat.id)} busy={busy}
 			remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>

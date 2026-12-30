@@ -10,7 +10,7 @@ import "@fontsource/alfa-slab-one/400.css";
 import "./style.css";
 
 function Logo(): ReactElement {
-	return <span className="logo" role="img" aria-label={FI.brand.label}><img className="logo__mark" src={asset("art/favicon.svg")} alt="" /><span>{FI.brand.first}<span className="logo__light">{FI.brand.second}</span></span></span>;
+	return <span className="logo" role="img" aria-label={FI.brand.label}><img className="logo__mark" src={asset("art/favicon.png")} alt="" /><span>{FI.brand.first}<span className="logo__light">{FI.brand.second}</span></span></span>;
 }
 
 function RulesHelp(): ReactElement {
@@ -49,10 +49,10 @@ export const sauna = gameWeb({
 	id: "sauna",
 	rootClass: "sauna",
 	documentTitle: FI.brand.documentTitle,
-	favicon: asset("art/favicon.svg"),
+	favicon: asset("art/favicon.png"),
 	Logo,
 	RulesHelp,
 	JoinPage,
-	card: { ...FI.picker, seats: { min: MIN_SEATS, max: MAX_SEATS }, image: asset("art/favicon.svg"), look: { ground: "#2c130a", line: "#8a4a28", ink: "#fff3e2", accent: "#ffb45c", font: '"Alfa Slab One", Georgia, serif', weight: 400 } },
+	card: { ...FI.picker, seats: { min: MIN_SEATS, max: MAX_SEATS }, image: asset("art/favicon.png"), look: { ground: "#2c130a", line: "#8a4a28", ink: "#fff3e2", accent: "#ffb45c", font: '"Alfa Slab One", Georgia, serif', weight: 400 } },
 	loadRoom: async () => (await import("./room")).room
 });

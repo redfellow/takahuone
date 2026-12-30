@@ -5,7 +5,7 @@ test.afterEach(closeAll);
 
 test("the front page offers the game, and the host picks a short match that everyone sees", async function ({ browser, request, page }) {
 	await page.goto("/");
-	await expect(page.locator('[src="/games/sauna/art/favicon.svg"]').first()).toBeVisible();
+	await expect(page.locator('[src="/games/sauna/art/favicon.png"]').first()).toBeVisible();
 	const room = await createRoom(request);
 	const aino = await join(browser, room, "Aino");
 	const eero = await join(browser, room, "Eero", PHONE);
