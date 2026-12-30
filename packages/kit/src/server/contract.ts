@@ -76,6 +76,8 @@ export interface GameServer<Match = unknown, Lobby = unknown, Action = unknown, 
 		fallbackName(index: number): string;
 		/** How long a computer waits before each action, unless the deployment sets its own pace for every game. */
 		readonly delayMs?: number;
+		/** The earliest moment at which a computer may take its turn, when the game makes turns wait. It may be later than the pace above, never sooner. Predictions do not wait for it. */
+		notBefore?(match: Match): number;
 		action(match: Match, personId: string): Action;
 		prediction?(match: Match, personId: string): Action | null;
 	};

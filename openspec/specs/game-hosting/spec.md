@@ -68,7 +68,7 @@ The host SHALL be able to add computer players only in a room whose game support
 - **THEN** it is rejected and the room is unchanged
 
 ### Requirement: Each game sets the pace of its computer players
-A game with computer players SHALL be able to set how long they wait before each action. A game that sets nothing SHALL use 4300 milliseconds. A pace set for the whole deployment with `TAKAHUONE_COMPUTER_DELAY_MS` SHALL apply to every game instead.
+A game with computer players SHALL be able to set how long they wait before each action. A game that sets nothing SHALL use 4300 milliseconds. A pace set for the whole deployment with `TAKAHUONE_COMPUTER_DELAY_MS` SHALL apply to every game instead. A game SHALL also be able to name a moment before which its computer players take no turn. That moment SHALL hold whatever the pace is, also when it moves later while a computer is already waiting. It SHALL NOT hold back optional actions out of turn.
 
 #### Scenario: A quicker game
 - **WHEN** a game sets a shorter wait and the deployment sets none
@@ -77,6 +77,10 @@ A game with computer players SHALL be able to set how long they wait before each
 #### Scenario: Deployment setting
 - **WHEN** the deployment sets `TAKAHUONE_COMPUTER_DELAY_MS`
 - **THEN** the computer players of every game wait that long
+
+#### Scenario: A turn that must wait
+- **WHEN** a game names a moment later than the computer's pace would give
+- **THEN** the computer takes its turn at that moment or after it, and the match does not stop
 
 ### Requirement: Quick rules in the lobby
 A game SHALL be able to give its rules in a few lines, which the lobby shows to everyone in a section that can be collapsed. The section SHALL be open on a person's first visit to the game's lobby in that browser, and collapsed after that and for those who have played the game to its end.

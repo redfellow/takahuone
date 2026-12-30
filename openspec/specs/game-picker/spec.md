@@ -57,11 +57,11 @@ Wherever the landing page names a game, in the picker and in the list of open ro
 - **THEN** its name is shown in the drawn letters of its logo, and a screen reader reads it as “Vielä yhdet”
 
 ### Requirement: Landing page fits the screen
-On a laptop the landing page SHALL show the games in one row and the whole form for a new room without scrolling. On big screens the page SHALL grow like the games' tables, up to 1.4 times.
+On a laptop the landing page SHALL show the games in two columns and the whole form for a new room without scrolling. On big screens the page SHALL grow like the games' tables, up to 1.4 times.
 
 #### Scenario: Laptop
 - **WHEN** a person opens the landing page in a window of 1440 × 800 pixels
-- **THEN** every game is in the same row and the button that creates the room is in sight
+- **THEN** every game stands in one of two columns and the button that creates the room is in sight
 
 ### Requirement: Signed-in player on the landing page
 The landing header's link to the profile SHALL show a signed-in player's default name, and their default character or own coaster when they have chosen one.
