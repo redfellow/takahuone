@@ -14,4 +14,4 @@ The theme, the texts and the drawings are our own. The board game behind the rul
 
 ## Sources
 
-The drawings in `public/art` are simple placeholders made for this game, one file for each thing; see [their list](public/art/SOURCES.md). The portraits in `public/heads` are the group's characters from [Vielä yhdet](../viela/README.md), and the same terms apply.
+The pictures in `public/art` were painted for this game with an image generation model, one file for each thing; see [their list](public/art/SOURCES.md). The portraits in `public/heads` are the group's characters from [Vielä yhdet](../viela/README.md), and the same terms apply.
