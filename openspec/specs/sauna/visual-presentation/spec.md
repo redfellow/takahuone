@@ -111,8 +111,8 @@ Each player SHALL see beside their hand that an empty hand earns a golden ladle 
 - **THEN** everyone sees who got the ladle, the ten points and the new cards
 
 ### Requirement: Half-truths
-A wild card SHALL show every number and every suit, and SHALL cross out the trait it lacks. Its name SHALL say which trait always holds.
+A wild card SHALL show an asterisk above every suit or every number that it counts as. Its name SHALL say which trait always holds. The rules and the card's lesson SHALL tell which trait never does.
 
 #### Scenario: A wild-suit card in the hand
 - **WHEN** a player holds a wild-suit card
-- **THEN** its name says that the scent holds, the three scents are shown whole and the numbers are crossed out
+- **THEN** it shows an asterisk and the three scents, and its name says that the scent holds
