@@ -108,6 +108,7 @@ test("everybody answers a last card at the same time, and it earns a trophy", as
 		await expect(player.locator(".claim")).toBeVisible({ timeout: 15000 });
 		await expect(player.getByRole("button", { name: "Passaa ja nosta kortti" })).toBeEnabled();
 		await playCard(player);
+		if (card === 5) { await expect(player.locator(".goal")).toContainText("Enää 1 kortti kauhaan!"); }
 		if (card === 6) { break; }
 		await expect(player.locator(".claim")).toHaveCount(0);
 		for (let turn = 0; turn < others.length; turn++) {
@@ -121,6 +122,8 @@ test("everybody answers a last card at the same time, and it earns a trophy", as
 		await expect(page.locator(".claim")).toHaveCount(0);
 	}
 	await Promise.all(others.map(page => page.getByRole("button", { name: "Annan olla" }).click()));
+	for (const page of pages) { await expect(page.locator(".ladle")).toContainText("sai kultaisen kauhan!+10 pistettä ja 6 korttia käteen"); }
+	await expect(player.locator(".goal")).toContainText("Toinen kauha voittaa!");
 	for (const page of pages) { await expect(page.getByRole("img", { name: "1 kultainen kauha", exact: true })).toBeVisible(); }
 	await expect(player.locator(".hand__card")).toHaveCount(6);
 	await expect(player.locator(".stove__claim")).toContainText("Tätä korttia ei voi enää epäillä.");
@@ -187,6 +190,12 @@ for (const [size, options] of [["a desktop", {}], ["a phone", PHONE]] as const) 
 		await expect(lesson).toContainText("Tavoite: huijaa, älä jää kiinni");
 		await expect(other.locator(".lesson")).toHaveCount(0);
 		await expectNoSidewaysScroll(learner);
+		// A lesson floats over the table, so nothing moves when it goes.
+		const places = (): Promise<string> => learner.evaluate(() => JSON.stringify([...document.querySelectorAll(".bath__middle, .bath__panel, .hand__card")].map(element => element.getBoundingClientRect())));
+		const before = await places();
+		await learner.locator(".lesson-holder").evaluate((holder, display) => holder.style.setProperty("display", display), "none");
+		expect(await places()).toBe(before);
+		await learner.locator(".lesson-holder").evaluate((holder, display) => holder.style.setProperty("display", display), "");
 		await lesson.getByRole("button", { name: "Selvä" }).click();
 		await expect(lesson.filter({ hasText: "Tavoite: huijaa" })).toHaveCount(0);
 		// The learner plays without dismissing anything, and the lesson about that choice goes away.

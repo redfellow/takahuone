@@ -183,7 +183,7 @@
 
 	.bath { display: grid; grid-template: "status status" auto "players middle" 1fr "players panel" auto "more panel" auto / 17rem minmax(0, 1fr); gap: 0.75rem 1rem; width: min(100%, 84rem); margin: 0 auto; padding: 0.75rem clamp(0.5rem, 2vw, 1.5rem) 1rem; flex: 1; zoom: var(--game-ui-scale); }
 	.bath > * { min-width: 0; }
-	.bath__status { grid-area: status; display: flex; align-items: center; gap: 1rem; }
+	.bath__status { grid-area: status; position: relative; z-index: 1; display: flex; align-items: center; gap: 1rem; }
 	.bath__players { grid-area: players; display: grid; align-content: start; gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
 	.bath__middle { grid-area: middle; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 2rem; min-height: 19.6rem; }
 	.bath__panel { grid-area: panel; display: grid; align-content: start; gap: 0.6rem; padding: 0.8rem 1rem; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); }
@@ -195,7 +195,7 @@
 	.bath--ended { grid-template: "middle" auto "players" auto "more" auto / minmax(0, 1fr); align-content: start; width: min(100%, 52rem); }
 	.bath--ended .bath__players { display: none; }
 	/* After the match the card is looked at without the stove, which has gone out. */
-	.bath--ended .reveal .stove__art { display: none; }
+	.bath--ended .reveal .stove__scene { display: none; }
 	.bath--ended .reveal .stove__picture { width: auto; margin: 0; }
 	.bath--ended .reveal__cards { position: static; }
 
@@ -204,7 +204,16 @@
 	.logs strong { min-width: 2ch; color: var(--accent); font: 1.2rem/1 var(--display); text-align: end; }
 	.logs__bar { flex: 1; height: 12px; border-radius: 6px; background: rgb(0 0 0 / 0.4); overflow: hidden; }
 	.logs__bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #d8461c, #ffb45c); transition: width 0.4s; }
-	.prizes { display: flex; gap: 0.2rem; min-height: 34px; }
+	.prizes { display: flex; align-items: center; gap: 0.2rem; min-height: 34px; }
+	.prizes__label { margin-inline-end: 0.3rem; color: var(--ink-muted); font-weight: 700; }
+	.goal { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.7rem 0.15rem 0.4rem; border: 1px solid var(--line); border-radius: 999px; color: var(--ink-muted); font-size: 0.88rem; font-weight: 700; }
+	.goal img { width: 22px; height: 22px; }
+	.goal--near { border-color: var(--accent); background: rgb(255 180 92 / 0.16); color: var(--accent); }
+	.ladle { display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.9rem; border: 2px solid var(--accent); border-radius: 14px; background: rgb(255 180 92 / 0.16); animation: sauna-appear 0.4s ease-out both; }
+	.ladle img { width: 52px; height: 52px; animation: sauna-ladle 0.8s ease-out both; }
+	.ladle strong { display: block; color: var(--accent); font: 1.2rem/1.15 var(--display); }
+	/* The verdict has its moment first. */
+	.reveal .ladle, .reveal .ladle img { animation-delay: calc(var(--turned) + 1s); }
 	.prizes img { width: 34px; height: 34px; }
 
 	.player { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0.2rem 0.6rem; padding: 0.45rem 0.6rem; border: 1px solid var(--line); border-left: 5px solid var(--player-colour); border-radius: var(--radius); background: var(--panel); }
@@ -220,17 +229,29 @@
 	.bath__players--few .player { gap: 0.35rem 0.8rem; padding: 0.7rem 0.8rem; }
 	.bath__players--few .bather { --size: 68px; }
 	.bath__players--few .player__name { font-size: 1.15rem; }
+	.player__trophies { gap: 0; }
+	.player__trophy--missing { filter: grayscale(1); opacity: 0.35; }
 	.player__score { margin-inline-start: auto; color: var(--accent); font: 1.05rem/1 var(--display); }
 	.player__remove { grid-column: 1 / -1; justify-self: start; }
 
 	/* The stove stays put while the claim beside it turns into a verdict, so everything that matters happens in one place. */
-	.stove { display: grid; grid-template: "picture claim" auto "picture answer" auto / auto minmax(0, 24rem); align-content: center; justify-content: center; gap: 0.6rem 2rem; width: 100%; }
-	.stove__picture { --card: 92px; grid-area: picture; align-self: center; position: relative; width: clamp(200px, min(26vw, 38vh), 300px); margin-top: 2.6rem; }
+	.stove { display: grid; grid-template: "picture claim" auto "picture answer" auto / auto minmax(0, 24rem); align-content: center; justify-content: center; gap: 0.6rem 1rem; width: 100%; }
+	/* The picture holds a corner of the room that fades into the wall. Its stovepipe goes up behind the bar of firewood. */
+	.stove__picture { --card: 84px; grid-area: picture; align-self: center; position: relative; width: clamp(300px, min(36vw, 56vh), 470px); margin-top: -2.2rem; }
+	.stove__scene { position: relative; aspect-ratio: 4 / 3; }
+	/* The glass of the firebox, measured from the picture. */
+	.stove__fire { position: absolute; left: 41.46%; top: 72.92%; width: 15.94%; height: 11.81%; border-radius: 3px; overflow: hidden; }
+	.stove__fire img { position: absolute; bottom: -4%; left: 4%; width: 38%; height: 92%; opacity: 0.92; mix-blend-mode: screen; transform-origin: 50% 100%; animation: sauna-flame 1.1s ease-in-out infinite alternate; }
+	.stove__fire img:nth-child(2) { left: 24%; width: 34%; height: 112%; animation-duration: 0.83s; animation-delay: -0.4s; }
+	.stove__fire img:nth-child(3) { left: 46%; width: 26%; height: 124%; animation-duration: 0.97s; animation-delay: -0.7s; }
+	.stove__fire img:nth-child(4) { left: 58%; width: 38%; height: 98%; animation-duration: 0.74s; animation-delay: -0.2s; }
+	.stove__fire img:nth-child(5) { left: 36%; width: 30%; height: 74%; animation-duration: 0.61s; animation-delay: -0.5s; }
+	.stove__glow { position: absolute; inset: 62% 24% -8%; background: radial-gradient(closest-side, rgb(255 140 40 / 0.42), transparent); animation: sauna-glow 2.3s ease-in-out infinite; pointer-events: none; }
 	.stove__art { display: block; width: 100%; }
-	.stove__pile { position: absolute; left: 50%; top: -14%; width: var(--card); translate: -50% 0; animation: sauna-throw 0.35s ease-out both; }
+	.stove__pile { position: absolute; left: 50%; bottom: 53%; width: var(--card); translate: -50% 0; animation: sauna-throw 0.35s ease-out both; }
 	.stove__pile .card + .card { position: absolute; inset: 0; rotate: 5deg; }
 	.stove__pile .card + .card + .card { rotate: -4deg; }
-	.stove__steam { position: absolute; inset: -30% 10% 60%; pointer-events: none; }
+	.stove__steam { position: absolute; inset: 0 34% 56%; pointer-events: none; }
 	.stove__steam i { position: absolute; bottom: 0; left: 20%; width: 34%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgb(255 250 240 / 0.5), transparent 68%); animation: sauna-steam 3.4s ease-out infinite; }
 	.stove__steam i:nth-child(2) { left: 45%; animation-delay: -1.1s; }
 	.stove__steam i:nth-child(3) { left: 5%; animation-delay: -2.2s; }
@@ -247,7 +268,7 @@
 	/* 0–0.3 s who doubts what, then the card lifts and turns, the verdict is stamped, and last comes who gets the cards. */
 	.reveal { --verdict: var(--ready); grid-template: "picture text" auto / auto minmax(0, 24rem); }
 	.reveal--caught { --verdict: var(--danger); }
-	.reveal__cards { --card: 104px; position: absolute; inset: auto 0 38%; display: flex; justify-content: center; gap: 0.7rem; }
+	.reveal__cards { --card: 100px; position: absolute; inset: auto 0 45%; display: flex; justify-content: center; gap: 0.7rem; }
 	.reveal__side { display: grid; justify-items: center; gap: 0.25rem; }
 	.reveal__side--claim { rotate: -4deg; animation: sauna-appear 0.3s ease-out both; }
 	.reveal__side--claim .card { opacity: 0.88; }
@@ -277,20 +298,21 @@
 	.button--doubt { border-color: #ff8a6b; background: #9c2f1a; color: #fff; }
 	.pause { position: relative; display: grid; align-content: center; min-height: 28px; padding: 0.1rem 0.7rem; border-radius: var(--radius); background: rgb(0 0 0 / 0.35); overflow: hidden; }
 	.pause span { position: relative; z-index: 1; font-size: 0.88rem; font-weight: 700; }
-	.pause i { position: absolute; inset: 0 auto 0 0; background: rgb(255 138 107 / 0.45); }
+	.pause i { position: absolute; inset: 0; background: rgb(255 138 107 / 0.45); transform-origin: left; animation: sauna-pause linear both; }
 
-	/* A lesson has a column of its own beside the cards, so it never covers a choice. */
+	/* A lesson floats over what matters least, and nothing moves when it comes or goes: here the empty corner under the end of the hand. */
 	.bath__panel { position: relative; }
-	.bath__panel:has(.lesson) { min-height: 17rem; padding-right: 21rem; }
-	.lesson-holder { position: absolute; top: 0.8rem; right: 1rem; width: 19rem; font-size: 0.92rem; }
+	.lesson-holder { position: absolute; z-index: 3; right: 0.6rem; bottom: 0.6rem; width: 20rem; font-size: 0.88rem; pointer-events: none; }
+	.lesson { pointer-events: auto; }
+	/* In a narrower window the journal. */
+	@media (max-width: 1179px) { .lesson-holder { position: fixed; inset: auto auto 0.6rem 0.6rem; width: 17.5rem; } }
 	.lesson { background: rgb(32 13 6 / 0.95); animation: sauna-appear 0.25s ease-out; }
 	.lesson__title { color: var(--accent); font: 1.05rem/1.2 var(--display); }
 
 	.hand { display: grid; gap: 0.6rem; }
 	.hand__cards { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0; padding: 0; list-style: none; }
 	.hand { --card: 84px; }
-	/* Seven cards still fit beside a lesson. */
-	.bath__panel:has(.lesson) .hand { --card: 72px; }
+
 	.hand__card { display: block; padding: 3px; border: 0; border-radius: 10px; background: transparent; cursor: pointer; transition: translate 0.15s; }
 	.hand__card:hover { translate: 0 -3px; }
 	.hand__card[aria-pressed="true"] { background: var(--accent); translate: 0 -5px; }
@@ -310,7 +332,8 @@
 
 	.standings { display: grid; justify-items: center; gap: 0.6rem; width: 100%; padding: 1.2rem; border: 2px solid var(--accent); border-radius: 14px; background: var(--panel); box-shadow: var(--shadow); text-align: center; }
 	.standings p { margin: 0; color: var(--ink-muted); }
-	.standings__stove { width: 110px; height: 96px; object-fit: contain; }
+	.standings__stove { height: 96px; object-fit: contain; }
+	.standings__stove--out { width: min(100%, 300px); height: 170px; object-fit: cover; object-position: 50% 85%; }
 	.standings__title { margin: 0; color: var(--accent); font-size: clamp(1.4rem, 3.4vw, 2.3rem); overflow-wrap: anywhere; }
 	.standings__table { width: 100%; border-collapse: collapse; }
 	.standings__table :is(th, td) { padding: 0.45rem 0.4rem; border-bottom: 1px solid var(--line); }
@@ -330,7 +353,7 @@
 	.standings__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6rem; }
 
 	.app--reduced *, .app--reduced *::before, .app--reduced *::after { animation: none !important; transition: none !important; }
-	.app--reduced .stove__steam { display: none; }
+	.app--reduced :is(.stove__steam, .pause i) { display: none; }
 
 	@media (max-width: 900px) {
 		.bath { grid-template: "status" auto "players" auto "middle" auto "panel" auto "more" 1fr / minmax(0, 1fr); gap: 0.55rem; }
@@ -339,18 +362,17 @@
 		.bath__players--few .player { gap: 0.2rem 0.6rem; padding: 0.45rem 0.6rem; }
 		.bath__players--few .bather { --size: 44px; }
 		.bath__players--few .player__name { font-size: 1rem; }
-		.bath__panel:has(.lesson) { min-height: 0; padding-right: 1rem; }
-		.lesson-holder { position: static; width: auto; }
-		.lesson-holder:empty { display: none; }
+		/* On small screens the page's top bar, which nobody needs during a turn. */
+		.lesson-holder { inset: 0.3rem 0.3rem auto; width: auto; max-width: 30rem; margin-inline: auto; }
 	}
 	/* A low laptop screen: a smaller stove keeps the buttons of a turn in sight. */
 	@media (min-width: 901px) and (max-height: 780px) {
 		.bath { gap: 0.5rem 1rem; padding-block: 0.5rem; }
 		.bath__middle { min-height: 13rem; }
-		.stove__picture { --card: 68px; width: 200px; margin-top: 1.6rem; }
-		.reveal__cards { --card: 74px; }
+		.stove__picture { --card: 60px; width: 320px; margin-top: -1.8rem; }
+		.reveal__cards { --card: 72px; }
 		.bath__panel { gap: 0.4rem; padding-block: 0.5rem; }
-		.hand, .bath__panel:has(.lesson) .hand { --card: 68px; }
+		.hand { --card: 68px; }
 	}
 	@media (max-width: 720px) { .lobby { grid-template-columns: minmax(0, 1fr); } }
 	@media (max-width: 560px) {
@@ -358,6 +380,12 @@
 		.bath { gap: 0.3rem; padding-top: 0.3rem; }
 		.logs { padding-block: 0.15rem; }
 		.prizes { min-height: 26px; }
+		.prizes__label { display: none; }
+		.goal { padding: 0.05rem 0.5rem 0.05rem 0.25rem; font-size: 0.78rem; }
+		.goal img { width: 16px; height: 16px; }
+		.ladle { gap: 0.4rem; padding: 0.35rem 0.6rem; }
+		.ladle img { width: 36px; height: 36px; }
+		.ladle strong { font-size: 1rem; }
 		.prizes img { width: 26px; height: 26px; }
 		.bath__players { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem; }
 		.player { padding: 0.15rem 0.4rem; gap: 0 0.4rem; border-left-width: 4px; }
@@ -372,9 +400,13 @@
 		.bath__players--few .bather { --size: 32px; }
 		.bath__players--few .player { gap: 0 0.4rem; padding: 0.15rem 0.4rem; }
 		.bath__players--few .player__name { font-size: 0.82rem; }
-		.stove__picture { width: 88px; margin-top: 0.9rem; }
-		.stove__picture .card { --card: 40px; }
-		.stove__pile { width: 40px; }
+		/* Only the stove itself: the rest of its corner fades out behind the claim. */
+		.stove__picture { width: 92px; height: 119px; margin: 0; }
+		.stove__scene { position: absolute; left: -49px; top: -17px; width: 190px; }
+		.stove__art { mask: linear-gradient(90deg, transparent 26%, #000 35%, #000 65%, transparent 74%), linear-gradient(transparent 14%, #000 30%); mask-composite: intersect; }
+		.stove__picture .card { --card: 36px; }
+		.stove__pile { width: 36px; }
+		.stove__claim { position: relative; }
 		.stove__claim { align-self: center; gap: 0.1rem; padding: 0.25rem 0.7rem; }
 		.stove__earlier { max-height: 1.6rem; overflow: hidden; }
 		.stove__previous { font-size: 0.78rem; }
@@ -386,20 +418,20 @@
 		.claim__choices { display: grid; gap: 0.35rem; }
 		/* No room for the stove here: the two cards are what matters. */
 		.reveal { grid-template: "picture text" auto / auto minmax(0, 1fr); font-size: 0.88rem; }
-		.reveal .stove__art { display: none; }
-		.reveal .stove__picture { width: auto; margin: 0; }
+		.reveal .stove__scene { display: none; }
+		.reveal .stove__picture { width: auto; height: auto; }
 		.reveal .stove__picture .card { --card: 66px; }
 		.reveal__cards { position: static; gap: 0.35rem; }
 		.reveal__text { gap: 0.25rem; padding: 0.55rem 0.6rem; }
 		.reveal__accusation .bather { --size: 28px; }
 		.reveal__title { font-size: 0.95rem; }
 		.reveal__verdict { font-size: 1.15rem; }
-		.bath__panel, .bath__panel:has(.lesson) { padding: 0.4rem 0.6rem; gap: 0.35rem; }
+		.bath__panel { padding: 0.4rem 0.6rem; gap: 0.35rem; }
 		.standings__actions { flex-wrap: nowrap; }
 		.standings__actions .button { flex: 1 1 0; padding-inline: 0.4rem; font-size: 0.9rem; line-height: 1.2; }
 		.standings > .standings__actions { width: calc(100% + 1rem); margin-bottom: -0.8rem; padding: 0.6rem 0.5rem; }
 		.bath__title { min-width: 0; font-size: 1.05rem; }
-		.hand, .bath__panel:has(.lesson) .hand { --card: 50px; }
+		.hand { --card: 50px; }
 		.hand, .claim { gap: 0.35rem; }
 		.hand__cards { gap: 0.15rem; }
 		.hand__card { padding: 2px; }
@@ -418,12 +450,16 @@
 }
 
 @keyframes sauna-throw { from { opacity: 0; translate: -50% 90px; rotate: 20deg; scale: 1.3; } }
+@keyframes sauna-flame { from { scale: 1 0.82; rotate: -4deg; } 45% { scale: 0.92 1.08; rotate: 2deg; } to { scale: 1.08 0.94; rotate: 5deg; } }
+@keyframes sauna-glow { 0%, 100% { opacity: 0.7; } 22% { opacity: 1; } 41% { opacity: 0.62; } 67% { opacity: 0.95; } 83% { opacity: 0.75; } }
 @keyframes sauna-steam { 0% { opacity: 0; translate: 0 20px; scale: 0.5; } 30% { opacity: 1; } 100% { opacity: 0; translate: 0 -70px; scale: 1.7; } }
 @keyframes sauna-accuse { from { opacity: 0; translate: -24px 0; scale: 1.15; } }
 @keyframes sauna-ring { from { box-shadow: 0 0 0 0.12em rgb(120 80 20 / 0.45); } }
 @keyframes sauna-back { 0%, 33% { translate: 0 0; scale: 1 1; rotate: 0deg; } 45%, 65% { translate: 0 -12px; scale: 1.1 1.1; rotate: -3deg; } 55%, 75% { translate: 0 -12px; scale: 1.1 1.1; rotate: 3deg; } 83% { translate: 0 -12px; scale: 1.1 1.1; rotate: 0deg; } 100% { translate: 0 -12px; scale: 0 1.1; } }
 @keyframes sauna-face { from { translate: 0 -12px; scale: 0 1.1; } }
 @keyframes sauna-burst { 0% { opacity: 0; translate: 0 30px; scale: 0.5; } 20% { opacity: 1; } 100% { opacity: 0; translate: 0 -80px; scale: 2.4; } }
+@keyframes sauna-pause { from { scale: var(--from) 1; } to { scale: 0 1; } }
+@keyframes sauna-ladle { 0% { translate: 0 30px; scale: 0.3; rotate: -50deg; } 60% { translate: 0 -6px; scale: 1.25; rotate: 10deg; } }
 @keyframes sauna-appear { from { opacity: 0; } }
 @keyframes sauna-stamp { from { opacity: 0; scale: 1.8; } }
 @keyframes sauna-verdict-border { from { border-color: var(--line); } }

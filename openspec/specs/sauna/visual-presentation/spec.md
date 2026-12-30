@@ -46,7 +46,7 @@ At the end the table SHALL say why the match ended and who won, and list each pl
 - **THEN** everyone sees the winner and how each total is made up
 
 ### Requirement: Tutorial
-The game SHALL offer the shared tutorial. Its lessons SHALL cover the goal, starting a pile, raising a claim, the claim after a 10, challenging, last cards, both kinds of wild cards, identical cards, trophies and the end of the firewood, each when the match first gives a reason to. A lesson SHALL leave the choices of the turn usable. The rules SHALL tell how many copies there are of each card in both modes.
+The game SHALL offer the shared tutorial. Its lessons SHALL cover the goal, starting a pile, raising a claim, the claim after a 10, challenging, last cards, both kinds of wild cards, identical cards, trophies and the end of the firewood, each when the match first gives a reason to. A lesson SHALL leave the choices of the turn usable and SHALL NOT move anything on the table. The rules SHALL tell how many copies there are of each card in both modes.
 
 #### Scenario: Two identical cards
 - **WHEN** a learner holds two identical cards
@@ -98,3 +98,14 @@ While a challenged card is turning, hands, points, firewood, the turn and the ro
 #### Scenario: The last challenge of a match
 - **WHEN** a challenge uses up the firewood
 - **THEN** everyone sees the card and the verdict before the standings
+
+### Requirement: What a ladle is for
+Each player SHALL see beside their hand that an empty hand earns a golden ladle and its points, how many cards are left when at most two are, and after a ladle that the next one wins. Every player's place SHALL show how many ladles a win takes. When a ladle is given, everyone SHALL see who got it and what it is worth.
+
+#### Scenario: One card from a ladle
+- **WHEN** a player has one card left
+- **THEN** the table tells them that one card separates them from a ladle
+
+#### Scenario: A ladle is given
+- **WHEN** nobody challenges a last card
+- **THEN** everyone sees who got the ladle, the ten points and the new cards

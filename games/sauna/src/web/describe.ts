@@ -23,6 +23,11 @@ export function openReveal(log: readonly LoggedEvent[]): Reveal | null {
 export function previousReveal(log: readonly LoggedEvent[], pileSize: number): Reveal | null {
 	return pileSize > 2 || openReveal(log) ? null : log.findLast(event => event.type === "challenge") ?? null;
 }
+/** The trophy that was just given, until somebody goes on. */
+export function openTrophy(log: readonly LoggedEvent[]): Extract<LoggedEvent, { type: "trophy" }> | null {
+	const event = log.findLast(candidate => candidate.type === "trophy" || candidate.type === "play" || candidate.type === "pass" || candidate.type === "skip");
+	return event?.type === "trophy" ? event : null;
+}
 /** What a new event sounds like, if anything. */
 export function soundOf(event: LoggedEvent): SoundName | null {
 	switch (event.type) {

@@ -8,7 +8,7 @@ import type { MatchView, PublicSeat } from "../rules/view";
 import { asset } from "./assets";
 import { Bather, colourOf } from "./Bather";
 import { CardBack, CardFace, SuitIcon } from "./CardFace";
-import { describe, openReveal, previousReveal, soundOf, type Reveal } from "./describe";
+import { describe, openReveal, openTrophy, previousReveal, soundOf, type Reveal } from "./describe";
 import { HandPanel } from "./HandPanel";
 import { LESSONS } from "./lessons";
 import { play, VERDICT_MS } from "./sound";
@@ -58,27 +58,47 @@ function useSuspense(match: MatchView, reduced: boolean): MatchView | null {
 	return before;
 }
 
-interface PlayerProps { seat: PublicSeat; look: PlayerLook; status: string; active: boolean; mine: boolean; winner: boolean; busy: boolean; remove?: () => void }
-function PlayerCard({ seat, look, status, active, mine, winner, busy, remove }: PlayerProps): ReactElement {
+/** The bar runs by itself from where the pause was when it came to sight, so it moves evenly whatever else the page does. */
+function Pause({ left, total }: { left: number; total: number }): ReactElement {
+	const [first] = useState(left);
+	return <span className="pause" role="timer"><span>{FI.table.pause(Math.ceil(left / 1000))}</span><i style={{ "--from": Math.min(1, first / total), animationDuration: `${first}ms` } as CSSProperties} /></span>;
+}
+/** Celebrates a golden ladle and tells what it is worth. */
+function TrophyWon({ name, drew }: { name: string; drew: number }): ReactElement {
+	return <div className="ladle" role="status"><img src={asset("art/trophy.webp")} alt="" /><div><strong>{FI.table.trophyWon(name)}</strong><small>{FI.table.trophyWorth(drew)}</small></div></div>;
+}
+
+interface PlayerProps { seat: PublicSeat; trophiesToWin: number; look: PlayerLook; status: string; active: boolean; mine: boolean; winner: boolean; busy: boolean; remove?: () => void }
+function PlayerCard({ seat, trophiesToWin, look, status, active, mine, winner, busy, remove }: PlayerProps): ReactElement {
 	return <li className={`player${active ? " player--active" : ""}${mine ? " player--mine" : ""}${winner ? " player--winner" : ""}${seat.removed ? " player--removed" : ""}`} style={{ "--player-colour": colourOf(look) } as CSSProperties}>
 		<Bather look={look} />
 		<div className="player__text"><strong className="player__name">{seat.name}</strong><small>{status}</small></div>
 		{!seat.removed && <div className="player__facts">
 			<span className="player__fact" role="img" aria-label={FI.table.handCount(seat.cards)} title={FI.table.handCount(seat.cards)}><img src={asset("art/back.webp")} alt="" />{seat.cards}</span>
-			{seat.trophies > 0 && <span className="player__fact" role="img" aria-label={FI.table.trophyCount(seat.trophies)} title={FI.table.trophyCount(seat.trophies)}>{Array.from({ length: seat.trophies }, (_, index) => <img key={index} src={asset("art/trophy.webp")} alt="" />)}</span>}
+			<span className="player__fact player__trophies" role="img" aria-label={FI.table.trophyCount(seat.trophies)} title={FI.table.trophyCount(seat.trophies)}>{Array.from({ length: trophiesToWin }, (_, index) => <img key={index} className={index < seat.trophies ? "" : "player__trophy--missing"} src={asset("art/trophy.webp")} alt="" />)}</span>
 			<span className="player__score" title={FI.table.wonCount(seat.won)}>{FI.table.score(seat.score)}</span>
 		</div>}
 		{remove && <button type="button" className="button button--danger button--compact player__remove" disabled={busy} onClick={remove}>{FI.table.remove(seat.name)}</button>}
 	</li>;
 }
 
+/** The lit stove in its corner of the sauna. The flames are pictures of their own behind the glass, so that the fire can move; the style sheet knows where the glass is. */
+function Stove({ children }: { children?: ReactNode }): ReactElement {
+	return <div className="stove__scene">
+		<img className="stove__art" src={asset("art/stove.webp")} alt="" />
+		<div className="stove__glow" aria-hidden="true" />
+		<div className="stove__fire" aria-hidden="true">{[2, 1, 3, 2, 1].map((flame, index) => <img key={index} src={asset(`art/flame-${flame}.webp`)} alt="" />)}</div>
+		{children}
+	</div>;
+}
+
 /** Turns the challenged card over on the stove, beside the card it was claimed to be: first who doubts what, then the card, then who was right. With reduced motion everything is there at once. */
-function RevealPanel({ event, nameOf, challenger }: { event: Reveal; nameOf: (seatId: string) => string; challenger: ReactNode }): ReactElement {
+function RevealPanel({ event, nameOf, challenger, children }: { event: Reveal; nameOf: (seatId: string) => string; challenger: ReactNode; children: ReactNode }): ReactElement {
 	const caught = event.winnerId === event.seatId;
 	const loserId = caught ? event.targetId : event.seatId;
 	return <section className={`stove reveal reveal--${caught ? "caught" : "honest"}`} style={{ "--turned": `${VERDICT_MS}ms` } as CSSProperties} role="status">
 		<div className="stove__picture">
-			<img className="stove__art" src={asset("art/stove.webp")} alt="" />
+			<Stove />
 			<div className={`reveal__cards reveal__cards--${event.trait}`}>
 				<div className="reveal__side reveal__side--claim"><small className="reveal__label">{FI.reveal.claim}</small><CardFace card={event.claim} /></div>
 				<div className="reveal__side"><small className="reveal__label">{FI.reveal.card}</small><div className="reveal__flip"><CardBack /><CardFace card={event.card} /><span className="reveal__steam" aria-hidden="true"><i /><i /><i /><i /><i /></span></div></div>
@@ -89,6 +109,7 @@ function RevealPanel({ event, nameOf, challenger }: { event: Reveal; nameOf: (se
 			<span className="reveal__was">{FI.reveal.was(FI.card(event.card), FI.claim(event.claim))}</span>
 			<strong className="reveal__verdict">{caught ? FI.reveal.caught(nameOf(event.targetId)) : FI.reveal.honest(nameOf(event.targetId), event.trait)}</strong>
 			<span className="reveal__result">{FI.reveal.result(nameOf(event.winnerId), event.cards, nameOf(loserId), event.drew)}</span>
+			{children}
 		</div>
 	</section>;
 }
@@ -104,9 +125,10 @@ function Pile({ match, nameOf, children }: { match: MatchView; nameOf: (seatId: 
 	const previous = previousReveal(match.log, match.pile.length);
 	return <div className="stove">
 		<div className="stove__picture">
-			<img className="stove__art" src={asset("art/stove.webp")} alt="" />
-			{top && <div className="stove__pile" key={match.pile.length}>{match.pile.slice(-3).map((_, index) => <CardBack key={index} />)}</div>}
-			{top && <div className="stove__steam" aria-hidden="true"><i /><i /><i /></div>}
+			<Stove>
+				{top && <div className="stove__pile" key={match.pile.length}>{match.pile.slice(-3).map((_, index) => <CardBack key={index} />)}</div>}
+				{top && <div className="stove__steam" aria-hidden="true"><i /><i /><i /></div>}
+			</Stove>
 		</div>
 		<div className="stove__claim">
 			{top ? <div className="stove__top" role="status">
@@ -152,6 +174,8 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 
 	// The card stays in sight until somebody goes on.
 	const reveal = openReveal(latest.log);
+	const trophy = openTrophy(latest.log);
+	const ladle = trophy && <TrophyWon key={trophy.number} name={nameOf(trophy.seatId)} drew={trophy.drew} />;
 
 	// Several people answer a last card at the same time, and only the first answer fits the state it was made in. The others are sent again by themselves.
 	const asked = match.log.findLast(event => event.type === "play")?.number ?? 0;
@@ -189,9 +213,9 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 			<div className="logs" role="meter" aria-label={FI.table.logs} aria-valuemin={0} aria-valuemax={match.fullDeck} aria-valuenow={match.deck} aria-valuetext={FI.table.logsLeft(match.deck)} title={FI.table.logsHint}>
 				<img src={asset("art/log.webp")} alt="" /><span className="logs__bar"><i style={{ width: `${100 * match.deck / match.fullDeck}%` }} /></span><strong>{match.deck}</strong>
 			</div>
-			<span className="prizes" role="img" aria-label={FI.table.trophiesLeft(match.trophiesLeft)} title={FI.table.trophiesLeft(match.trophiesLeft)}>{Array.from({ length: match.trophiesLeft }, (_, index) => <img key={index} src={asset("art/trophy.webp")} alt="" />)}</span>
+			<span className="prizes" role="img" aria-label={FI.table.trophiesLeft(match.trophiesLeft)} title={FI.table.trophiesLeft(match.trophiesLeft)}><small className="prizes__label">{FI.table.trophiesLabel}</small>{Array.from({ length: match.trophiesLeft }, (_, index) => <img key={index} src={asset("art/trophy.webp")} alt="" />)}</span>
 		</div>}
-		<ul className={`bath__players${match.seats.length <= FEW_PLAYERS ? " bath__players--few" : ""}`} aria-label={FI.table.players}>{match.seats.map(seat => <PlayerCard key={seat.id} seat={seat} look={lookOf(seat)} status={statusOf(seat)} active={running && !turning && (waiting.length > 0 ? waiting.includes(seat.id) : seat.id === match.turn.seatId)} mine={seat.id === me?.id} winner={match.winnerSeatIds.includes(seat.id)} busy={busy}
+		<ul className={`bath__players${match.seats.length <= FEW_PLAYERS ? " bath__players--few" : ""}`} aria-label={FI.table.players}>{match.seats.map(seat => <PlayerCard key={seat.id} seat={seat} trophiesToWin={match.trophiesToWin} look={lookOf(seat)} status={statusOf(seat)} active={running && !turning && (waiting.length > 0 ? waiting.includes(seat.id) : seat.id === match.turn.seatId)} mine={seat.id === me?.id} winner={match.winnerSeatIds.includes(seat.id)} busy={busy}
 			remove={host && room.running && !seat.removed && !online(seat) ? function () { askConfirmation(FI.table.removeConfirm(seat.name), function () { void command({ kind: "remove", seatId: seat.id }); }); } : undefined} />)}</ul>
 		<div className="bath__middle">
 			{!running && <Standings match={match} lookOf={lookOf} host={host} busy={busy} rematch={() => void command({ kind: "rematch" })} lobby={() => void command({ kind: "lobby" })} />}
@@ -200,15 +224,17 @@ export function Table({ room, command, busy, reduced, serverOffset, askConfirmat
 					{(["rank", "suit"] as const).map(trait => <button key={trait} type="button" className="button button--doubt button--large" disabled={busy || !mayDoubt} onClick={() => act({ type: "challenge", trait })}>{FI.table.wrong[trait]}</button>)}
 					{askedMe && <button type="button" className="button button--large doubt__let-be" disabled={busy || letBe === asked} onClick={() => setLetBe(asked)}>{FI.table.letBe}</button>}
 				</div>}
-				{!open ? <span className="pause" role="timer"><span>{FI.table.pause(Math.ceil(left / 1000))}</span><i style={{ width: `${Math.min(100, 100 * left / match.pauseMs)}%` }} /></span>
+				{!open ? <Pause key={match.turn.openAt} left={left} total={match.pauseMs} />
 					: mayDoubt && !match.lastCard && <small className="stove__still">{FI.table.stillDoubt}</small>}
+				{ladle}
 			</Pile>}
-			{reveal && <RevealPanel key={reveal.number} event={reveal} nameOf={nameOf} challenger={<Bather look={lookOf(match.seats.find(seat => seat.id === reveal.seatId)!)} />} />}
+			{reveal && <RevealPanel key={reveal.number} event={reveal} nameOf={nameOf} challenger={<Bather look={lookOf(match.seats.find(seat => seat.id === reveal.seatId)!)} />}>{ladle}</RevealPanel>}
 		</div>
 		{running && <div className="bath__panel">
 			<div className="bath__heading">
 				<h2 className="bath__title">{title}</h2>
 				{!me && <p>{FI.table.watching}</p>}
+				{me && !turning && me.cards > 0 && <span className={`goal${me.cards <= 2 ? " goal--near" : ""}`}><img src={asset("art/trophy.webp")} alt="" />{FI.table.trophyGoal(me.cards, me.trophies)}</span>}
 				{canSkip && <button type="button" className="button button--quiet button--compact" disabled={busy} onClick={function () { askConfirmation(FI.table.skipConfirm(active.name), function () { void command({ kind: "skip-turn" }); }); }}>{FI.table.skip}</button>}
 			</div>
 			{tutorial && me && <Tutorial lessons={LESSONS} context={{ match, mine: myTurn, asked: askedMe, mayDoubt }} moment={myTurn || askedMe ? String(lastNumber) : ""} matchId={match.id} stop={stopTutorial} />}
